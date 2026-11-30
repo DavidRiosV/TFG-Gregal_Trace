@@ -31,7 +31,7 @@ DEBUG = env.bool("DEBUG", default=False)
 
 # Direcciones desde las que se puede abrir la web. Cada sitio pone las suyas en su .env
 # (ALLOWED_HOSTS=127.0.0.1,localhost). Si no las pone, valen estas.
-ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=['127.0.0.1', 'localhost', 'davidrv.pythonanywhere.com'])
+ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=['127.0.0.1', 'localhost', 'davidrv.pythonanywhere.com','192.168.88.232'])
 # Webs de confianza para los formularios (token CSRF) cuando se entra a través de Nginx o con HTTPS
 CSRF_TRUSTED_ORIGINS = env.list('CSRF_TRUSTED_ORIGINS', default=[])
 
@@ -71,6 +71,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'gestion.contexto.ajustes',
             ],
         },
     },
@@ -133,6 +134,15 @@ MEDIA_ROOT = BASE_DIR / 'media'
 # Enlace .ics del calendario de Outlook publicado (apartado Calendario de Oficina).
 # Quien tenga el enlace ve el calendario, por eso va en el .env y no aquí.
 OUTLOOK_ICS_URL = env('OUTLOOK_ICS_URL', default='')
+
+# Entrar con la cuenta de Microsoft 365 de la empresa (aplicación registrada en Azure / Entra ID).
+# Vacíos: no sale el botón «Entrar con Microsoft». El secreto solo en el .env.
+MICROSOFT_CLIENT_ID = env('MICROSOFT_CLIENT_ID', default='')
+MICROSOFT_CLIENT_SECRET = env('MICROSOFT_CLIENT_SECRET', default='')
+MICROSOFT_TENANT_ID = env('MICROSOFT_TENANT_ID', default='')
+# Solo pueden entrar los correos de este dominio
+MICROSOFT_DOMINIO = env('MICROSOFT_DOMINIO', default='instalacionesgregal.com')
+
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field

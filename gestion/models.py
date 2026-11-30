@@ -82,6 +82,11 @@ class Proyecto(models.Model):
     creado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
                                    null=True, blank=True, related_name='proyectos_creados')
 
+    # Economía del trabajo (solo Oficina). Lo gastado no se guarda: sale de los apuntes de material y horas.
+    # Ingreso: lo cobrado cuando no se trabaja con certificaciones (trabajos pequeños a precio cerrado)
+    presupuesto = models.DecimalField('Presupuesto acordado', max_digits=10, decimal_places=2, null=True, blank=True)
+    ingreso = models.DecimalField('Ingreso', max_digits=10, decimal_places=2, null=True, blank=True)
+
     def esta_terminado(self):
         return self.estado == 'TER'
 
@@ -234,6 +239,43 @@ def precio_hora(puesto, campo):
             return tarifa.precio
     return puesto.precio
 
+class Certificacion(models.Model):
+    """Certificación de obra: lo que se le factura al cliente por el trabajo hecho en un periodo
+    (normalmente cada mes). Son los ingresos del trabajo mes a mes."""
+    proyecto = models.ForeignKey(Proyecto, on_delete=models.CASCADE, related_name='certificaciones')
+    fecha = models.DateField('Fecha', default=timezone.now)
+    concepto = models.CharField('Concepto', max_length=120, blank=True)
+    importe = models.DecimalField('Importe (€)', max_digits=10, decimal_places=2)
+    creada_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+')
+
+    class Meta:
+        ordering = ['-fecha', '-pk']
+        verbose_name_plural = 'certificaciones'
+
+    def __str__(self):
+        return f'{self.proyecto.nombre} · {self.fecha:%d/%m/%Y} · {self.importe} €'
+
+
+class GastoSubcontrata(models.Model):
+    """Lo que se le paga a otra empresa por hacer parte del trabajo (pladur, albañilería, grúa...)."""
+    proyecto = models.ForeignKey(Proyecto, on_delete=models.CASCADE, related_name='subcontratas')
+    fecha = models.DateField('Fecha', default=timezone.now)
+    empresa = models.CharField('Empresa', max_length=120)
+    concepto = models.CharField('Concepto', max_length=120, blank=True)
+    importe = models.DecimalField('Importe (€)', max_digits=10, decimal_places=2)
+    creado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+')
+
+    class Meta:
+        ordering = ['-fecha', '-pk']
+        verbose_name = 'gasto de subcontrata'
+        verbose_name_plural = 'gastos de subcontrata'
+
+    def __str__(self):
+        return f'{self.empresa} · {self.proyecto.nombre} · {self.importe} €'
+
+
 class Consumo(models.Model):
     proyecto = models.ForeignKey(Proyecto, on_delete=models.CASCADE, related_name='consumos')
     material = models.ForeignKey(Material, on_delete=models.PROTECT, related_name='consumos')
@@ -375,3 +417,4 @@ class Albaran(models.Model):
 
     def __str__(self):
         return f"Albarán de {self.proyecto.nombre}"
+

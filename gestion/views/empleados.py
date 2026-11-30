@@ -1,4 +1,5 @@
 """Empleados (Oficina) y registro de usuarios nuevos."""
+from datetime import date, datetime, timedelta
 from urllib.parse import urlencode
 
 from django.contrib import messages
@@ -7,6 +8,7 @@ from django.contrib.auth.decorators import permission_required
 from django.contrib.auth.models import Group
 from django.db.models import Count, Max, ProtectedError, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 
 from ..forms import EmpleadoForm, RegistroForm
 from ..models import Oficina, Operario, Usuario
@@ -51,8 +53,10 @@ def lista_empleados(request):
         boton['url'] = '?' + urlencode(parametros) if parametros else '?'
         boton['activo'] = boton['codigo'] == rol_actual
 
+    empleados = empleados.order_by('-is_active', 'first_name', 'last_name')
+
     return render(request, 'gestion/empleados.html', {
-        'empleados': empleados.order_by('-is_active', 'first_name', 'last_name'),
+        'empleados': empleados,
         'botones_rol': botones,
         'rol_actual': rol_actual,
         'busqueda': busqueda,
@@ -169,3 +173,4 @@ def registrar_usuario(request):
         formulario = RegistroForm()
 
     return render(request, 'registration/signup.html', {'formulario': formulario})
+

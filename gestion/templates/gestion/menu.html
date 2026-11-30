@@ -30,6 +30,12 @@
             {% include "gestion/icono.html" with nombre="urgencias" %}
             <span>Urgencias</span>
         </a>
+        {% if not perms.gestion.change_proyecto %}
+            <a class="menu__enlace{% if seccion == 'calendario' %} menu__enlace--activo{% endif %}" href="{% url 'calendario' %}"{% if seccion == 'calendario' %} aria-current="page"{% endif %}>
+                {% include "gestion/icono.html" with nombre="cita" %}
+                <span>Mi calendario</span>
+            </a>
+        {% endif %}
 
         {% if perms.gestion.change_material or perms.gestion.view_usuario or perms.gestion.change_albaran or perms.gestion.change_cita %}
             <p class="menu__grupo">Gestión</p>
@@ -69,6 +75,12 @@
                 {% include "gestion/icono.html" with nombre="cita" %}
                 <span>Calendario</span>
             </a>
+            {% if perms.gestion.change_material %}
+                <a class="menu__enlace{% if seccion == 'estadisticas' %} menu__enlace--activo{% endif %}" href="{% url 'estadisticas' %}"{% if seccion == 'estadisticas' %} aria-current="page"{% endif %}>
+                    {% include "gestion/icono.html" with nombre="grafica" %}
+                    <span>Estadísticas</span>
+                </a>
+            {% endif %}
         {% endif %}
     </nav>
 
@@ -79,7 +91,7 @@
         </a>
     {% endif %}
 
-    {# Menú del usuario: se abre hacia arriba con el modo oscuro y cerrar sesión #}
+    {# Menú del usuario: se abre hacia arriba con cerrar sesión #}
     <details class="usuario-menu">
         <summary class="usuario-menu__boton">
             <span class="avatar" aria-hidden="true">{{ user.first_name|default:user.username|slice:":1"|upper }}</span>
@@ -92,10 +104,6 @@
         <div class="usuario-menu__panel">
             {# Valor guardado en la sesión desde index (Sesiones, diapositiva 6) #}
             {% if request.session.fecha_inicio %}<p class="usuario-menu__nota">Sesión iniciada el {{ request.session.fecha_inicio }}</p>{% endif %}
-            <button type="button" class="usuario-menu__opcion boton-tema" data-cambiar-tema aria-label="Activar modo oscuro">
-                {% include "gestion/icono.html" with nombre="luna" %}{% include "gestion/icono.html" with nombre="sol" %}
-                <span data-texto-tema>Modo oscuro</span>
-            </button>
             <form method="post" action="{% url 'logout' %}">
                 {% csrf_token %}
                 <button type="submit" class="usuario-menu__opcion">

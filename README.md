@@ -1,6 +1,8 @@
 # Gregal Trace
 
-Aplicación web con Django para **Instalaciones Gregal**. Sirve para registrar el material y las horas que se gastan en cada obra, intervención y mantenimiento, y saber así cuánto cuesta y cuánto tarda cada trabajo.
+Aplicación web con Django para **Instalaciones Gregal**. Registra el material y las horas que se gastan en cada obra,
+intervención, mantenimiento y urgencia, y con esos datos calcula lo que cuesta cada trabajo, lo que deja y cómo va
+la empresa mes a mes.
 
 Proyecto Integrado de 2.º DAW (IES Polígono Sur) · David Ríos Valencia.
 
@@ -9,78 +11,73 @@ Proyecto Integrado de 2.º DAW (IES Polígono Sur) · David Ríos Valencia.
 - Python 3.12 y Django 5.1
 - SQLite en desarrollo y PostgreSQL 16 en Docker
 - django-environ para leer la configuración secreta del archivo `.env`
+- reportlab para generar los PDF y Chart.js para las gráficas
 - Docker y Docker Compose, con Gunicorn como servidor de la aplicación y Nginx delante
 - HTML, CSS y JavaScript propios, sin frameworks de estilos, con diseño adaptado a móvil
 
-## Usuarios y permisos
+## Lo que se pide en el TFG y dónde está
 
-| Rol | Grupo | Qué puede hacer |
-|---|---|---|
-| Operario | `Operarios` | Ver todos los proyectos y sus apuntes, y abrir urgencias |
-| Oficina | `Oficina` | Todo lo anterior, y además crear, editar, terminar y eliminar proyectos |
-| Administrador | superusuario | Panel de administración de Django (`/admin/`), solo para el desarrollador |
+| Requisito | Dónde está |
+|---|---|
+| Funcionalidades para cada tipo de usuario | Tabla de abajo. Permisos con grupos de Django (`@permission_required` y `perms` en las plantillas) |
+| Documentación en PDF con la plantilla de la empresa | Ficha del trabajo → **Parte (PDF)**. `gestion/documentos.py` |
+| Login y registro con la cuenta corporativa | Login → **Entrar con Microsoft**. `gestion/microsoft.py` y `gestion/views/microsoft.py` |
+| Estadísticas de los pedidos, con gráficas | **Estadísticas → Pedidos de material**. `gestion/pedidos.py` y `static/js/estadisticas_pedidos.js` |
+| Calendario sincronizado con el correo de la empresa | **Calendario**: el calendario de Outlook (enlace `.ics`) junto a las citas. `gestion/calendario.py` |
 
-Apuntar material y horas desde la web y gestionar el catálogo de materiales llegan en el Hito 3.
+## Usuarios y qué puede hacer cada uno
 
-Los permisos se controlan con los grupos de Django: cada vista lleva `@permission_required` y las plantillas solo muestran los botones que el usuario puede usar (`perms`).
+| | Oficial / Peón (grupo `Operarios`) | Oficina (grupo `Oficina`) | Administrador |
+|---|---|---|---|
+| Entrar con usuario y contraseña o con Microsoft | ✔ | ✔ | ✔ |
+| Ver obras, intervenciones, mantenimientos y urgencias | ✔ | ✔ | ✔ |
+| Abrir urgencias | ✔ | ✔ | ✔ |
+| Apuntar sus horas (con su puesto fijo) | ✔ | ✔ (cualquier puesto) | ✔ |
+| Notas, albaranes y fotos en un trabajo | ✔ | ✔ | ✔ |
+| Descargar el parte de trabajo en PDF (sin precios) | ✔ | ✔ | ✔ |
+| Ver las citas en el calendario | ✔ | ✔ | ✔ |
+| Ver precios, costes y la pestaña Economía | | ✔ | ✔ |
+| Apuntar material | | ✔ | ✔ |
+| Crear, editar, terminar y eliminar trabajos | | ✔ | ✔ |
+| Certificaciones, subcontratas, presupuesto e ingreso | | ✔ | ✔ |
+| PDF interno con importes | | ✔ | ✔ |
+| Catálogo de materiales, familias, tipos y precios de las horas | | ✔ | ✔ |
+| Citas, calendario de Outlook y albaranes de todos los trabajos | | ✔ | ✔ |
+| Empleados (alta, edición y baja) | | ✔ | ✔ |
+| Estadísticas (economía y pedidos de material) | | ✔ | ✔ |
+| Panel de administración de Django (`/admin/`) | | | ✔ |
 
-## Hito 1: esqueleto del proyecto
+## Funcionalidades
 
-- Modelo de datos completo: usuarios con rol (`AbstractUser`), Operario y Oficina, proyectos, materiales, apuntes y albaranes, con sus migraciones.
-- Panel de administración con todos los modelos (el de usuarios con `UserAdmin`, para que la contraseña se guarde cifrada).
-- Plantilla base con menú lateral, cabecera, pie y barra inferior en el móvil.
-- Inicio con las secciones Obras, Intervenciones y Mantenimientos y sus contadores.
-- Listado de cada sección con buscador y filtro por estado (en proceso, terminados, todos).
-- Detalle de cada proyecto: datos, apuntes y total de horas.
+**Trabajos.** Obras, intervenciones y mantenimientos con su listado (buscador y filtro por estado), ficha, alta,
+edición, cambio de estado y borrado. Las urgencias las abre cualquiera e indican en qué se convertirán; cuando
+Oficina las termina pasan solas a su apartado con todos sus apuntes.
 
-## Hito 2: usuarios, permisos, sesión y CRUD
+**Apuntes.** En la ficha de cada trabajo: horas (puesto + oficio decide el precio de la hora, que se guarda en el apunte),
+material (con buscador por familia y tipo; el precio también se congela en el apunte), notas, albaranes y fotos, y citas.
 
-### Registro, login y logout
-- Registro de operarios (`/registrar/`) con `UserCreationForm`: crea el usuario, su `Operario` y lo mete en el grupo `Operarios`. Al terminar entra directamente, sin pasar por el login.
-- Login y logout con las vistas de Django (`/accounts/`). Si alguien abre una página sin haber entrado, va al login y, al entrar, vuelve a esa página (`?next=`).
+**Economía de cada trabajo (Oficina).** Pestaña Economía de la ficha:
+- Cifras: ingresos (lo certificado o el ingreso escrito), gastos (materiales + trabajadores + subcontratas), beneficio y margen.
+- Barra de cuánto se ha gastado del presupuesto.
+- Página **Año**: ingresos y gastos acumulados, evolución económica mensual, margen de cada mes y resumen mensual en tabla.
+- Página **Presupuesto**: reparto del presupuesto, avance de la obra y estructura de gastos.
+- Página **Material**: material principal, accesorios y soportes, con su porcentaje.
+- Certificaciones (ingresos) y gastos de subcontrata, que se apuntan y se borran desde la misma pestaña.
 
-### Permisos
-- **Ninguna página es accesible sin iniciar sesión.**
-- Cada acción exige su permiso: los operarios solo consultan y abren urgencias; Oficina gestiona los proyectos.
-- Crear proyectos pide `add_proyecto` y `change_proyecto` a la vez, para que un operario (que tiene `add_proyecto` por las urgencias) no pueda crear obras.
+**Estadísticas (Oficina).** Economía de todos los trabajos del año (gráfico mes a mes, margen y tabla por trabajo)
+y **pedidos de material** (mes a mes por clase, por familia, los 10 materiales con más gasto, los trabajos con más
+material y los proveedores).
 
-### Sesión
-- La hora de entrada se guarda en la sesión y se muestra en el menú.
-- El último proyecto abierto se guarda en la sesión y la portada ofrece «Seguir con…». Si ese proyecto se elimina, se quita de la sesión (`del request.session[...]`).
+**Parte de trabajo en PDF.** Con el logo y los datos de Gregal, los datos del trabajo, el material agrupado, las horas,
+las observaciones y un espacio para las firmas. La versión para el cliente no lleva precios; Oficina tiene además
+una interna con importes y resumen económico.
 
-### CRUD de proyectos (Oficina)
-- **Crear** obras, intervenciones y mantenimientos desde su listado. El tipo viene marcado y se guarda quién lo creó.
-- **Ver** el detalle con sus datos, apuntes y horas.
-- **Editar** con el mismo formulario que crear (`instance=`).
-- **Eliminar** solo por POST y con confirmación.
-- **Terminar o volver a poner en proceso** con un botón; pone o quita la fecha de fin.
-- Validaciones del formulario (`clean()`): la fecha de fin y la de entrega no pueden ser anteriores a la de inicio; un proyecto terminado necesita fecha de fin y uno en proceso no la lleva.
+**Calendario.** Las citas de los trabajos y, para Oficina, el calendario de Outlook de la empresa, de 14 en 14 días.
 
-### Urgencias
-- Cualquier usuario abre una urgencia (un trabajo que aún no está dado de alta) e indica en qué se convertirá: obra, intervención o mantenimiento.
-- Página de urgencias con el formulario y la lista de las abiertas, y tarjeta propia en la portada.
-- Cuando Oficina la termina, pasa sola a su apartado, como terminada y con todos sus apuntes.
+**Buscador global** (botón Buscar o Ctrl+K): trabajos, y para Oficina también materiales y empleados. Responde en JSON.
 
-### Otras mejoras de este hito
-- **Familias y tipos de material como modelos** (`Categoria` y `Tipo`), para poder crearlos y editarlos más adelante sin tocar el código. La migración conserva la familia y el tipo de los materiales que ya existían.
-- **Fecha de entrega** en los proyectos. Los proyectos en proceso se ordenan por entrega y el listado avisa en ámbar si quedan 7 días o menos y en rojo si ya ha vencido.
-- **Menú con una sola consulta**: los contadores se calculan agrupando (`values().annotate(Count())`) en lugar de hacer un `count()` por apartado.
-
-## URLs
-
-| URL | Qué hace | Quién |
-|---|---|---|
-| `/` | Portada con los apartados y sus contadores | Con sesión iniciada |
-| `/registrar/` | Registro de operarios | Sin sesión |
-| `/accounts/login/` y `/accounts/logout/` | Iniciar y cerrar sesión | Todos |
-| `/proyectos/<obras\|intervenciones\|mantenimientos>/` | Listado con buscador y filtro por estado (`re_path`) | Con sesión iniciada |
-| `/proyectos/<tipo>/nuevo/` | Crear proyecto | Oficina |
-| `/proyecto/<id>/` | Detalle del proyecto | Con sesión iniciada |
-| `/proyecto/<id>/editar/` | Editar proyecto | Oficina |
-| `/proyecto/<id>/estado/` | Terminar o volver a poner en proceso (POST) | Oficina |
-| `/proyecto/<id>/eliminar/` | Eliminar proyecto (POST) | Oficina |
-| `/urgencias/` | Abrir urgencias y ver las abiertas | Operarios y Oficina |
-| `/admin/` | Panel de administración | Superusuario |
+**Móvil.** La misma web adaptada, con barra inferior: Oficina tiene sus grupos (Trabajos, Gestión, Herramientas);
+oficiales y peones, Inicio · Trabajos · Urgencia · Calendario.
 
 ## Puesta en marcha (en local, sin Docker)
 
@@ -99,23 +96,62 @@ y después:
     python manage.py loaddata grupos datos_prueba
     python manage.py runserver
 
-- `grupos` crea los grupos `Operarios` y `Oficina` con sus permisos. Sin ellos el registro falla, porque cada usuario nuevo se mete en su grupo.
-- `datos_prueba` carga un catálogo de ejemplo, proyectos y apuntes inventados, y estos usuarios:
+- `grupos` crea los grupos `Operarios` y `Oficina` con sus permisos.
+- `datos_prueba` carga un catálogo de ejemplo, trabajos, apuntes, citas, certificaciones y subcontratas inventados, y estos usuarios:
 
 | Rol | Usuario | Contraseña |
 |---|---|---|
 | Oficina | `oficina` | `Gregal-Oficina-26` |
-| Operarios | `joan`, `miquel`, `aina`, `tomeu`, `xisco`, `laura` | `Prueba2026` |
+| Oficiales y peones | `joan`, `miquel`, `aina`, `tomeu`, `xisco`, `laura` | `Prueba2026` |
 
-Los datos reales de la empresa (obras, materiales y precios) no se publican en el repositorio: todo lo de `datos_prueba` es inventado.
+Los datos reales de la empresa no se publican en el repositorio: todo lo de `datos_prueba` es inventado.
 
-Variables opcionales del `.env` (si no se ponen, se usan los valores por defecto):
+Variables opcionales del `.env`:
 
 | Variable | Para qué | Por defecto |
 |---|---|---|
 | `ALLOWED_HOSTS` | Direcciones desde las que se abre la web, separadas por comas | `127.0.0.1,localhost,davidrv.pythonanywhere.com` |
 | `CSRF_TRUSTED_ORIGINS` | Webs de confianza para los formularios cuando hay Nginx o HTTPS | vacío |
 | `DATABASE_URL` | Base de datos | `sqlite:///db.sqlite3` |
+| `OUTLOOK_ICS_URL` | Enlace `.ics` del calendario de Outlook publicado | vacío (solo citas) |
+| `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `MICROSOFT_TENANT_ID` | Aplicación registrada en Azure para «Entrar con Microsoft» | vacíos (no sale el botón) |
+| `MICROSOFT_DOMINIO` | Dominio de las cuentas que pueden entrar | `instalacionesgregal.com` |
+
+## Pruebas
+
+    python manage.py test gestion
+
+Cubren permisos de cada rol, apuntes de horas y material, citas, albaranes, empleados, buscador, barra del móvil,
+economía y estadísticas, pedidos de material, el PDF y el inicio de sesión con Microsoft (sin llamar a Microsoft: `mock`).
+
+## Entrar con Microsoft 365
+
+En el login sale el botón **Entrar con Microsoft** si están en el `.env` los datos de una aplicación
+registrada en Azure. Quien entra con una cuenta `@instalacionesgregal.com`:
+
+- si ya tiene usuario con ese correo, entra con él;
+- si no, se le crea uno de operario (Oficina le puede cambiar el puesto después).
+
+Las cuentas de otros dominios no pueden entrar. El código está en `gestion/microsoft.py`
+(flujo OAuth 2.0 «authorization code» con la biblioteca estándar de Python) y `gestion/views/microsoft.py`.
+
+### Registrar la aplicación en Azure (una vez, con la cuenta de administrador)
+
+1. Entra en <https://entra.microsoft.com> con la cuenta de administrador de Microsoft 365.
+2. **Aplicaciones > Registros de aplicaciones > Nuevo registro**.
+   - Nombre: `Gregal Trace`.
+   - Tipos de cuenta: *Solo las cuentas de este directorio organizativo*.
+   - URI de redirección: plataforma **Web** y la dirección de la web acabada en
+     `/accounts/microsoft/vuelta/`. En local: `http://localhost:8000/accounts/microsoft/vuelta/`.
+     Se pueden añadir más (la del servidor) en **Autenticación**.
+3. En **Información general** copia el *Id. de aplicación (cliente)* → `MICROSOFT_CLIENT_ID`
+   y el *Id. de directorio (inquilino)* → `MICROSOFT_TENANT_ID`.
+4. **Certificados y secretos > Nuevo secreto de cliente**: copia el *Valor* (solo se ve una vez)
+   → `MICROSOFT_CLIENT_SECRET`.
+5. **Permisos de API**: deja `Microsoft Graph > User.Read` (viene por defecto).
+6. Pon los tres valores en el `.env` y reinicia el servidor.
+
+Para `localhost`, Microsoft permite `http`; en el servidor la dirección tiene que ser `https`.
 
 ## Despliegue con Docker
 
@@ -191,17 +227,48 @@ Opcional, para el panel `/admin/`:
 - Los archivos subidos (albaranes) se guardan en el volumen `media` y Nginx no los publica: solo se abren desde la aplicación con la sesión iniciada.
 - La producción del proyecto sigue en PythonAnywhere (https://davidrv.pythonanywhere.com), que no ejecuta contenedores. Docker sirve para desplegar la aplicación en cualquier servidor propio con un solo comando.
 
+
+## URLs principales
+
+| URL | Qué hace | Quién |
+|---|---|---|
+| `/` | Inicio (Oficina: próximas citas; oficial o peón: sus horas y sus trabajos) | Con sesión |
+| `/accounts/login/`, `/accounts/logout/` | Iniciar y cerrar sesión | Todos |
+| `/accounts/microsoft/` | Entrar con Microsoft (y `/accounts/microsoft/vuelta/`, a donde vuelve) | Todos |
+| `/registrar/` | Registro de operarios | Sin sesión |
+| `/proyectos/<obras\|intervenciones\|mantenimientos>/` | Listado con buscador y filtro | Con sesión |
+| `/proyecto/<id>/` | Ficha del trabajo con sus pestañas | Con sesión |
+| `/proyecto/<id>/parte.pdf` | Parte de trabajo en PDF (`?importes=1`: interno, solo Oficina) | Con sesión |
+| `/urgencias/` | Abrir urgencias y ver las abiertas | Con sesión |
+| `/calendario/` | Citas y calendario de Outlook | Con sesión |
+| `/estadisticas/`, `/estadisticas/pedidos/` | Economía de los trabajos y pedidos de material | Oficina |
+| `/materiales/`, `/precios-horas/`, `/citas/`, `/empleados/`, `/albaranes/` | Gestión | Oficina |
+| `/buscar/?q=` | Buscador global (JSON) | Con sesión |
+| `/admin/` | Panel de administración | Superusuario |
+
 ## Estructura
 
-    mysite/            configuración del proyecto (settings, urls)
+    mysite/                configuración (settings, urls)
     gestion/
-        models.py      Usuario, Operario, Oficina, Proyecto, Categoria, Tipo, Material, Consumo, Albaran
-        forms.py       RegistroForm, ProyectoForm, UrgenciaForm
-        views.py       vistas de portada, listados, detalle, CRUD, urgencias y registro
-        urls.py        rutas de la aplicación
-        fixtures/      grupos.json (grupos y permisos) y datos_prueba.json (datos inventados)
-        templates/     plantillas (gestion/ y registration/)
-        static/        CSS, JavaScript e imágenes
-    docker/            nginx.conf (Nginx para Docker)
-    Dockerfile         imagen de la aplicación
-    docker-compose.yml contenedores db, web y nginx
+        models.py          Usuario, Proyecto, Categoria, Tipo, Material, CampoHora, TarifaHora, Consumo,
+                           Certificacion, GastoSubcontrata, Cita, Nota, Albaran
+        forms.py           formularios de cada apartado
+        views/             vistas separadas por apartados (proyectos, apuntes, citas, catálogo, empleados,
+                           estadísticas, albaranes, inicio, microsoft)
+        economia.py        cálculos de gastos, ingresos, beneficio y margen
+        pedidos.py         estadísticas de pedidos de material
+        documentos.py      PDF del parte de trabajo (reportlab)
+        calendario.py      lectura del calendario de Outlook (.ics)
+        microsoft.py       inicio de sesión con Microsoft 365 (OAuth 2.0)
+        fixtures/          grupos.json (grupos y permisos) y datos_prueba.json (datos inventados)
+        templates/         plantillas (gestion/ y registration/)
+        static/            CSS, JavaScript, fuentes e imágenes
+        tests/             pruebas automáticas
+    docker/                nginx.conf
+    Dockerfile             imagen de la aplicación
+    docker-compose.yml     contenedores db, web y nginx
+
+## Uso de inteligencia artificial
+
+Durante el desarrollo se ha usado un asistente de IA (Claude, de Anthropic) para resolver dudas, revisar código,
+proponer partes concretas y preparar datos de prueba. Todo el código se ha revisado, probado y adaptado al proyecto.

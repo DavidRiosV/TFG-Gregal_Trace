@@ -3,7 +3,10 @@ from . import views
 
 urlpatterns = [
     path('', views.index, name='index'),
+    path('accounts/microsoft/', views.microsoft_entrar, name='microsoft_entrar'),
+    path('accounts/microsoft/vuelta/', views.microsoft_vuelta, name='microsoft_vuelta'),
     path('buscar/', views.buscar, name='buscar'),
+    # App instalable (PWA): el service worker tiene que estar en la raíz para controlar toda la web
     path('registrar/', views.registrar_usuario, name='registrar_usuario'),
     re_path(r'^proyectos/(?P<tipo>obras|intervenciones|mantenimientos)/$', views.lista_proyectos, name='lista_proyectos'),
     path('proyecto/<int:pk>/', views.detalle_proyecto, name='detalle_proyecto'),
@@ -11,6 +14,7 @@ urlpatterns = [
     path('proyecto/<int:pk>/editar/', views.proyecto_editar, name='proyecto_editar'),
     path('proyecto/<int:pk>/eliminar/', views.proyecto_eliminar, name='proyecto_eliminar'),
     path('proyecto/<int:pk>/estado/', views.cambiar_estado, name='cambiar_estado'),
+    path('proyecto/<int:pk>/parte.pdf', views.parte_pdf, name='parte_pdf'),
     path('urgencias/', views.urgencias, name='urgencias'),
     # Apuntes de horas y material
     path('apunte/<int:pk>/editar/', views.consumo_editar, name='consumo_editar'),
@@ -31,6 +35,9 @@ urlpatterns = [
     path('empleado/<int:pk>/editar/', views.empleado_editar, name='empleado_editar'),
     path('empleado/<int:pk>/eliminar/', views.empleado_eliminar, name='empleado_eliminar'),
     path('calendario/', views.calendario, name='calendario'),
+    path('estadisticas/', views.estadisticas, name='estadisticas'),
+    path('estadisticas/pedidos/', views.estadisticas_pedidos, name='estadisticas_pedidos'),
+    path('economia/<str:modelo>/<int:pk>/eliminar/', views.economia_eliminar, name='economia_eliminar'),
     path('albaranes/', views.lista_albaranes, name='lista_albaranes'),
     path('albaran/<int:pk>/', views.albaran_ver, name='albaran_ver'),
     path('albaran/<int:pk>/eliminar/', views.albaran_eliminar, name='albaran_eliminar'),

@@ -35,102 +35,6 @@ document.querySelectorAll(".avisos .aviso").forEach(function (aviso) {
     programar();
 });
 
-// ---------------------------------------------------------------------------
-// Selector deslizable de horas y minutos.
-// Apartado «Horas de trabajo»: dos ruedas, horas de 0 a 24 y minutos 00, 15, 30 y 45.
-// Lo elegido se escribe en el campo «cantidad» en horas con decimales (2 h 30 min = 2.50),
-// que es lo que guarda Django.
-// ---------------------------------------------------------------------------
-var ALTO_OPCION = 40; // alto en píxeles de cada número de la rueda (igual que en el CSS)
-
-function crearRueda(rueda, valores, alCambiar) {
-    var elegido = 0;
-    var espera = null;
-
-    valores.forEach(function (valor, indice) {
-        var opcion = document.createElement("div");
-        opcion.className = "reloj__opcion";
-        opcion.setAttribute("role", "option");
-        opcion.textContent = valor < 10 && valores.length < 10 ? "0" + valor : valor;
-        // Al pulsar un número, la rueda se desliza hasta él
-        opcion.addEventListener("click", function () { elegir(indice, true); });
-        rueda.appendChild(opcion);
-    });
-
-    function marcar(indice) {
-        elegido = Math.max(0, Math.min(valores.length - 1, indice));
-        rueda.querySelectorAll(".reloj__opcion").forEach(function (opcion, i) {
-            opcion.classList.toggle("reloj__opcion--elegida", i === elegido);
-            opcion.setAttribute("aria-selected", i === elegido ? "true" : "false");
-        });
-    }
-
-    function elegir(indice, suave) {
-        marcar(indice);
-        rueda.scrollTo({ top: elegido * ALTO_OPCION, behavior: suave ? "smooth" : "auto" });
-        alCambiar();
-    }
-
-    // Al deslizar con el dedo o la rueda del ratón: cuando se para, se queda con el número del centro
-    rueda.addEventListener("scroll", function () {
-        clearTimeout(espera);
-        espera = setTimeout(function () {
-            var indice = Math.round(rueda.scrollTop / ALTO_OPCION);
-            if (indice !== elegido) {
-                marcar(indice);
-                alCambiar();
-            }
-        }, 90);
-    });
-
-    // Con el teclado: flechas arriba y abajo
-    rueda.addEventListener("keydown", function (evento) {
-        if (evento.key === "ArrowDown") { evento.preventDefault(); elegir(elegido + 1, true); }
-        if (evento.key === "ArrowUp") { evento.preventDefault(); elegir(elegido - 1, true); }
-    });
-
-    return {
-        valor: function () { return valores[elegido]; },
-        elegir: elegir
-    };
-}
-
-// Cada selector de horas de la página: escribe en el campo oculto «cantidad» del mismo formulario
-document.querySelectorAll("[data-reloj]").forEach(function (reloj) {
-    var cantidad = reloj.closest("form").querySelector("input[name=cantidad]");
-    var listaHoras = [];
-    for (var h = 0; h <= 24; h++) { listaHoras.push(h); }
-    var listaMinutos = [0, 15, 30, 45];
-
-    var horas = crearRueda(reloj.querySelector("[data-reloj-horas]"), listaHoras, escribir);
-    var minutos = crearRueda(reloj.querySelector("[data-reloj-minutos]"), listaMinutos, escribir);
-
-    function escribir() {
-        var h = horas.valor();
-        var m = minutos.valor();
-        // Como mucho 24 h justas
-        if (h === 24 && m !== 0) { minutos.elegir(0, true); m = 0; }
-        cantidad.value = (h + m / 60).toFixed(2);
-    }
-
-    // Botones de tiempos habituales (½ h, 1 h, 4 h, 8 h...): mueven las ruedas
-    reloj.closest(".campo").querySelectorAll("[data-tiempo]").forEach(function (boton) {
-        boton.addEventListener("click", function () {
-            var tiempo = parseFloat(boton.dataset.tiempo);
-            horas.elegir(Math.floor(tiempo), true);
-            minutos.elegir(Math.round((tiempo - Math.floor(tiempo)) * 4), true);
-            escribir();
-        });
-    });
-
-    // Coloca las ruedas en lo que ya hubiera (1 h al empezar, o el valor al editar)
-    var valor = parseFloat(String(cantidad.value).replace(",", ".")) || 1;
-    var horaInicial = Math.min(24, Math.floor(valor));
-    horas.elegir(horaInicial, false);
-    minutos.elegir(Math.round((valor - horaInicial) * 4) % 4, false);
-    escribir();
-});
-
 // Al elegir un material de la lista, se escribe su unidad junto a la cantidad (m, ud, kg...)
 document.querySelectorAll("[data-opciones-material]").forEach(function (formulario) {
     var unidad = formulario.querySelector("[data-unidad-cantidad]");
@@ -142,205 +46,35 @@ document.querySelectorAll("[data-opciones-material]").forEach(function (formular
     poner();
 });
 
-// En el móvil los botones de familia y tipo van en una fila que se desliza:
-// se coloca la fila para que se vea el botón elegido.
-document.querySelectorAll(".familias, .segmentos--desliza").forEach(function (fila) {
-    var activo = fila.querySelector(".familia--activa, .segmento--activo");
-    if (activo && fila.scrollWidth > fila.clientWidth) {
-        fila.scrollLeft = activo.offsetLeft - fila.offsetLeft - 16;
-    }
-});
-
-// Pestañas de abajo en el detalle del proyecto: Apuntes, Notas y Albaranes.
-// Sin JavaScript se ven las tres seguidas; con él, solo la elegida. La elegida se guarda
-// en la dirección (#notas) para que al recargar o volver de guardar siga abierta.
+// Pestañas de la ficha del proyecto: Horas, Material, Apuntes, Notas, Albaranes y Citas.
+// Sin JavaScript se ven todos los apartados seguidos; con él, solo el elegido.
 document.querySelectorAll("[data-pestanas]").forEach(function (bloque) {
     var botones = bloque.querySelectorAll("[data-pestana]");
-    var nombres = Array.prototype.map.call(botones, function (b) { return b.dataset.pestana; });
     bloque.classList.add("pestanas-proyecto--activas");
 
-    function abrir(nombre, moverPantalla) {
+    function abrir(nombre) {
         botones.forEach(function (boton) {
             var elegida = boton.dataset.pestana === nombre;
             boton.classList.toggle("pestana-proyecto--activa", elegida);
-            boton.setAttribute("aria-selected", elegida ? "true" : "false");
             document.getElementById(boton.dataset.pestana).hidden = !elegida;
         });
-        if (moverPantalla) {
-            bloque.scrollIntoView({ block: "start" });
-        }
     }
 
     botones.forEach(function (boton) {
         boton.addEventListener("click", function (evento) {
             evento.preventDefault();
-            abrir(boton.dataset.pestana, false);
-            history.replaceState(null, "", "#" + boton.dataset.pestana);
+            abrir(boton.dataset.pestana);
         });
     });
 
-    // Pestaña inicial: la de la dirección (#albaranes), la que manda Django si hay errores, o Apuntes
-    var desdeDireccion = location.hash.slice(1);
-    if (nombres.indexOf(desdeDireccion) !== -1) {
-        abrir(desdeDireccion, true);
-    } else {
-        // Solo se baja hasta las pestañas si se vuelve de enviar un formulario con errores
-        abrir(nombres.indexOf(bloque.dataset.pestanaInicial) !== -1 ? bloque.dataset.pestanaInicial : nombres[0],
-              bloque.dataset.mover === "1");
+    // Al cargar: la de la dirección (Django vuelve a #notas tras guardar una nota),
+    // la que pide la vista si un formulario tiene errores o, si no, la primera
+    var inicial = location.hash.slice(1) || bloque.dataset.pestanaInicial;
+    if (!bloque.querySelector('[data-pestana="' + inicial + '"]')) {
+        inicial = botones[0].dataset.pestana;
     }
-
-    // Enlaces de la cabecera que llevan a una pestaña (p. ej. «Próxima cita»)
-    document.querySelectorAll("[data-ir-pestana]").forEach(function (enlace) {
-        enlace.addEventListener("click", function (evento) {
-            if (nombres.indexOf(enlace.dataset.irPestana) === -1) { return; }
-            evento.preventDefault();
-            abrir(enlace.dataset.irPestana, true);
-            history.replaceState(null, "", "#" + enlace.dataset.irPestana);
-        });
-    });
+    abrir(inicial);
 });
-
-// Subir albarán: muestra el nombre del PDF elegido y deja soltarlo arrastrándolo encima
-document.querySelectorAll("[data-zona-pdf]").forEach(function (zona) {
-    var entrada = zona.querySelector("input[type=file]");
-    var texto = zona.querySelector("[data-zona-pdf-nombre]");
-    var textoInicial = texto.textContent;
-
-    function mostrar() {
-        var archivo = entrada.files[0];
-        texto.textContent = archivo ? archivo.name : textoInicial;
-        zona.classList.toggle("zona-pdf--elegido", Boolean(archivo));
-    }
-    entrada.addEventListener("change", mostrar);
-
-    ["dragenter", "dragover"].forEach(function (tipo) {
-        zona.addEventListener(tipo, function (evento) {
-            evento.preventDefault();
-            zona.classList.add("zona-pdf--encima");
-        });
-    });
-    ["dragleave", "drop"].forEach(function (tipo) {
-        zona.addEventListener(tipo, function () { zona.classList.remove("zona-pdf--encima"); });
-    });
-    zona.addEventListener("drop", function (evento) {
-        evento.preventDefault();
-        if (evento.dataTransfer.files.length) {
-            entrada.files = evento.dataTransfer.files;
-            mostrar();
-        }
-    });
-});
-
-// Horas: varias líneas en el mismo apunte (Oficial · Electricidad 4 h + Peón · Fontanería 6 h).
-// «Añadir a la lista» guarda lo elegido como una línea con campos ocultos linea_material,
-// linea_campo y linea_cantidad; la vista las lee con request.POST.getlist(). Si la lista está
-// vacía, se apunta solo lo elegido, como siempre.
-document.querySelectorAll("[data-lineas-horas]").forEach(function (zona) {
-    var formulario = zona.closest("form");
-    var lista = zona.querySelector("[data-lineas-lista]");
-    var ayuda = zona.querySelector("[data-lineas-ayuda]");
-    var enviar = formulario.querySelector("[data-lineas-enviar]");
-    var textoAyuda = ayuda.textContent;
-    zona.hidden = false;
-
-    function elegido(nombre) { return formulario.querySelector("input[name=" + nombre + "]:checked"); }
-    function nombreDe(opcion) { return opcion ? opcion.closest("label").textContent.trim() : ""; }
-    function horasTexto(valor) {
-        var minutos = Math.round(valor * 60);
-        var h = Math.floor(minutos / 60), m = minutos % 60;
-        if (h && m) { return h + " h " + m + " min"; }
-        return m ? m + " min" : h + " h";
-    }
-    function oculto(nombre, valor) {
-        var campo = document.createElement("input");
-        campo.type = "hidden"; campo.name = nombre; campo.value = valor;
-        return campo;
-    }
-    function actualizar() {
-        var n = lista.children.length;
-        enviar.textContent = n ? "Apuntar " + n + (n === 1 ? " línea" : " líneas") : "Apuntar horas";
-        zona.classList.toggle("lineas-horas--con-lineas", n > 0);
-    }
-
-    zona.querySelector("[data-lineas-anadir]").addEventListener("click", function () {
-        // Oficiales y peones: el puesto va en un campo oculto (el de su rol)
-        var puestoFijo = formulario.querySelector("[data-puesto-fijo]");
-        var puesto = puestoFijo ? formulario.querySelector("input[type=hidden][name=material]") : elegido("material");
-        var campo = elegido("campo");
-        var hayCampos = formulario.querySelector("input[name=campo]") !== null;
-        var cantidad = parseFloat(formulario.querySelector("input[name=cantidad]").value) || 0;
-        if (!puesto || (hayCampos && !campo) || cantidad <= 0) {
-            ayuda.textContent = "Elige puesto" + (hayCampos ? ", campo" : "") + " y un tiempo mayor que 0 antes de añadir.";
-            ayuda.classList.add("lineas-horas__ayuda--error");
-            return;
-        }
-        ayuda.textContent = textoAyuda;
-        ayuda.classList.remove("lineas-horas__ayuda--error");
-
-        var linea = document.createElement("li");
-        linea.className = "linea-horas";
-        var texto = document.createElement("span");
-        texto.className = "linea-horas__texto";
-        var titulo = document.createElement("strong");
-        // Con el puesto fijo solo se enseña el campo (el puesto no lo ve el empleado)
-        titulo.textContent = puestoFijo ? (campo ? nombreDe(campo) : "Horas") : nombreDe(puesto) + (campo ? " · " + nombreDe(campo) : "");
-        texto.appendChild(titulo);
-        texto.appendChild(document.createTextNode(horasTexto(cantidad)));
-        var quitar = document.createElement("button");
-        quitar.type = "button";
-        quitar.className = "linea-horas__quitar";
-        quitar.setAttribute("aria-label", "Quitar " + titulo.textContent + " de la lista");
-        quitar.textContent = "×";
-        quitar.addEventListener("click", function () { linea.remove(); actualizar(); });
-
-        linea.appendChild(texto);
-        linea.appendChild(quitar);
-        linea.appendChild(oculto("linea_material", puesto.value));
-        linea.appendChild(oculto("linea_campo", campo ? campo.value : ""));
-        linea.appendChild(oculto("linea_cantidad", cantidad.toFixed(2)));
-        lista.appendChild(linea);
-        actualizar();
-    });
-});
-
-// Botón de modo claro / oscuro (menú lateral y barra del móvil). La elección se guarda en este
-// navegador; mientras no se toque, se sigue el modo del sistema (script en principal.html).
-(function () {
-    var raiz = document.documentElement;
-    var botones = document.querySelectorAll("[data-cambiar-tema]");
-    var barra = document.querySelector('meta[name="theme-color"]');
-
-    function poner(tema) {
-        raiz.dataset.tema = tema;
-        var oscuro = tema === "oscuro";
-        botones.forEach(function (boton) {
-            boton.setAttribute("aria-label", oscuro ? "Activar modo claro" : "Activar modo oscuro");
-            boton.title = oscuro ? "Modo claro" : "Modo oscuro";
-            boton.setAttribute("aria-pressed", oscuro ? "true" : "false");
-            var texto = boton.querySelector("[data-texto-tema]");
-            if (texto) { texto.textContent = oscuro ? "Modo claro" : "Modo oscuro"; }
-        });
-        if (barra) { barra.content = oscuro ? "#0F1C0A" : "#1E3B14"; }
-    }
-
-    botones.forEach(function (boton) {
-        boton.addEventListener("click", function () {
-            var nuevo = raiz.dataset.tema === "oscuro" ? "claro" : "oscuro";
-            try { localStorage.setItem("tema", nuevo); } catch (e) {}
-            poner(nuevo);
-        });
-    });
-
-    // Si nunca se ha pulsado el botón, sigue los cambios del sistema
-    var sistema = window.matchMedia("(prefers-color-scheme: dark)");
-    sistema.addEventListener("change", function (evento) {
-        var guardado = null;
-        try { guardado = localStorage.getItem("tema"); } catch (e) {}
-        if (!guardado) { poner(evento.matches ? "oscuro" : "claro"); }
-    });
-
-    poner(raiz.dataset.tema === "oscuro" ? "oscuro" : "claro");
-})();
 
 // ---------- Buscador global: Ctrl+K (o Cmd+K) y el botón «Buscar» ----------
 (function () {
@@ -442,28 +176,5 @@ document.querySelectorAll("details.pestana-grupo").forEach(function (grupo) {
         document.querySelectorAll("details.pestana-grupo[open]").forEach(function (otro) {
             if (otro !== grupo) { otro.open = false; }
         });
-    });
-});
-
-// ---------- Filtrar un desplegable escribiendo (p. ej. el trabajo de una cita) ----------
-document.querySelectorAll("[data-filtrar-select]").forEach(function (entrada) {
-    var lista = document.getElementById(entrada.dataset.filtrarSelect);
-    if (!lista) { return; }
-    function sinTildes(texto) { return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
-    entrada.addEventListener("input", function () {
-        var palabras = sinTildes(entrada.value).split(/\s+/).filter(Boolean);
-        var primera = null;
-        lista.querySelectorAll("option").forEach(function (opcion) {
-            if (!opcion.value) { return; }
-            var vale = palabras.every(function (p) { return sinTildes(opcion.textContent).indexOf(p) !== -1; });
-            opcion.hidden = !vale;
-            if (vale && !primera) { primera = opcion; }
-        });
-        lista.querySelectorAll("optgroup").forEach(function (grupo) {
-            grupo.hidden = !grupo.querySelector("option:not([hidden])");
-        });
-        // Si solo queda uno (o el elegido ya no sale), se elige el primero que coincide
-        var elegida = lista.options[lista.selectedIndex];
-        if (primera && (!elegida || !elegida.value || elegida.hidden)) { lista.value = primera.value; }
     });
 });

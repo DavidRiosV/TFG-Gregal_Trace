@@ -8,7 +8,7 @@
     {% include "gestion/migas.html" with miga_actual="Calendario" %}
     <div class="pagina__fila">
         <div>
-            <h1 class="pagina__titulo">Calendario</h1>
+            <h1 class="pagina__titulo">{% if es_oficina %}Calendario{% else %}Mi calendario{% endif %}</h1>
         </div>
         {% if url_outlook %}
             <div class="pagina__acciones">
@@ -29,9 +29,11 @@
             <a class="boton-tabla" href="{{ url_siguiente }}" aria-label="Dos semanas después" title="Dos semanas después">{% include "gestion/icono.html" with nombre="siguiente" %}</a>
             {% if not es_desde_hoy %}<a class="buscador__boton calendario-nav__hoy" href="{{ url_hoy }}">Hoy</a>{% endif %}
         </div>
-        <nav class="segmentos" aria-label="Qué ver">
+        <nav class="segmentos segmentos--desliza" aria-label="Qué ver">
             <a href="?desde={{ desde|date:'Y-m-d' }}" class="segmento{% if ver_actual == 'todo' %} segmento--activo{% endif %}">Todo</a>
+            {% if es_oficina %}
             <a href="?desde={{ desde|date:'Y-m-d' }}&ver=outlook" class="segmento{% if ver_actual == 'outlook' %} segmento--activo{% endif %}"><span class="punto-agenda punto-agenda--outlook" aria-hidden="true"></span>Outlook</a>
+            {% endif %}
             <a href="?desde={{ desde|date:'Y-m-d' }}&ver=citas" class="segmento{% if ver_actual == 'citas' %} segmento--activo{% endif %}"><span class="punto-agenda punto-agenda--cita" aria-hidden="true"></span>Citas</a>
         </nav>
     </div>

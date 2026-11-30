@@ -36,8 +36,10 @@ def cita_eliminar(request, pk):
 DIAS_CALENDARIO = 14
 
 
-@permission_required('gestion.change_proyecto')
+@permission_required('gestion.view_proyecto')
 def calendario(request):
+    # Oficina ve el calendario de Outlook y las citas; un oficial o un peón, solo las citas de los trabajos
+    es_oficina = request.user.has_perm('gestion.change_proyecto')
     hoy = date.today()
     # Primer día que se enseña (?desde=2026-11-10); si no llega o no es una fecha, hoy
     try:
@@ -48,7 +50,8 @@ def calendario(request):
 
     # Qué se ve: todo, solo Outlook o solo las citas de los proyectos
     ver = request.GET.get('ver', 'todo')
-    if ver not in ('todo', 'outlook', 'citas'):
+    permitidos = ('todo', 'outlook', 'citas') if es_oficina else ('todo', 'citas')
+    if ver not in permitidos:
         ver = 'todo'
 
     por_dia = {}
@@ -56,7 +59,7 @@ def calendario(request):
         por_dia[desde + timedelta(days=numero)] = []
 
     error = ''
-    if ver != 'citas':
+    if es_oficina and ver in ('todo', 'outlook'):
         try:
             eventos = leer_eventos(descargar_ics())
         except (OSError, ValueError):
@@ -80,7 +83,7 @@ def calendario(request):
                         'orden': evento['inicio'].strftime('%H:%M') if con_hora else '',
                     })
 
-    if ver != 'outlook':
+    if ver in ('todo', 'citas'):
         for cita in Cita.objects.filter(fecha__range=(desde, hasta)).select_related('proyecto'):
             por_dia[cita.fecha].append({
                 'fuente': 'cita',
@@ -113,7 +116,8 @@ def calendario(request):
         'url_siguiente': url_desde(desde + timedelta(days=DIAS_CALENDARIO)),
         'url_hoy': url_desde(hoy),
         'es_desde_hoy': desde == hoy,
-        'url_outlook': url_outlook_web(),
+        'url_outlook': url_outlook_web() if es_oficina else '',
+        'es_oficina': es_oficina,
         'seccion': 'calendario',
         'nav_tipos': datos_menu(),
     })

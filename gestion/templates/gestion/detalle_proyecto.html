@@ -1,4 +1,5 @@
 {% extends "gestion/principal.html" %}
+{% load static %}
 
 {% block titulo %}{{ proyecto.nombre }} · Gregal Trace{% endblock %}
 
@@ -23,8 +24,10 @@
                 {% if proyecto.creado_por %}<div><dt>Abierto por</dt><dd>{{ proyecto.creado_por.get_full_name|default:proyecto.creado_por.username }}</dd></div>{% endif %}
             </dl>
         </div>
-        {% if perms.gestion.change_proyecto or perms.gestion.delete_proyecto %}
-            <div class="pagina__acciones">
+        <div class="pagina__acciones">
+            {# Parte de trabajo en PDF con la plantilla de Gregal (sin precios: se le puede dar al cliente) #}
+            <a class="boton boton--secundario boton--pdf" href="{% url 'parte_pdf' proyecto.pk %}" target="_blank" rel="noopener">{% include "gestion/icono.html" with nombre="pdf" %}Parte (PDF)</a>
+            {% if perms.gestion.change_proyecto or perms.gestion.delete_proyecto %}
                 {% if perms.gestion.change_proyecto %}
                     <form method="post" action="{% url 'cambiar_estado' proyecto.pk %}">
                         {% csrf_token %}
@@ -43,6 +46,9 @@
                         <svg class="icono" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
                     </summary>
                     <div class="mas-acciones__panel">
+                        {% if perms.gestion.change_material %}
+                            <a class="mas-acciones__opcion" href="{% url 'parte_pdf' proyecto.pk %}?importes=1" target="_blank" rel="noopener">{% include "gestion/icono.html" with nombre="euro" %}PDF interno con importes</a>
+                        {% endif %}
                         {% if perms.gestion.change_proyecto %}
                             <a class="mas-acciones__opcion" href="{% url 'proyecto_editar' proyecto.pk %}">{% include "gestion/icono.html" with nombre="editar" %}Editar datos</a>
                         {% endif %}
@@ -55,8 +61,8 @@
                         {% endif %}
                     </div>
                 </details>
-            </div>
-        {% endif %}
+            {% endif %}
+        </div>
     </div>
     {% if proyecto.descripcion %}<p class="pagina__texto pagina__texto--descripcion">{{ proyecto.descripcion|linebreaksbr }}</p>{% endif %}
 </header>
@@ -97,6 +103,9 @@
         {% if perms.gestion.add_cita or citas_proximas or citas_pasadas %}
             <a class="pestana-proyecto" href="#citas" role="tab" data-pestana="citas">{% include "gestion/icono.html" with nombre="cita" %}<span>Citas</span><span class="pestana-proyecto__numero">{{ citas_proximas|length }}</span></a>
         {% endif %}
+        {% if economia %}
+            <a class="pestana-proyecto" href="#economia" role="tab" data-pestana="economia">{% include "gestion/icono.html" with nombre="euro" %}<span>Economía</span></a>
+        {% endif %}
     </div>
 
     {% if puede_apuntar %}
@@ -106,7 +115,7 @@
                 <form method="post" class="formulario" novalidate>
                     {% csrf_token %}
                     <input type="hidden" name="apunte" value="horas">
-                    {% include "gestion/selector_horas.html" with formulario=formulario_horas con_lineas=True %}
+                    {% include "gestion/selector_horas.html" with formulario=formulario_horas %}
                     <button type="submit" class="boton boton--ancho" data-lineas-enviar>Apuntar horas</button>
                 </form>
             </div>
@@ -184,6 +193,245 @@
                     </ul>
                 </details>
             {% endif %}
+        </div>
+    {% endif %}
+
+    {% if economia %}
+        {# Economía (Oficina): lo gastado sale de los apuntes; presupuesto, ingreso y subcontrata se escriben aquí #}
+        <div class="pestanas-proyecto__panel" id="economia" role="tabpanel">
+            <h2 class="panel__titulo pestanas-proyecto__titulo">Economía</h2>
+            <div class="panel__cuerpo">
+                {# ---------- Cifras del trabajo ---------- #}
+                <div class="indicadores indicadores--economia">
+                    <div class="indicador"><span class="indicador__nombre">Ingresos</span><span class="indicador__valor">{% if economia.ingreso_real is not None %}{{ economia.ingreso_real|floatformat:"0g" }} €{% else %}—{% endif %}</span><span class="indicador__detalle">{% if economia.certificado %}Certificado{% elif economia.ingreso_real is None %}Sin ingresos todavía{% else %}Ingreso indicado{% endif %}</span></div>
+                    <div class="indicador"><span class="indicador__nombre">Gastos</span><span class="indicador__valor">{{ economia.gastado|floatformat:"0g" }} €</span><span class="indicador__detalle">Mat. {{ economia.material|floatformat:"0g" }} · trab. {{ economia.mano_obra|floatformat:"0g" }} · subc. {{ economia.en_subcontratas|floatformat:"0g" }}</span></div>
+                    <div class="indicador{% if economia.beneficio is not None %}{% if economia.beneficio < 0 %} indicador--perdida{% else %} indicador--ganancia{% endif %}{% endif %}"><span class="indicador__nombre">Beneficio</span><span class="indicador__valor">{% if economia.beneficio is not None %}{{ economia.beneficio|floatformat:"0g" }} €{% else %}—{% endif %}</span><span class="indicador__detalle">{% if economia.beneficio is not None %}Ingresos − gastos{% else %}Cuando haya ingresos{% endif %}</span></div>
+                    <div class="indicador{% if economia.margen is not None and economia.margen < 0 %} indicador--perdida{% endif %}"><span class="indicador__nombre">Margen</span><span class="indicador__valor">{% if economia.margen is not None %}{{ economia.margen|floatformat:"1" }} %{% else %}—{% endif %}</span><span class="indicador__detalle">Beneficio ÷ ingresos</span></div>
+                </div>
+
+                {% if uso_presupuesto %}
+                    {# Cuánto se ha gastado del presupuesto inicial #}
+                    <div class="presupuesto-consumido{% if uso_presupuesto.pasado %} presupuesto-consumido--pasado{% elif uso_presupuesto.porcentaje >= 80 %} presupuesto-consumido--cerca{% endif %}">
+                        <div class="presupuesto-consumido__texto"><span>Gastado del presupuesto</span><strong>{{ uso_presupuesto.porcentaje }} %</strong></div>
+                        <div class="presupuesto-consumido__barra"><span style="width: {{ uso_presupuesto.ancho }}%"></span></div>
+                        <p class="presupuesto-consumido__detalle">{{ economia.gastado|floatformat:"0g" }} € de {{ proyecto.presupuesto|floatformat:"0g" }} € · {% if uso_presupuesto.pasado %}se ha pasado {{ uso_presupuesto.diferencia|floatformat:"0g" }} €{% else %}quedan {{ uso_presupuesto.diferencia|floatformat:"0g" }} €{% endif %}</p>
+                    </div>
+                {% endif %}
+
+                {# ---------- Gráficos: tres páginas ---------- #}
+                <div class="graficos-trabajo" data-graficos-trabajo>
+                    <div class="segmentos graficos-trabajo__paginas" role="tablist" aria-label="Gráficos">
+                        <button type="button" class="segmento segmento--activo" data-pagina-grafico="anio" role="tab" aria-selected="true">Año</button>
+                        <button type="button" class="segmento" data-pagina-grafico="presupuesto" role="tab" aria-selected="false">Presupuesto</button>
+                        <button type="button" class="segmento" data-pagina-grafico="material" role="tab" aria-selected="false">Material</button>
+                    </div>
+
+                    <div class="graficos-trabajo__pagina" data-pagina="anio">
+                        {% if grafico_meses %}
+                            {# El año entero, de enero a diciembre, con los mismos datos que «Mes a mes» #}
+                            <div class="mes-economico" data-anio-economico>
+                                <div class="mes-economico__cabecera">
+                                    <button type="button" class="boton-tabla" data-mes-anterior aria-label="Año anterior">{% include "gestion/icono.html" with nombre="volver" %}</button>
+                                    <h3 class="mes-economico__nombre" data-mes-nombre aria-live="polite"></h3>
+                                    <button type="button" class="boton-tabla" data-mes-siguiente aria-label="Año siguiente">{% include "gestion/icono.html" with nombre="siguiente" %}</button>
+                                </div>
+                                <div class="mes-economico__cifras">
+                                    <div class="mes-economico__cifra mes-economico__cifra--ingresos"><span data-cifra-nombre="ingresos">Ingresos</span><strong data-cifra="ingresos"></strong></div>
+                                    <div class="mes-economico__cifra mes-economico__cifra--gastos"><span>Gastos</span><strong data-cifra="gastos"></strong><small data-cifra="desglose"></small></div>
+                                    <div class="mes-economico__cifra" data-cifra-beneficio><span>Beneficio del año</span><strong data-cifra="beneficio"></strong><small data-cifra="margen"></small></div>
+                                </div>
+                                <h4 class="graficos-trabajo__subtitulo">Ingresos y gastos acumulados</h4>
+                                <div class="grafico grafico--trabajo"><canvas id="grafico-trabajo-anio" aria-label="Ingresos y gastos acumulados mes a mes en el año"></canvas></div>
+                                <p class="ayuda-campo">Líneas: lo ingresado (verde) y lo gastado (rojo) acumulado en el año; la distancia entre ellas es el beneficio. Barras: lo gastado cada mes.</p>
+
+                                {# ---------- Evolución económica mensual: ingresos y gastos de cada mes ---------- #}
+                                <h4 class="graficos-trabajo__subtitulo">Evolución económica mensual</h4>
+                                <div class="grafico grafico--trabajo"><canvas id="grafico-anio-evolucion" aria-label="Ingresos, gastos y beneficio de cada mes del año"></canvas></div>
+
+                                {# ---------- Margen de beneficio de cada mes ---------- #}
+                                <h4 class="graficos-trabajo__subtitulo">Margen de beneficio</h4>
+                                <div class="margen-mensual">
+                                    <div class="grafico grafico--margen"><canvas id="grafico-anio-margen" aria-label="Margen de beneficio de cada mes"></canvas></div>
+                                    <div class="margen-mensual__medio"><span>Margen medio del año</span><strong data-margen-medio>—</strong></div>
+                                </div>
+
+                                {# ---------- Resumen mensual en tabla ---------- #}
+                                <h4 class="graficos-trabajo__subtitulo">Resumen mensual</h4>
+                                <div class="tabla-contenedor">
+                                    <table class="tabla tabla--resumen-mensual">
+                                        <thead><tr><th scope="col">Mes</th><th scope="col" class="num" data-cabecera-ingresos>Ingresos</th><th scope="col" class="num">Materiales</th><th scope="col" class="num">Trabajadores</th><th scope="col" class="num">Subcontratas</th><th scope="col" class="num">Gastos</th><th scope="col" class="num">Horas</th><th scope="col" class="num">Beneficio</th><th scope="col" class="num">Margen</th></tr></thead>
+                                        <tbody data-resumen-mensual></tbody>
+                                        <tfoot data-resumen-total></tfoot>
+                                    </table>
+                                </div>
+                            </div>
+                            {{ grafico_meses|json_script:"datos-grafico-trabajo" }}
+                        {% else %}
+                            <p class="vacio">Todavía no hay apuntes para hacer el gráfico.</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="graficos-trabajo__pagina" data-pagina="presupuesto" hidden>
+                        <h3 class="economia__titulo">Reparto del presupuesto</h3>
+                        {% if reparto %}
+                            <div class="material-grupos">
+                                <div class="grafico grafico--tarta"><canvas id="grafico-presupuesto" aria-label="Reparto del presupuesto en gastos y beneficio"></canvas></div>
+                                <ul class="material-grupos__lista">
+                                    {% for fila in reparto.filas %}
+                                        <li class="material-grupos__fila" style="--color-grupo: {% cycle '#C2410C' '#E8A33D' '#7C3AED' '#2E5E1E' %}">
+                                            <span class="material-grupos__nombre">{{ fila.nombre }}</span>
+                                            <span class="material-grupos__importe">{{ fila.importe|floatformat:"2g" }} €</span>
+                                            <strong class="material-grupos__porcentaje">{{ fila.porcentaje|floatformat:"1" }} %</strong>
+                                        </li>
+                                    {% endfor %}
+                                    <li class="material-grupos__fila material-grupos__fila--total"><span class="material-grupos__nombre">Presupuesto</span><span class="material-grupos__importe">{{ proyecto.presupuesto|floatformat:"2g" }} €</span><strong class="material-grupos__porcentaje"></strong></li>
+                                </ul>
+                            </div>
+                            {% if reparto.perdida %}<p class="aviso aviso--error aviso--en-linea">Lo gastado ya pasa del presupuesto en {{ reparto.perdida|floatformat:"2g" }} €: no queda beneficio.</p>{% endif %}
+                            {{ reparto|json_script:"datos-grafico-presupuesto" }}
+
+                            {# ---------- Avance de la obra respecto al presupuesto ---------- #}
+                            {% if avance %}
+                                <h4 class="graficos-trabajo__subtitulo">Avance de la obra</h4>
+                                <ul class="avance-obra">
+                                    {% for fila in avance %}
+                                        <li class="avance-obra__fila{% if fila.valor is not None and fila.valor < 0 %} avance-obra__fila--negativa{% endif %}">
+                                            <div class="avance-obra__texto"><span>{{ fila.nombre }}</span><strong>{% if fila.porcentaje is not None %}{{ fila.porcentaje }} %{% else %}—{% endif %}</strong></div>
+                                            <div class="avance-obra__barra"><span style="width: {{ fila.ancho }}%"></span></div>
+                                            <small>{% if fila.valor is not None %}{{ fila.valor|floatformat:"0g" }} € de {{ proyecto.presupuesto|floatformat:"0g" }} €{% else %}{{ fila.ayuda }}{% endif %}</small>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            {% endif %}
+                        {% else %}
+                            <p class="vacio">Pon el presupuesto acordado (abajo) para ver cómo se reparte.</p>
+                        {% endif %}
+                    </div>
+
+                    {% if estructura_gastos %}
+                        <div class="graficos-trabajo__pagina graficos-trabajo__pagina--extra" data-pagina="presupuesto" hidden>
+                            {# ---------- Estructura de gastos: en qué se ha ido lo gastado ---------- #}
+                            <h4 class="graficos-trabajo__subtitulo">Estructura de gastos</h4>
+                            <div class="material-grupos">
+                                <div class="grafico grafico--tarta"><canvas id="grafico-estructura" aria-label="Reparto de los gastos del trabajo"></canvas></div>
+                                <ul class="material-grupos__lista">
+                                    {% for fila in estructura_gastos.filas %}
+                                        <li class="material-grupos__fila" style="--color-grupo: {% cycle '#C2410C' '#E8A33D' '#7C3AED' %}">
+                                            <span class="material-grupos__nombre">{{ fila.nombre }}</span>
+                                            <span class="material-grupos__importe">{{ fila.importe|floatformat:"2g" }} €</span>
+                                            <strong class="material-grupos__porcentaje">{{ fila.porcentaje|floatformat:"1" }} %</strong>
+                                        </li>
+                                    {% endfor %}
+                                    <li class="material-grupos__fila material-grupos__fila--total"><span class="material-grupos__nombre">Total gastos</span><span class="material-grupos__importe">{{ estructura_gastos.total|floatformat:"2g" }} €</span><strong class="material-grupos__porcentaje">100 %</strong></li>
+                                </ul>
+                            </div>
+                            {{ grafico_estructura|json_script:"datos-grafico-estructura" }}
+                        </div>
+                    {% endif %}
+
+                    <div class="graficos-trabajo__pagina" data-pagina="material" hidden>
+                        <h3 class="economia__titulo">Material por grupo</h3>
+                        {% if material_grupos.total %}
+                            <div class="material-grupos">
+                                <div class="grafico grafico--tarta"><canvas id="grafico-material" aria-label="Gasto de material por grupo"></canvas></div>
+                                <ul class="material-grupos__lista">
+                                    {% for grupo in material_grupos.grupos %}
+                                        <li class="material-grupos__fila material-grupos__fila--{{ grupo.clave|lower }}">
+                                            <span class="material-grupos__nombre">{{ grupo.nombre }}</span>
+                                            <span class="material-grupos__importe">{{ grupo.importe|floatformat:"2g" }} €</span>
+                                            <strong class="material-grupos__porcentaje">{{ grupo.porcentaje|floatformat:"1" }} %</strong>
+                                        </li>
+                                    {% endfor %}
+                                    <li class="material-grupos__fila material-grupos__fila--total"><span class="material-grupos__nombre">Total material</span><span class="material-grupos__importe">{{ material_grupos.total|floatformat:"2g" }} €</span><strong class="material-grupos__porcentaje">100 %</strong></li>
+                                </ul>
+                            </div>
+                            {{ grafico_material|json_script:"datos-grafico-material" }}
+                        {% else %}
+                            <p class="vacio">Todavía no hay material apuntado.</p>
+                        {% endif %}
+                    </div>
+                </div>
+                <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+                <script src="{% static 'js/grafico_trabajo.js' %}?v=e1" defer></script>
+
+                {# ---------- Certificaciones (ingresos) y subcontratas (gastos) ---------- #}
+                <div class="economia-apuntes">
+                    <section class="economia-apuntes__bloque">
+                        <h3 class="economia__titulo">Certificaciones</h3>
+                        {% if certificaciones %}
+                            <ul class="filas filas--economia">
+                                {% for c in certificaciones %}
+                                    <li class="fila fila--economia">
+                                        <span class="fila__principal"><span class="fila__titulo">{{ c.importe|floatformat:"2g" }} €</span><span class="fila__meta">{{ c.fecha|date:"d/m/Y" }}{% if c.concepto %} · {{ c.concepto }}{% endif %}</span></span>
+                                        <form method="post" action="{% url 'economia_eliminar' 'certificacion' c.pk %}">{% csrf_token %}<button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Borrar certificación" onclick="return confirm('¿Borrar la certificación de {{ c.importe|floatformat:2|escapejs }} €?')">{% include "gestion/icono.html" with nombre="borrar" %}</button></form>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p class="vacio">Sin certificaciones.</p>
+                        {% endif %}
+                        <details class="economia-apuntes__nuevo"{% if formulario_certificacion.errors %} open{% endif %}>
+                            <summary>Añadir certificación</summary>
+                            <form method="post" class="formulario" novalidate>
+                                {% csrf_token %}
+                                <input type="hidden" name="apunte" value="certificacion">
+                                <div class="formulario__fila">
+                                    {% include "gestion/campo_widget.html" with campo=formulario_certificacion.fecha %}
+                                    {% include "gestion/campo_widget.html" with campo=formulario_certificacion.importe %}
+                                </div>
+                                {% include "gestion/campo_widget.html" with campo=formulario_certificacion.concepto %}
+                                <button type="submit" class="boton">Añadir</button>
+                            </form>
+                        </details>
+                    </section>
+
+                    <section class="economia-apuntes__bloque">
+                        <h3 class="economia__titulo">Subcontratas</h3>
+                        {% if gastos_subcontrata %}
+                            <ul class="filas filas--economia">
+                                {% for g in gastos_subcontrata %}
+                                    <li class="fila fila--economia">
+                                        <span class="fila__principal"><span class="fila__titulo">{{ g.empresa }} · {{ g.importe|floatformat:"2g" }} €</span><span class="fila__meta">{{ g.fecha|date:"d/m/Y" }}{% if g.concepto %} · {{ g.concepto }}{% endif %}</span></span>
+                                        <form method="post" action="{% url 'economia_eliminar' 'subcontrata' g.pk %}">{% csrf_token %}<button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Borrar gasto de subcontrata" onclick="return confirm('¿Borrar el gasto de {{ g.empresa|escapejs }}?')">{% include "gestion/icono.html" with nombre="borrar" %}</button></form>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p class="vacio">Sin subcontratas.</p>
+                        {% endif %}
+                        <details class="economia-apuntes__nuevo"{% if formulario_subcontrata.errors %} open{% endif %}>
+                            <summary>Añadir gasto de subcontrata</summary>
+                            <form method="post" class="formulario" novalidate>
+                                {% csrf_token %}
+                                <input type="hidden" name="apunte" value="subcontrata">
+                                <div class="formulario__fila">
+                                    {% include "gestion/campo_widget.html" with campo=formulario_subcontrata.empresa %}
+                                    {% include "gestion/campo_widget.html" with campo=formulario_subcontrata.importe %}
+                                </div>
+                                <div class="formulario__fila">
+                                    {% include "gestion/campo_widget.html" with campo=formulario_subcontrata.fecha %}
+                                    {% include "gestion/campo_widget.html" with campo=formulario_subcontrata.concepto %}
+                                </div>
+                                <button type="submit" class="boton">Añadir</button>
+                            </form>
+                        </details>
+                    </section>
+                </div>
+
+                {# ---------- Presupuesto e ingreso fijo ---------- #}
+                <h3 class="economia__titulo">Presupuesto y forma de cobro</h3>
+                <form method="post" class="formulario economia__formulario" novalidate>
+                    {% csrf_token %}
+                    <input type="hidden" name="apunte" value="economia">
+                    <div class="formulario__fila">
+                        {% include "gestion/campo_widget.html" with campo=formulario_economia.presupuesto %}
+                        {% include "gestion/campo_widget.html" with campo=formulario_economia.ingreso %}
+                    </div>
+                    <label class="casilla">{{ formulario_economia.subcontratada }} {{ formulario_economia.subcontratada.label }}</label>
+                    {% include "gestion/campo_widget.html" with campo=formulario_economia.precio_hora_subcontrata %}
+                    <button type="submit" class="boton">Guardar</button>
+                </form>
+            </div>
         </div>
     {% endif %}
 

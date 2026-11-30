@@ -49,21 +49,6 @@ class ApuntarHoras(PruebaBase):
         self.apuntar(self.oficial, material=self.hora_oficial.pk, campo=self.electricidad.pk, cantidad='1.10')
         self.assertFalse(Consumo.objects.exists())
 
-    def test_varias_lineas_a_la_vez(self):
-        self.apuntar(self.oficial, material=self.hora_oficial.pk, cantidad='1.00',
-                     linea_material=[self.hora_oficial.pk, self.hora_oficial.pk],
-                     linea_campo=[self.electricidad.pk, self.electricidad.pk],
-                     linea_cantidad=['4.00', '2.50'])
-        self.assertEqual(Consumo.objects.count(), 2)
-        self.assertEqual(sum(c.cantidad for c in Consumo.objects.all()), Decimal('6.50'))
-
-    def test_si_una_linea_falla_no_se_guarda_ninguna(self):
-        self.apuntar(self.oficial, material=self.hora_oficial.pk, cantidad='1.00',
-                     linea_material=[self.hora_oficial.pk, self.hora_oficial.pk],
-                     linea_campo=[self.electricidad.pk, ''],
-                     linea_cantidad=['4.00', '2.00'])
-        self.assertFalse(Consumo.objects.exists())
-
     def test_en_un_proyecto_terminado_no_se_apunta(self):
         self.client.force_login(self.oficial)
         self.client.post(reverse('detalle_proyecto', args=[self.terminada.pk]),

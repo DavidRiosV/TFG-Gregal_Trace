@@ -13,16 +13,8 @@ from .comun import datos_menu, filtros_material, proveedores_existentes
 
 
 # ---------------------------------------------------------------------------
-# Catálogo de materiales (Oficina): listado con buscador, filtros y orden, y CRUD
+# Catálogo de materiales (Oficina): listado con buscador y filtros, y CRUD
 # ---------------------------------------------------------------------------
-ORDEN_MATERIALES = {
-    'familia': ('categoria__orden', 'tipo__nombre', 'nombre'),
-    'nombre': ('nombre',),
-    'precio': ('precio', 'nombre'),
-    '-precio': ('-precio', 'nombre'),
-}
-
-
 BOTONES_CLASE = [('PRI', 'Material principal'), ('ACC', 'Accesorios'), ('SOP', 'Soportes'), ('sin', 'Sin clase')]
 
 
@@ -68,21 +60,14 @@ def lista_materiales(request):
             botones_clase.append({'codigo': codigo, 'texto': texto, 'n': conteo.get(codigo, 0),
                                   'url': url_cambiando(request, clase=codigo), 'activa': clase == codigo})
 
-    orden = request.GET.get('orden', 'familia')
-    if orden not in ORDEN_MATERIALES:
-        orden = 'familia'
-    materiales = materiales.order_by(*ORDEN_MATERIALES[orden])
+    # Por familia, tipo y nombre
+    materiales = materiales.order_by('categoria__orden', 'tipo__nombre', 'nombre')
 
     contexto = {
         'materiales': materiales,
         'busqueda': busqueda,
         'clase_actual': clase,
         'botones_clase': botones_clase,
-        'orden_actual': orden,
-        # Cabeceras de la tabla que ordenan. Precio: si ya está de menor a mayor, el siguiente clic lo invierte
-        'url_orden_nombre': url_cambiando(request, orden='nombre'),
-        'url_orden_familia': url_cambiando(request, orden=''),
-        'url_orden_precio': url_cambiando(request, orden='-precio' if orden == 'precio' else 'precio'),
         'nav_tipos': datos_menu(),
         'seccion': 'materiales',
     }

@@ -10,15 +10,7 @@
                 <label class="familia familia--opcion">{{ opcion.tag }} {{ opcion.choice_label }}</label>
             {% endfor %}
         </div>
-        <label class="zona-pdf{% if formulario_albaran.archivo.errors %} zona-pdf--error{% endif %}" data-zona-pdf>
-            {{ formulario_albaran.archivo }}
-            <span class="zona-pdf__icono">{% include "gestion/icono.html" with nombre="subir" %}</span>
-            <span class="zona-pdf__texto">
-                <strong data-zona-pdf-nombre>Elige un PDF o haz una foto</strong>
-                <span><span class="solo-escritorio">o arrástralo aquí · </span>PDF o foto (JPG, PNG, HEIC), hasta 10 MB</span>
-            </span>
-        </label>
-        {% for error in formulario_albaran.archivo.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
+        {% include "gestion/campo_widget.html" with campo=formulario_albaran.archivo %}
         <div class="subir-albaran__fila">
             <div class="campo">
                 <label for="{{ formulario_albaran.descripcion.id_for_label }}">Descripción <span class="campo__opcional">(opcional)</span></label>

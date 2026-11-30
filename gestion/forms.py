@@ -1,10 +1,11 @@
 import os
+from decimal import Decimal
 
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.password_validation import validate_password
 
-from .models import Albaran, CampoHora, Categoria, Cita, Consumo, Material, Nota, Proyecto, Tipo, Usuario, FORMATOS_ALBARAN, buscar_materiales
+from .models import Certificacion, GastoSubcontrata, Albaran, CampoHora, Categoria, Cita, Consumo, Material, Nota, Proyecto, Tipo, Usuario, FORMATOS_ALBARAN, buscar_materiales, sin_tildes
 
 
 class RegistroForm(UserCreationForm):
@@ -150,6 +151,18 @@ class ApunteForm(forms.ModelForm):
         return self.cleaned_data
 
 
+def texto_tiempo(cuartos):
+    """Texto de un tiempo en cuartos de hora: 6 -> «1 h 30 min»."""
+    horas, minutos = divmod(cuartos * 15, 60)
+    if horas and minutos:
+        return f'{horas} h {minutos} min'
+    return f'{horas} h' if horas else f'{minutos} min'
+
+
+# Opciones del desplegable de tiempo: ('0.25', '15 min'), ('0.50', '30 min')... hasta 12 h
+OPCIONES_TIEMPO = [(f'{cuartos / 4:.2f}', texto_tiempo(cuartos)) for cuartos in range(1, 49)]
+
+
 class HorasForm(ApunteForm):
     """Apuntar horas de trabajo: puesto (Oficial, Pareja, Peón, Subcontrata...), campo
     (Electricidad, Fontanería...) y cuánto tiempo. El precio sale de la combinación puesto + campo."""
@@ -191,10 +204,11 @@ class HorasForm(ApunteForm):
         self.fields['campo'].required = campos.exists()
         self.fields['campo'].error_messages['required'] = 'Elige el campo del trabajo.'
 
-        # La cantidad la escribe el selector de horas y minutos (main.js)
-        self.fields['cantidad'].widget = forms.HiddenInput()
+        # Tiempo: desplegable de 15 en 15 minutos, de 15 min a 12 h (valor en horas: 1 h 30 min = 1.50).
+        # TypedChoiceField solo acepta una de las opciones y la convierte en Decimal para guardarla
+        self.fields['cantidad'] = forms.TypedChoiceField(choices=OPCIONES_TIEMPO, coerce=Decimal, label='Tiempo')
         if not self.is_bound and not self.instance.pk:
-            self.initial['cantidad'] = 1
+            self.initial['cantidad'] = '1.00'
             if horas:
                 # Si la vista no ha propuesto un puesto (el del rol del empleado), el primero
                 self.initial.setdefault('material', horas[0].pk)
@@ -316,6 +330,18 @@ class CitaForm(forms.ModelForm):
         return limpiar_texto(self.cleaned_data['motivo'])
 
 
+def trabajos_agrupados(trabajos):
+    """Opciones del desplegable de trabajos, agrupadas por tipo (Obras, Intervenciones, Mantenimientos,
+    Urgencias) y con el cliente al lado, para encontrarlos antes cuando hay muchos."""
+    grupos = {}
+    for trabajo in trabajos:
+        texto = trabajo.nombre + (f' · {trabajo.cliente}' if trabajo.cliente else '')
+        grupos.setdefault(trabajo.get_tipo_display(), []).append((trabajo.pk, texto))
+    orden = ['Obra', 'Intervención', 'Mantenimiento', 'Urgencia']
+    plurales = {'Obra': 'Obras', 'Intervención': 'Intervenciones', 'Mantenimiento': 'Mantenimientos', 'Urgencia': 'Urgencias'}
+    return [('', 'Elige el trabajo…')] + [(plurales[tipo], grupos[tipo]) for tipo in orden if tipo in grupos]
+
+
 class CitaGestionForm(CitaForm):
     # Cita desde el apartado Citas (Oficina): además del día, la hora y el motivo, se elige el trabajo
 
@@ -332,16 +358,7 @@ class CitaGestionForm(CitaForm):
             trabajos = trabajos | Proyecto.objects.filter(pk=self.instance.proyecto_id)
         trabajos = trabajos.order_by('nombre')
         self.fields['proyecto'].queryset = trabajos
-        # En el desplegable, agrupados por tipo: Obras, Intervenciones, Mantenimientos, Urgencias
-        grupos = {}
-        for trabajo in trabajos:
-            texto = trabajo.nombre + (f' · {trabajo.cliente}' if trabajo.cliente else '')
-            grupos.setdefault(trabajo.get_tipo_display(), []).append((trabajo.pk, texto))
-        orden = ['Obra', 'Intervención', 'Mantenimiento', 'Urgencia']
-        plurales = {'Obra': 'Obras', 'Intervención': 'Intervenciones', 'Mantenimiento': 'Mantenimientos', 'Urgencia': 'Urgencias'}
-        self.fields['proyecto'].widget.choices = [('', 'Elige el trabajo…')] + [
-            (plurales[tipo], grupos[tipo]) for tipo in orden if tipo in grupos
-        ]
+        self.fields['proyecto'].widget.choices = trabajos_agrupados(trabajos)
 
 
 # ---------------------------------------------------------------------------
@@ -552,3 +569,66 @@ class EmpleadoForm(forms.ModelForm):
         if commit:
             empleado.save()
         return empleado
+
+
+# ---------------------------------------------------------------------------
+# Economía de un trabajo (Oficina): presupuesto acordado e ingreso
+# ---------------------------------------------------------------------------
+class EconomiaForm(forms.ModelForm):
+    class Meta:
+        model = Proyecto
+        fields = ['presupuesto', 'ingreso']
+        labels = {
+            'presupuesto': 'Presupuesto acordado (€)',
+            'ingreso': 'Ingreso (€)',
+        }
+        help_texts = {
+            'ingreso': 'Lo cobrado, en los trabajos sin certificaciones (precio cerrado).',
+        }
+        widgets = {
+            'presupuesto': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'inputmode': 'decimal'}),
+            'ingreso': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'inputmode': 'decimal'}),
+        }
+
+    def clean(self):
+        super().clean()
+        for campo in ('presupuesto', 'ingreso'):
+            valor = self.cleaned_data.get(campo)
+            if valor is not None and valor < 0:
+                self.add_error(campo, 'No puede ser negativo.')
+        return self.cleaned_data
+
+
+class CertificacionForm(forms.ModelForm):
+    class Meta:
+        model = Certificacion
+        fields = ['fecha', 'importe', 'concepto']
+        widgets = {
+            'fecha': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+            'importe': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'inputmode': 'decimal'}),
+            'concepto': forms.TextInput(attrs={'placeholder': 'Ej.: Certificación nº 3'}),
+        }
+
+    def clean_importe(self):
+        importe = self.cleaned_data['importe']
+        if importe is not None and importe <= 0:
+            raise forms.ValidationError('El importe tiene que ser mayor que 0.')
+        return importe
+
+
+class GastoSubcontrataForm(forms.ModelForm):
+    class Meta:
+        model = GastoSubcontrata
+        fields = ['fecha', 'empresa', 'importe', 'concepto']
+        widgets = {
+            'fecha': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+            'empresa': forms.TextInput(attrs={'placeholder': 'Ej.: Pladur Manacor SL'}),
+            'importe': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'inputmode': 'decimal'}),
+            'concepto': forms.TextInput(attrs={'placeholder': 'Ej.: Falso techo planta baja'}),
+        }
+
+    def clean_importe(self):
+        importe = self.cleaned_data['importe']
+        if importe is not None and importe <= 0:
+            raise forms.ValidationError('El importe tiene que ser mayor que 0.')
+        return importe

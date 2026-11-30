@@ -1,0 +1,5 @@
+{# Las dos páginas de Estadísticas: economía de los trabajos y pedidos de material #}
+<nav class="segmentos estadisticas-pestanas" aria-label="Estadísticas">
+    <a href="{% url 'estadisticas' %}?anio={{ anio }}" class="segmento{% if actual == 'economia' %} segmento--activo{% endif %}"{% if actual == 'economia' %} aria-current="page"{% endif %}>Economía de los trabajos</a>
+    <a href="{% url 'estadisticas_pedidos' %}?anio={{ anio }}" class="segmento{% if actual == 'pedidos' %} segmento--activo{% endif %}"{% if actual == 'pedidos' %} aria-current="page"{% endif %}>Pedidos de material</a>
+</nav>

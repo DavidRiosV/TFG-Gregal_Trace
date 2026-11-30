@@ -31,7 +31,6 @@
             {% if categoria_actual %}<input type="hidden" name="categoria" value="{{ categoria_actual }}">{% endif %}
             {% if tipo_actual %}<input type="hidden" name="tipo" value="{{ tipo_actual }}">{% endif %}
             {% if clase_actual %}<input type="hidden" name="clase" value="{{ clase_actual }}">{% endif %}
-            {% if orden_actual != 'familia' %}<input type="hidden" name="orden" value="{{ orden_actual }}">{% endif %}
             {% include "gestion/icono.html" with nombre="buscar" %}
             <input type="search" name="q" value="{{ busqueda }}" placeholder="Buscar por nombre o proveedor">
             <button type="submit" class="buscador__boton">Buscar</button>
@@ -44,8 +43,7 @@
         </nav>
     </div>
     <p class="barra-herramientas__total barra-herramientas__total--fila">
-        {{ materiales|length }} material{{ materiales|length|pluralize:"es" }}
-        {% if orden_actual == 'nombre' %}· por nombre{% elif orden_actual == 'precio' %}· del más barato al más caro{% elif orden_actual == '-precio' %}· del más caro al más barato{% else %}· por familia y tipo{% endif %}
+        {{ materiales|length }} material{{ materiales|length|pluralize:"es" }} · por familia y tipo
     </p>
 
     {% if materiales %}
@@ -53,12 +51,11 @@
             <table class="tabla tabla--compacta">
                 <thead>
                     <tr>
-                        {# Pulsar una cabecera ordena por esa columna #}
-                        <th scope="col"><a class="ordenar{% if orden_actual == 'nombre' %} ordenar--activo{% endif %}" href="{{ url_orden_nombre }}">Nombre<span class="ordenar__flecha" aria-hidden="true">↑</span></a></th>
-                        <th scope="col"><a class="ordenar{% if orden_actual == 'familia' %} ordenar--activo{% endif %}" href="{{ url_orden_familia }}">Tipo y familia<span class="ordenar__flecha" aria-hidden="true">↑</span></a></th>
+                        <th scope="col">Nombre</th>
+                        <th scope="col">Tipo y familia</th>
                         <th scope="col">Proveedor</th>
                         <th scope="col">Clase</th>
-                        <th scope="col" class="num"><a class="ordenar{% if orden_actual == 'precio' or orden_actual == '-precio' %} ordenar--activo{% endif %}" href="{{ url_orden_precio }}" title="Pulsa otra vez para invertir el orden">Precio<span class="ordenar__flecha" aria-hidden="true">{% if orden_actual == '-precio' %}↓{% else %}↑{% endif %}</span></a></th>
+                        <th scope="col" class="num">Precio</th>
                         <th scope="col" class="num"><span class="solo-lector">Acciones</span></th>
                     </tr>
                 </thead>

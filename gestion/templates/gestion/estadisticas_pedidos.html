@@ -1,0 +1,101 @@
+{% extends "gestion/principal.html" %}
+{% load static %}
+
+{% block titulo %}Pedidos de material · Estadísticas · Gregal Trace{% endblock %}
+
+{% block contenido %}
+<header class="pagina">
+    {% include "gestion/migas.html" with miga_actual="Estadísticas" %}
+    <div class="pagina__fila">
+        <h1 class="pagina__titulo">Estadísticas</h1>
+        <div class="calendario-nav">
+            <a class="boton-tabla" href="{{ url_anio_anterior }}" aria-label="Año anterior" title="Año anterior">{% include "gestion/icono.html" with nombre="volver" %}</a>
+            <span class="calendario-nav__rango">{{ anio }}</span>
+            <a class="boton-tabla" href="{{ url_anio_siguiente }}" aria-label="Año siguiente" title="Año siguiente">{% include "gestion/icono.html" with nombre="siguiente" %}</a>
+        </div>
+    </div>
+</header>
+
+{% include "gestion/estadisticas_pestanas.html" with actual="pedidos" %}
+
+{% if datos.pedidos %}
+    {# ---------- Cifras del año ---------- #}
+    <div class="indicadores">
+        <div class="indicador"><span class="indicador__nombre">Gastado en material</span><span class="indicador__valor">{{ datos.total|floatformat:"0g" }} €</span><span class="indicador__detalle">En {{ anio }}</span></div>
+        <div class="indicador"><span class="indicador__nombre">Pedidos</span><span class="indicador__valor">{{ datos.pedidos }}</span><span class="indicador__detalle">En {{ datos.trabajos_con_material }} trabajos</span></div>
+        <div class="indicador"><span class="indicador__nombre">Pedido medio</span><span class="indicador__valor">{{ datos.media|floatformat:"0g" }} €</span></div>
+        <div class="indicador"><span class="indicador__nombre">Accesorios y soportes</span><span class="indicador__valor">{{ datos.complementos|floatformat:"1" }} %</span><span class="indicador__detalle">Del gasto en material</span></div>
+    </div>
+
+    {# ---------- Mes a mes ---------- #}
+    <section class="panel">
+        <h2 class="panel__titulo">Gasto en material mes a mes</h2>
+        <div class="grafico"><canvas id="grafico-pedidos-meses" role="img" aria-label="Gasto en material por mes en {{ anio }}, separado en principal, accesorios y soportes"></canvas></div>
+    </section>
+
+    <div class="pedidos-rejilla">
+        {# ---------- Por familia ---------- #}
+        <section class="panel">
+            <h2 class="panel__titulo">Por familia</h2>
+            <div class="panel__cuerpo">
+                <div class="grafico grafico--tarta"><canvas id="grafico-pedidos-familias" role="img" aria-label="Gasto en material por familia"></canvas></div>
+                <ul class="material-grupos__lista">
+                    {% for familia in datos.familias %}
+                        <li class="material-grupos__fila" style="--color-grupo: {% cycle '#2E5E1E' '#C2410C' '#E8A33D' '#1D4ED8' '#7C3AED' '#0E7490' '#A16207' '#6B7280' '#BE185D' %}">
+                            <span class="material-grupos__nombre">{{ familia.nombre }}</span>
+                            <span class="material-grupos__importe">{{ familia.importe|floatformat:"0g" }} €</span>
+                            <strong class="material-grupos__porcentaje">{{ familia.porcentaje|floatformat:"1" }} %</strong>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </section>
+
+        {# ---------- Materiales con más gasto ---------- #}
+        <section class="panel">
+            <h2 class="panel__titulo">Los 10 materiales con más gasto</h2>
+            <div class="grafico grafico--barras-h"><canvas id="grafico-pedidos-materiales" role="img" aria-label="Los diez materiales con más gasto"></canvas></div>
+        </section>
+    </div>
+
+    <div class="pedidos-rejilla">
+        {# ---------- Trabajos que más material llevan ---------- #}
+        <section class="panel panel--lista">
+            <div class="panel__cabecera"><h2 class="panel__titulo">Trabajos con más material</h2></div>
+            <div class="tabla-contenedor">
+                <table class="tabla">
+                    <thead><tr><th scope="col">Trabajo</th><th scope="col" class="num">Pedidos</th><th scope="col" class="num">Material</th><th scope="col" class="num">% del total</th></tr></thead>
+                    <tbody>
+                        {% for t in datos.trabajos %}
+                            <tr><td><a href="{% url 'detalle_proyecto' t.pk %}#economia">{{ t.nombre }}</a></td><td class="num" data-etiqueta="Pedidos">{{ t.pedidos }}</td><td class="num" data-etiqueta="Material">{{ t.importe|floatformat:"2g" }} €</td><td class="num" data-etiqueta="% del total">{{ t.porcentaje|floatformat:"1" }} %</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        {# ---------- Proveedores ---------- #}
+        <section class="panel panel--lista">
+            <div class="panel__cabecera"><h2 class="panel__titulo">Proveedores</h2></div>
+            <div class="tabla-contenedor">
+                <table class="tabla">
+                    <thead><tr><th scope="col">Proveedor</th><th scope="col" class="num">Pedidos</th><th scope="col" class="num">Importe</th><th scope="col" class="num">%</th></tr></thead>
+                    <tbody>
+                        {% for p in datos.proveedores %}
+                            <tr><td>{{ p.nombre }}</td><td class="num" data-etiqueta="Pedidos">{{ p.pedidos }}</td><td class="num" data-etiqueta="Importe">{{ p.importe|floatformat:"2g" }} €</td><td class="num" data-etiqueta="%">{{ p.porcentaje|floatformat:"1" }} %</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <p class="ayuda-campo pedidos-nota">Según el proveedor habitual de cada material.</p>
+        </section>
+    </div>
+
+    {# Los datos de las gráficas, en JSON (Django los escribe y Chart.js los lee) #}
+    {{ datos.grafico|json_script:"datos-pedidos" }}
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="{% static 'js/estadisticas_pedidos.js' %}?v=e1"></script>
+{% else %}
+    <section class="panel"><p class="vacio">No hay pedidos de material en {{ anio }}.</p></section>
+{% endif %}
+{% endblock %}
