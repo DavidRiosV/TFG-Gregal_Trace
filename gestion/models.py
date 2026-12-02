@@ -243,6 +243,43 @@ def precio_hora(puesto, campo):
             return tarifa.precio
     return puesto.precio
 
+class Certificacion(models.Model):
+    """Certificación de obra: lo que se le factura al cliente por el trabajo hecho en un periodo
+    (normalmente cada mes). Son los ingresos del trabajo mes a mes."""
+    proyecto = models.ForeignKey(Proyecto, on_delete=models.CASCADE, related_name='certificaciones')
+    fecha = models.DateField('Fecha', default=timezone.now)
+    concepto = models.CharField('Concepto', max_length=120, blank=True)
+    importe = models.DecimalField('Importe (€)', max_digits=10, decimal_places=2)
+    creada_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+')
+
+    class Meta:
+        ordering = ['-fecha', '-pk']
+        verbose_name_plural = 'certificaciones'
+
+    def __str__(self):
+        return f'{self.proyecto.nombre} · {self.fecha:%d/%m/%Y} · {self.importe} €'
+
+
+class GastoSubcontrata(models.Model):
+    """Lo que se le paga a otra empresa por hacer parte del trabajo (pladur, albañilería, grúa...)."""
+    proyecto = models.ForeignKey(Proyecto, on_delete=models.CASCADE, related_name='subcontratas')
+    fecha = models.DateField('Fecha', default=timezone.now)
+    empresa = models.CharField('Empresa', max_length=120)
+    concepto = models.CharField('Concepto', max_length=120, blank=True)
+    importe = models.DecimalField('Importe (€)', max_digits=10, decimal_places=2)
+    creado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+')
+
+    class Meta:
+        ordering = ['-fecha', '-pk']
+        verbose_name = 'gasto de subcontrata'
+        verbose_name_plural = 'gastos de subcontrata'
+
+    def __str__(self):
+        return f'{self.empresa} · {self.proyecto.nombre} · {self.importe} €'
+
+
 class Consumo(models.Model):
     proyecto = models.ForeignKey(Proyecto, on_delete=models.CASCADE, related_name='consumos')
     material = models.ForeignKey(Material, on_delete=models.PROTECT, related_name='consumos')
@@ -427,12 +464,36 @@ class Vehiculo(models.Model):
     # SET_NULL: si se borra al trabajador, el vehículo se queda sin responsable
     responsable = models.ForeignKey(Usuario, on_delete=models.SET_NULL, null=True, blank=True, related_name='vehiculos')
     activo = models.BooleanField(default=True)
+    # Cambio de aceite: cada cuántos km toca y a cuántos km se hizo el último (vacío: no se sabe todavía)
+    aceite_cada_km = models.PositiveIntegerField(default=15000)
+    aceite_ultimo_km = models.PositiveIntegerField(null=True, blank=True)
+
+    # A partir de cuántos km antes se avisa de que se acerca el cambio de aceite
+    AVISO_ACEITE_KM = 1000
 
     class Meta:
         ordering = ['-activo', 'matricula']
 
     def ultimo_kilometraje(self):
         return self.kilometrajes.first()
+
+    def estado_aceite(self, km_actual=None):
+        """Cómo va el cambio de aceite: {'estado': 'sin_datos' | 'ok' | 'pronto' | 'pasado', 'proximo': km en que toca,
+        'restante': km que faltan (negativo si ya se ha pasado)}."""
+        if km_actual is None:
+            ultimo = self.ultimo_kilometraje()
+            km_actual = ultimo.km if ultimo else None
+        if self.aceite_ultimo_km is None or km_actual is None:
+            return {'estado': 'sin_datos', 'proximo': None, 'restante': None}
+        proximo = self.aceite_ultimo_km + self.aceite_cada_km
+        restante = proximo - km_actual
+        if restante < 0:
+            estado = 'pasado'
+        elif restante <= self.AVISO_ACEITE_KM:
+            estado = 'pronto'
+        else:
+            estado = 'ok'
+        return {'estado': estado, 'proximo': proximo, 'restante': restante, 'pasado_por': -restante}
 
     def proxima_revision(self):
         return self.revisiones.filter(fecha__gte=timezone.now().date()).order_by('fecha', 'hora').first()

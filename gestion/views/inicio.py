@@ -7,8 +7,9 @@ from django.http import JsonResponse
 from django.shortcuts import render
 from django.urls import reverse
 
-from ..models import Asignacion, buscar_materiales, Cita, Consumo, horas_texto, Material, Proyecto, Usuario
+from ..models import Asignacion, buscar_materiales, Cita, Consumo, horas_texto, Material, Proyecto, Usuario, Vehiculo
 from .comun import datos_menu
+from .vehiculos import avisos_aceite
 
 
 @permission_required('gestion.view_proyecto')
@@ -33,6 +34,8 @@ def index(request):
             dias_citas.setdefault(cita.fecha, []).append(cita)
         contexto.update({
             'es_oficina': True,
+            # Vehículos a los que les toca o les falta poco para el cambio de aceite
+            'avisos_aceite': avisos_aceite(Vehiculo.objects.all()) if request.user.has_perm('gestion.view_vehiculo') else [],
             'en_proceso': Proyecto.objects.exclude(tipo='URG').filter(estado='PRO').count(),
             'citas_hoy': sum(1 for cita in proximas if cita.fecha == hoy),
             'citas_semana': sum(1 for cita in proximas if cita.fecha <= hoy + timedelta(days=7)),
@@ -51,7 +54,8 @@ def index(request):
             'trabajos_recientes': recientes,
             # Dónde le ha agendado Oficina hoy y los próximos 6 días
             # Vehículos a su cargo, con el último kilometraje y la próxima revisión
-            'mis_vehiculos': [{'vehiculo': v, 'ultimo': v.ultimo_kilometraje(), 'proxima': v.proxima_revision()}
+            'mis_vehiculos': [{'vehiculo': v, 'ultimo': v.ultimo_kilometraje(), 'proxima': v.proxima_revision(),
+                               'aceite': v.estado_aceite()}
                               for v in request.user.vehiculos.filter(activo=True)],
             'mi_semana': Asignacion.objects.filter(empleado=request.user, fecha__range=(hoy, hoy + timedelta(days=6)))
                                           .select_related('proyecto'),

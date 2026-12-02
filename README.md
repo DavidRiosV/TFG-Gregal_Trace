@@ -191,6 +191,47 @@ Opcional, para el panel `/admin/`:
 - Los archivos subidos (albaranes) se guardan en el volumen `media` y Nginx no los publica: solo se abren desde la aplicación con la sesión iniciada.
 - La producción del proyecto sigue en PythonAnywhere (https://davidrv.pythonanywhere.com), que no ejecuta contenedores. Docker sirve para desplegar la aplicación en cualquier servidor propio con un solo comando.
 
+## Entrar con Microsoft 365
+
+En el login sale el botón **Entrar con Microsoft** si están en el `.env` los datos de una aplicación
+registrada en Azure. Quien entra con una cuenta `@instalacionesgregal.com`:
+
+- si ya tiene usuario con ese correo, entra con él;
+- si no, se le crea uno de operario (Oficina le puede cambiar el puesto después).
+
+Las cuentas de otros dominios no pueden entrar. El código está en `gestion/microsoft.py`
+(flujo OAuth 2.0 «authorization code» con la biblioteca estándar de Python) y `gestion/views/microsoft.py`.
+
+### Registrar la aplicación en Azure (una vez, con la cuenta de administrador)
+
+1. Entra en <https://entra.microsoft.com> con la cuenta de administrador de Microsoft 365.
+2. **Aplicaciones > Registros de aplicaciones > Nuevo registro**.
+   - Nombre: `Gregal Trace`.
+   - Tipos de cuenta: *Solo las cuentas de este directorio organizativo*.
+   - URI de redirección: plataforma **Web** y la dirección de la web acabada en
+     `/accounts/microsoft/vuelta/`. En local: `http://localhost:8000/accounts/microsoft/vuelta/`.
+     Se pueden añadir más (la del servidor) en **Autenticación**.
+3. En **Información general** copia el *Id. de aplicación (cliente)* → `MICROSOFT_CLIENT_ID`
+   y el *Id. de directorio (inquilino)* → `MICROSOFT_TENANT_ID`.
+4. **Certificados y secretos > Nuevo secreto de cliente**: copia el *Valor* (solo se ve una vez)
+   → `MICROSOFT_CLIENT_SECRET`.
+5. **Permisos de API**: deja `Microsoft Graph > User.Read` (viene por defecto).
+6. Pon los tres valores en el `.env` y reinicia el servidor.
+
+Para `localhost`, Microsoft permite `http`; en el servidor la dirección tiene que ser `https`.
+
+## Parte de trabajo en PDF
+
+En la ficha de cada trabajo, **Parte (PDF)** abre el parte con la plantilla de Gregal (logo, datos de la
+empresa, material agrupado, horas, observaciones y firmas), sin precios, para dárselo al cliente.
+Oficina tiene además, en el menú **⋯**, el **PDF interno con importes** (precios y resumen económico).
+Se genera con `reportlab` (`gestion/documentos.py`).
+
+## Estadísticas de pedidos de material
+
+**Estadísticas > Pedidos de material**: gasto en material mes a mes (principal, accesorios y soportes),
+por familia, los 10 materiales con más gasto, los trabajos con más material y los proveedores.
+
 ## Estructura
 
     mysite/            configuración del proyecto (settings, urls)

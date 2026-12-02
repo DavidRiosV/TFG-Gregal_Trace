@@ -36,8 +36,10 @@ def cita_eliminar(request, pk):
 DIAS_CALENDARIO = 14
 
 
-@permission_required('gestion.change_proyecto')
+@permission_required('gestion.view_proyecto')
 def calendario(request):
+    # Oficina ve todo; un oficial o un peón, solo lo suyo: dónde tiene que ir y las revisiones de su vehículo
+    es_oficina = request.user.has_perm('gestion.change_proyecto')
     hoy = date.today()
     # Primer día que se enseña (?desde=2026-11-10); si no llega o no es una fecha, hoy
     try:
@@ -48,7 +50,8 @@ def calendario(request):
 
     # Qué se ve: todo, solo Outlook, solo las citas de los proyectos o dónde está cada trabajador
     ver = request.GET.get('ver', 'todo')
-    if ver not in ('todo', 'outlook', 'citas', 'trabajadores', 'vehiculos'):
+    permitidos = ('todo', 'outlook', 'citas', 'trabajadores', 'vehiculos') if es_oficina else ('todo', 'trabajadores', 'vehiculos')
+    if ver not in permitidos:
         ver = 'todo'
 
     por_dia = {}
@@ -56,7 +59,7 @@ def calendario(request):
         por_dia[desde + timedelta(days=numero)] = []
 
     error = ''
-    if ver in ('todo', 'outlook'):
+    if es_oficina and ver in ('todo', 'outlook'):
         try:
             eventos = leer_eventos(descargar_ics())
         except (OSError, ValueError):
@@ -80,7 +83,7 @@ def calendario(request):
                         'orden': evento['inicio'].strftime('%H:%M') if con_hora else '',
                     })
 
-    if ver in ('todo', 'citas'):
+    if es_oficina and ver in ('todo', 'citas'):
         for cita in Cita.objects.filter(fecha__range=(desde, hasta)).select_related('proyecto'):
             por_dia[cita.fecha].append({
                 'fuente': 'cita',
@@ -92,7 +95,10 @@ def calendario(request):
 
     # Vehículos: revisiones de taller e ITV
     if ver in ('todo', 'vehiculos'):
-        for revision in RevisionVehiculo.objects.filter(fecha__range=(desde, hasta)).select_related('vehiculo'):
+        revisiones = RevisionVehiculo.objects.filter(fecha__range=(desde, hasta)).select_related('vehiculo')
+        if not es_oficina:
+            revisiones = revisiones.filter(vehiculo__responsable=request.user)
+        for revision in revisiones:
             por_dia[revision.fecha].append({
                 'fuente': 'vehiculo',
                 'titulo': f'{revision.get_tipo_display()} · {revision.vehiculo.modelo}',
@@ -107,6 +113,8 @@ def calendario(request):
     if ver in ('todo', 'trabajadores'):
         asignaciones = (Asignacion.objects.filter(fecha__range=(desde, hasta))
                         .select_related('empleado', 'proyecto').order_by('fecha', 'franja', 'empleado__first_name'))
+        if not es_oficina:
+            asignaciones = asignaciones.filter(empleado=request.user)
         for asignacion in asignaciones:
             por_dia[asignacion.fecha].append({
                 'fuente': 'trabajador',
@@ -118,7 +126,7 @@ def calendario(request):
                 # Todo el día arriba, luego la mañana y luego la tarde
                 'orden': {'DIA': '', 'MAN': '08:00', 'TAR': '15:00'}[asignacion.franja],
             })
-        if ver == 'trabajadores':
+        if es_oficina and ver == 'trabajadores':
             # Quién no tiene nada agendado cada día (oficiales y peones en activo), para verlo de un vistazo
             plantilla = list(Usuario.objects.filter(rol__in=Usuario.ROLES_OPERARIO, is_active=True)
                              .order_by('first_name', 'last_name'))
@@ -152,7 +160,8 @@ def calendario(request):
         'url_siguiente': url_desde(desde + timedelta(days=DIAS_CALENDARIO)),
         'url_hoy': url_desde(hoy),
         'es_desde_hoy': desde == hoy,
-        'url_outlook': url_outlook_web(),
+        'url_outlook': url_outlook_web() if es_oficina else '',
+        'es_oficina': es_oficina,
         'seccion': 'calendario',
         'nav_tipos': datos_menu(),
     })

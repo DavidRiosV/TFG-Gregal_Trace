@@ -9,7 +9,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
-from ..forms import KilometrajeForm, NotaVehiculoForm, RevisionVehiculoForm, VehiculoForm
+from ..forms import CambioAceiteForm, KilometrajeForm, NotaVehiculoForm, RevisionVehiculoForm, VehiculoForm
 from ..models import Kilometraje, NotaVehiculo, RevisionVehiculo, Vehiculo
 from .comun import datos_menu
 
@@ -74,6 +74,7 @@ def lista_vehiculos(request):
     for vehiculo in vehiculos:
         vehiculo.ultimo = vehiculo.ultimo_kilometraje()
         vehiculo.proxima = vehiculo.proxima_revision()
+        vehiculo.aceite = vehiculo.estado_aceite(vehiculo.ultimo.km if vehiculo.ultimo else None)
     return render(request, 'gestion/vehiculos.html', {
         'vehiculos': vehiculos,
         'gestiona': gestiona_vehiculos(request.user),
@@ -145,6 +146,8 @@ def detalle_vehiculo(request, pk):
     formulario_km = KilometrajeForm(vehiculo=vehiculo, initial={'fecha': date.today()})
     formulario_revision = RevisionVehiculoForm(initial={'tipo': 'TAL'})
     formulario_nota = NotaVehiculoForm()
+    ultimo = vehiculo.ultimo_kilometraje()
+    formulario_aceite = CambioAceiteForm(initial={'km': ultimo.km if ultimo else None})
     pestana = 'kilometraje'
 
     if request.method == 'POST':
@@ -158,6 +161,12 @@ def detalle_vehiculo(request, pk):
                 lectura.registrado_por = request.user
                 lectura.save()
                 messages.success(request, f'Apuntados {lectura.km} km el {lectura.fecha:%d/%m/%Y}.')
+                # Aviso del cambio de aceite con los km recién apuntados
+                aceite = vehiculo.estado_aceite()
+                if aceite['estado'] == 'pasado':
+                    messages.warning(request, f'¡Toca cambiar el aceite! Se ha pasado {aceite["pasado_por"]} km (tocaba a los {aceite["proximo"]} km).')
+                elif aceite['estado'] == 'pronto':
+                    messages.warning(request, f'Cambio de aceite pronto: faltan {aceite["restante"]} km (a los {aceite["proximo"]} km).')
                 return redirect(reverse('detalle_vehiculo', args=[vehiculo.pk]) + '#kilometraje')
         elif enviado == 'revision' and gestiona:
             # Revisiones (taller o ITV): solo Oficina
@@ -170,6 +179,17 @@ def detalle_vehiculo(request, pk):
                 revision.save()
                 messages.success(request, f'{revision.get_tipo_display()} el {revision.fecha:%d/%m/%Y} ({revision.dias()}).')
                 return redirect(reverse('detalle_vehiculo', args=[vehiculo.pk]) + '#revisiones')
+        elif enviado == 'aceite':
+            # Cambio de aceite hecho: Oficina o el responsable. Queda en el historial
+            formulario_aceite = CambioAceiteForm(request.POST)
+            if formulario_aceite.is_valid():
+                vehiculo.aceite_ultimo_km = formulario_aceite.cleaned_data['km']
+                vehiculo.save(update_fields=['aceite_ultimo_km'])
+                NotaVehiculo.objects.create(vehiculo=vehiculo, autor=request.user, automatica=True,
+                                            texto=f'Cambio de aceite a los {vehiculo.aceite_ultimo_km} km. '
+                                                  f'El próximo, a los {vehiculo.aceite_ultimo_km + vehiculo.aceite_cada_km} km.')
+                messages.success(request, f'Cambio de aceite registrado a los {vehiculo.aceite_ultimo_km} km.')
+                return redirect(reverse('detalle_vehiculo', args=[vehiculo.pk]))
         elif enviado == 'nota':
             pestana = 'anotaciones'
             formulario_nota = NotaVehiculoForm(request.POST)
@@ -200,6 +220,8 @@ def detalle_vehiculo(request, pk):
         'formulario_km': formulario_km,
         'formulario_revision': formulario_revision,
         'formulario_nota': formulario_nota,
+        'formulario_aceite': formulario_aceite,
+        'aceite': vehiculo.estado_aceite(lecturas[0].km if lecturas else None),
         'pestana': pestana,
         'seccion': 'vehiculos',
         'nav_tipos': datos_menu(),
@@ -269,3 +291,13 @@ def revision_vehiculo_editar(request, pk):
         'formulario': formulario, 'vehiculo': revision.vehiculo, 'titulo': 'Cambiar revisión',
         'ancla': 'revisiones', 'seccion': 'vehiculos', 'nav_tipos': datos_menu(),
     })
+
+
+def avisos_aceite(vehiculos):
+    """Vehículos en uso a los que les toca (o les falta poco para) el cambio de aceite, del más urgente al menos."""
+    avisos = []
+    for vehiculo in vehiculos.filter(activo=True).select_related('responsable'):
+        aceite = vehiculo.estado_aceite()
+        if aceite['estado'] in ('pasado', 'pronto'):
+            avisos.append({'vehiculo': vehiculo, 'aceite': aceite})
+    return sorted(avisos, key=lambda a: a['aceite']['restante'])

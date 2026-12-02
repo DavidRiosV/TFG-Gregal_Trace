@@ -8,7 +8,7 @@
     {% include "gestion/migas.html" with miga_actual="Calendario" %}
     <div class="pagina__fila">
         <div>
-            <h1 class="pagina__titulo">Calendario</h1>
+            <h1 class="pagina__titulo">{% if es_oficina %}Calendario{% else %}Mi calendario{% endif %}</h1>
         </div>
         {% if url_outlook %}
             <div class="pagina__acciones">
@@ -31,10 +31,12 @@
         </div>
         <nav class="segmentos segmentos--desliza" aria-label="Qué ver">
             <a href="?desde={{ desde|date:'Y-m-d' }}" class="segmento{% if ver_actual == 'todo' %} segmento--activo{% endif %}">Todo</a>
+            {% if es_oficina %}
             <a href="?desde={{ desde|date:'Y-m-d' }}&ver=outlook" class="segmento{% if ver_actual == 'outlook' %} segmento--activo{% endif %}"><span class="punto-agenda punto-agenda--outlook" aria-hidden="true"></span>Outlook</a>
             <a href="?desde={{ desde|date:'Y-m-d' }}&ver=citas" class="segmento{% if ver_actual == 'citas' %} segmento--activo{% endif %}"><span class="punto-agenda punto-agenda--cita" aria-hidden="true"></span>Citas</a>
-            <a href="?desde={{ desde|date:'Y-m-d' }}&ver=trabajadores" class="segmento{% if ver_actual == 'trabajadores' %} segmento--activo{% endif %}"><span class="punto-agenda punto-agenda--trabajador" aria-hidden="true"></span>Trabajadores</a>
-            <a href="?desde={{ desde|date:'Y-m-d' }}&ver=vehiculos" class="segmento{% if ver_actual == 'vehiculos' %} segmento--activo{% endif %}"><span class="punto-agenda punto-agenda--vehiculo" aria-hidden="true"></span>Vehículos</a>
+            {% endif %}
+            <a href="?desde={{ desde|date:'Y-m-d' }}&ver=trabajadores" class="segmento{% if ver_actual == 'trabajadores' %} segmento--activo{% endif %}"><span class="punto-agenda punto-agenda--trabajador" aria-hidden="true"></span>{% if es_oficina %}Trabajadores{% else %}Mis trabajos{% endif %}</a>
+            <a href="?desde={{ desde|date:'Y-m-d' }}&ver=vehiculos" class="segmento{% if ver_actual == 'vehiculos' %} segmento--activo{% endif %}"><span class="punto-agenda punto-agenda--vehiculo" aria-hidden="true"></span>{% if es_oficina %}Vehículos{% else %}Mi vehículo{% endif %}</a>
         </nav>
     </div>
 
@@ -55,6 +57,12 @@
                                 <span class="agenda__titulo">{{ elemento.titulo }}</span>
                                 <span class="agenda__meta">{{ elemento.vehiculo.matricula }}{% if elemento.motivo %} · {{ elemento.motivo }}{% endif %}</span>
                             </a>
+                        {% elif elemento.fuente == 'trabajador' and not es_oficina %}
+                            {# El trabajador ve adónde tiene que ir: lleva al trabajo para apuntar horas #}
+                            <a class="agenda__cuerpo" href="{% url 'detalle_proyecto' elemento.proyecto.pk %}#horas">
+                                <span class="agenda__titulo">{{ elemento.proyecto.nombre }}</span>
+                                <span class="agenda__meta">{{ elemento.proyecto.get_tipo_display }}{% if elemento.proyecto.cliente %} · {{ elemento.proyecto.cliente }}{% endif %}{% if elemento.nota %} · {{ elemento.nota }}{% endif %}</span>
+                            </a>
                         {% elif elemento.fuente == 'trabajador' %}
                             {# Quién va adónde: lleva a la agenda de ese trabajador #}
                             <a class="agenda__cuerpo" href="{% url 'empleado_agenda' elemento.empleado.pk %}?semana={{ dia.fecha|date:'Y-m-d' }}">
@@ -72,10 +80,10 @@
                                 {% if elemento.lugar or elemento.varios_dias %}<span class="agenda__meta">{{ elemento.lugar }}{% if elemento.lugar and elemento.varios_dias %} · {% endif %}{{ elemento.varios_dias }}</span>{% endif %}
                             </span>
                         {% endif %}
-                        <span class="agenda__fuente">{% if elemento.fuente == 'cita' %}Cita{% elif elemento.fuente == 'trabajador' %}Trabajador{% elif elemento.fuente == 'vehiculo' %}Vehículo{% else %}Outlook{% endif %}</span>
+                        <span class="agenda__fuente">{% if elemento.fuente == 'cita' %}Cita{% elif elemento.fuente == 'trabajador' %}{% if es_oficina %}Trabajador{% else %}Trabajo{% endif %}{% elif elemento.fuente == 'vehiculo' %}Vehículo{% else %}Outlook{% endif %}</span>
                     </li>
                 {% empty %}
-                    <li class="agenda__vacio">{% if ver_actual == 'trabajadores' %}Nadie agendado.{% else %}Nada para hoy.{% endif %}</li>
+                    <li class="agenda__vacio">{% if ver_actual == 'trabajadores' %}{% if es_oficina %}Nadie agendado.{% else %}Sin trabajo agendado.{% endif %}{% else %}Nada para hoy.{% endif %}</li>
                 {% endfor %}
                 {% if dia.sin_agendar %}
                     <li class="agenda__libres"><strong>Sin agendar:</strong> {% for empleado in dia.sin_agendar %}<a href="{% url 'empleado_agenda' empleado.pk %}?semana={{ dia.fecha|date:'Y-m-d' }}">{{ empleado.first_name|default:empleado.username }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</li>

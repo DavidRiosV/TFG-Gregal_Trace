@@ -38,7 +38,25 @@
     {% with revision=revisiones_proximas.0 %}
         <div class="indicador{% if revision and revision.es_cercana %} indicador--aviso{% endif %}"><span class="indicador__nombre">Próxima revisión</span><span class="indicador__valor">{% if revision %}{{ revision.get_tipo_display }} {{ revision.fecha|date:"d/m" }}{% else %}—{% endif %}</span>{% if revision %}<span class="indicador__detalle">{{ revision.dias }}{% if revision.hora %} · {{ revision.hora|time:"H:i" }}{% endif %}</span>{% endif %}</div>
     {% endwith %}
+    {# Cambio de aceite: ámbar si faltan 1.000 km o menos, rojo si ya se ha pasado #}
+    <div class="indicador{% if aceite.estado == 'pasado' %} indicador--alerta{% elif aceite.estado == 'pronto' %} indicador--aviso{% endif %}">
+        <span class="indicador__nombre">Cambio de aceite</span>
+        <span class="indicador__valor">{% if aceite.estado == 'pasado' %}¡Toca ya!{% elif aceite.estado == 'sin_datos' %}—{% else %}{{ aceite.restante|floatformat:"0g" }} km{% endif %}</span>
+        <span class="indicador__detalle">{% if aceite.estado == 'pasado' %}Pasado {{ aceite.pasado_por|floatformat:"0g" }} km · tocaba a los {{ aceite.proximo|floatformat:"0g" }}{% elif aceite.estado == 'sin_datos' %}{% if vehiculo.aceite_ultimo_km is None %}Falta el km del último cambio{% else %}Faltan km apuntados{% endif %}{% else %}A los {{ aceite.proximo|floatformat:"0g" }} km · cada {{ vehiculo.aceite_cada_km|floatformat:"0g" }}{% endif %}</span>
+    </div>
 </div>
+
+{# Registrar un cambio de aceite (Oficina o el responsable) #}
+<details class="panel aceite"{% if aceite.estado == 'pasado' %} open{% endif %}>
+    <summary class="aceite__resumen">{% include "gestion/icono.html" with nombre="herramienta" %}Registrar cambio de aceite{% if vehiculo.aceite_ultimo_km is not None %}<span class="aceite__ultimo">Último a los {{ vehiculo.aceite_ultimo_km|floatformat:"0g" }} km</span>{% endif %}</summary>
+    <form method="post" class="cita-nueva km-nuevo aceite__formulario" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="apunte" value="aceite">
+        {% include "gestion/campo_widget.html" with campo=formulario_aceite.km %}
+        <p class="ayuda-campo">El próximo tocará a estos km + {{ vehiculo.aceite_cada_km|floatformat:"0g" }}.{% if gestiona %} El intervalo se cambia en «Editar».{% endif %}</p>
+        <button type="submit" class="boton">Registrar</button>
+    </form>
+</details>
 
 <section class="panel panel--lista pestanas-proyecto" data-pestanas data-pestana-inicial="{{ pestana }}">
     <div class="pestanas-proyecto__barra" role="tablist" aria-label="Apartados del vehículo">

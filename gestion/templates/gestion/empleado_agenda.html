@@ -30,15 +30,18 @@
                 </div>
                 {% for error in formulario.franja.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
             </div>
-            <div class="campo cita-campos__trabajo">
-                <label for="{{ formulario.proyecto.id_for_label }}">{{ formulario.proyecto.label }}</label>
-                {# Escribir aquí filtra el desplegable por nombre o cliente (main.js); si solo queda uno, se elige solo #}
-                <div class="entrada entrada--filtro">
+            <div class="campo">
+                <label for="{{ formulario.trabajo.id_for_label }}">{{ formulario.trabajo.label }}</label>
+                {# Al escribir, el navegador sugiere los trabajos abiertos que coinciden (datalist) #}
+                <div class="entrada entrada--buscar{% if formulario.trabajo.errors %} entrada--error{% endif %}">
                     {% include "gestion/icono.html" with nombre="buscar" %}
-                    <input type="search" placeholder="Buscar obra, intervención, cliente…" aria-label="Buscar trabajo" data-filtrar-select="{{ formulario.proyecto.id_for_label }}" autocomplete="off">
+                    {{ formulario.trabajo }}
                 </div>
-                <div class="entrada{% if formulario.proyecto.errors %} entrada--error{% endif %}">{{ formulario.proyecto }}</div>
-                {% for error in formulario.proyecto.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
+                <datalist id="trabajos-abiertos">
+                    {% for trabajo in formulario.trabajos %}<option value="{{ trabajo.nombre }}">{{ trabajo.get_tipo_display }}{% if trabajo.cliente %} · {{ trabajo.cliente }}{% endif %}</option>{% endfor %}
+                </datalist>
+                <div class="ayuda-campo">Escribe parte del nombre, el código (OBR26003) o el cliente y elige el trabajo de la lista.</div>
+                {% for error in formulario.trabajo.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
             </div>
             {% include "gestion/campo_widget.html" with campo=formulario.nota %}
             <button type="submit" class="boton boton--ancho">{% include "gestion/icono.html" with nombre="agenda" %}Agendar</button>

@@ -22,7 +22,7 @@ class Vehiculos(PruebaBase):
     def test_oficina_da_de_alta(self):
         self.client.force_login(self.oficina)
         self.client.post(reverse('vehiculo_crear'), {'tipo': 'COC', 'matricula': ' 9876  xyz ', 'modelo': 'Peugeot Partner',
-                                                      'responsable': self.oficial.pk, 'activo': 'on'})
+                                                      'responsable': self.oficial.pk, 'aceite_cada_km': '15000', 'activo': 'on'})
         coche = Vehiculo.objects.get(matricula='9876 XYZ')
         self.assertEqual(coche.responsable, self.oficial)
 
@@ -114,7 +114,7 @@ class GestionDesdeOficina(PruebaBase):
 
     def editar(self, responsable):
         return self.client.post(reverse('vehiculo_editar', args=[self.furgoneta.pk]), {
-            'tipo': 'FUR', 'matricula': '1234 ABC', 'modelo': 'Toyota Proace', 'responsable': responsable or '', 'activo': 'on'})
+            'tipo': 'FUR', 'matricula': '1234 ABC', 'modelo': 'Toyota Proace', 'responsable': responsable or '', 'aceite_cada_km': '15000', 'activo': 'on'})
 
     def test_cambiar_de_responsable_deja_historial_y_respeta_lo_anterior(self):
         nota = NotaVehiculo.objects.create(vehiculo=self.furgoneta, autor=self.peon, texto='Ruido al frenar')
@@ -171,3 +171,45 @@ class GestionDesdeOficina(PruebaBase):
         self.client.post(reverse('kilometraje_editar', args=[lectura.pk]), {'fecha': '2026-11-01', 'km': '5'})
         lectura.refresh_from_db()
         self.assertEqual(lectura.km, 1000)
+
+
+class CambioDeAceite(PruebaBase):
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.furgoneta = Vehiculo.objects.create(matricula='1234 ABC', modelo='Toyota Proace', responsable=cls.peon,
+                                                aceite_cada_km=15000, aceite_ultimo_km=100000)
+
+    def lectura(self, km):
+        Kilometraje.objects.create(vehiculo=self.furgoneta, fecha=date.today(), km=km, registrado_por=self.peon)
+
+    def test_estados(self):
+        self.assertEqual(self.furgoneta.estado_aceite()['estado'], 'sin_datos')     # sin km apuntados
+        self.lectura(110000)
+        self.assertEqual(self.furgoneta.estado_aceite()['estado'], 'ok')
+        self.assertEqual(self.furgoneta.estado_aceite()['restante'], 5000)
+        self.assertEqual(self.furgoneta.estado_aceite(114500)['estado'], 'pronto')  # faltan 500 km
+        aceite = self.furgoneta.estado_aceite(115300)
+        self.assertEqual((aceite['estado'], aceite['pasado_por']), ('pasado', 300))
+
+    def test_aviso_al_apuntar_km(self):
+        self.client.force_login(self.peon)
+        respuesta = self.client.post(reverse('detalle_vehiculo', args=[self.furgoneta.pk]),
+                                     {'apunte': 'km', 'fecha': date.today().isoformat(), 'km': '115200'}, follow=True)
+        self.assertContains(respuesta, 'Toca cambiar el aceite')
+
+    def test_registrar_cambio(self):
+        self.lectura(115300)
+        self.client.force_login(self.peon)     # el responsable también puede
+        self.client.post(reverse('detalle_vehiculo', args=[self.furgoneta.pk]), {'apunte': 'aceite', 'km': '115300'})
+        self.furgoneta.refresh_from_db()
+        self.assertEqual(self.furgoneta.aceite_ultimo_km, 115300)
+        self.assertEqual(self.furgoneta.estado_aceite()['estado'], 'ok')
+        self.assertTrue(NotaVehiculo.objects.filter(automatica=True, texto__contains='Cambio de aceite').exists())
+
+    def test_avisos_en_el_inicio(self):
+        self.lectura(115300)
+        self.client.force_login(self.oficina)
+        self.assertContains(self.client.get(reverse('index')), 'Pasado 300 km')
+        self.client.force_login(self.peon)
+        self.assertContains(self.client.get(reverse('index')), 'Toca cambiar el aceite')

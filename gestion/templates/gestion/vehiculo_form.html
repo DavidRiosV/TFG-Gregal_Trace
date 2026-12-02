@@ -26,6 +26,10 @@
             {% include "gestion/campo_widget.html" with campo=formulario.modelo %}
         </div>
         {% include "gestion/campo_widget.html" with campo=formulario.responsable %}
+        <div class="formulario__fila">
+            {% include "gestion/campo_widget.html" with campo=formulario.aceite_cada_km %}
+            {% include "gestion/campo_widget.html" with campo=formulario.aceite_ultimo_km %}
+        </div>
         <label class="casilla">{{ formulario.activo }}<span><strong>{{ formulario.activo.label }}</strong><span class="ayuda-campo">{{ formulario.activo.help_text }}</span></span></label>
         <div class="formulario__botones">
             <button type="submit" class="boton">{% if vehiculo %}Guardar cambios{% else %}Dar de alta{% endif %}</button>

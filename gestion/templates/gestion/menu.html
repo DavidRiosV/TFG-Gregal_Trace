@@ -30,6 +30,12 @@
             {% include "gestion/icono.html" with nombre="urgencias" %}
             <span>Urgencias</span>
         </a>
+        {% if not perms.gestion.change_proyecto %}
+            <a class="menu__enlace{% if seccion == 'calendario' %} menu__enlace--activo{% endif %}" href="{% url 'calendario' %}"{% if seccion == 'calendario' %} aria-current="page"{% endif %}>
+                {% include "gestion/icono.html" with nombre="cita" %}
+                <span>Mi calendario</span>
+            </a>
+        {% endif %}
         {% if not perms.gestion.view_vehiculo and user.vehiculos.exists %}
             <a class="menu__enlace{% if seccion == 'vehiculos' %} menu__enlace--activo{% endif %}" href="{% url 'lista_vehiculos' %}"{% if seccion == 'vehiculos' %} aria-current="page"{% endif %}>
                 {% include "gestion/icono.html" with nombre="vehiculo" %}

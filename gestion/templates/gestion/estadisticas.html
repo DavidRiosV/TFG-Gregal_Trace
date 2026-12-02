@@ -17,11 +17,15 @@
     </div>
 </header>
 
+{% include "gestion/estadisticas_pestanas.html" with actual="economia" %}
+
 {# ---------- Cifras del año ---------- #}
 <div class="indicadores">
-    <div class="indicador"><span class="indicador__nombre">Gastado en {{ anio }}</span><span class="indicador__valor">{{ totales_anio.gastos|floatformat:"0g" }} €</span><span class="indicador__detalle">Material {{ totales_anio.material|floatformat:"0g" }} € · mano de obra {{ totales_anio.mano_obra|floatformat:"0g" }} €</span></div>
+    <div class="indicador"><span class="indicador__nombre">Gastado en {{ anio }}</span><span class="indicador__valor">{{ totales_anio.gastos|floatformat:"0g" }} €</span><span class="indicador__detalle">Materiales {{ totales_anio.material|floatformat:"0g" }} € · trabajadores {{ totales_anio.mano_obra|floatformat:"0g" }} € · subcontratas {{ totales_anio.subcontratas|floatformat:"0g" }} €</span></div>
     <div class="indicador"><span class="indicador__nombre">Ingresos en {{ anio }}</span><span class="indicador__valor">{{ totales_anio.ingresos|floatformat:"0g" }} €</span></div>
     <div class="indicador{% if totales_anio.beneficio < 0 %} indicador--perdida{% else %} indicador--ganancia{% endif %}"><span class="indicador__nombre">Ingresos − gastos</span><span class="indicador__valor">{{ totales_anio.beneficio|floatformat:"0g" }} €</span><span class="indicador__detalle">Los trabajos sin ingreso todavía solo restan</span></div>
+    <div class="indicador{% if margenes.margen is not None and margenes.margen < 0 %} indicador--perdida{% endif %}"><span class="indicador__nombre">Margen de beneficio</span><span class="indicador__valor">{% if margenes.margen is not None %}{{ margenes.margen|floatformat:"1" }} %{% else %}—{% endif %}</span><span class="indicador__detalle">De los {{ margenes.trabajos }} trabajos con ingresos (beneficio ÷ ingresos)</span></div>
+    <div class="indicador{% if margenes.margen_estimado is not None and margenes.margen_estimado < 0 %} indicador--perdida{% endif %}"><span class="indicador__nombre">Margen estimado</span><span class="indicador__valor">{% if margenes.margen_estimado is not None %}{{ margenes.margen_estimado|floatformat:"1" }} %{% else %}—{% endif %}</span><span class="indicador__detalle">Al terminar, de {{ margenes.trabajos_estimados }} trabajos con presupuesto</span></div>
 </div>
 
 {# ---------- Gráfico de barras mes a mes (Chart.js) ---------- #}
@@ -35,10 +39,10 @@
         <summary>Ver los datos en tabla</summary>
         <div class="tabla-contenedor">
             <table class="tabla">
-                <thead><tr><th scope="col">Mes</th><th scope="col" class="num">Material</th><th scope="col" class="num">Mano de obra</th><th scope="col" class="num">Gastos</th><th scope="col" class="num">Ingresos</th><th scope="col" class="num">Beneficio</th></tr></thead>
+                <thead><tr><th scope="col">Mes</th><th scope="col" class="num">Material</th><th scope="col" class="num">Trabajadores</th><th scope="col" class="num">Subcontratas</th><th scope="col" class="num">Gastos</th><th scope="col" class="num">Ingresos</th><th scope="col" class="num">Beneficio</th></tr></thead>
                 <tbody>
                     {% for mes in meses %}
-                        <tr><td>{{ mes.mes }}</td><td class="num">{{ mes.material|floatformat:"2g" }} €</td><td class="num">{{ mes.mano_obra|floatformat:"2g" }} €</td><td class="num">{{ mes.gastos|floatformat:"2g" }} €</td><td class="num">{{ mes.ingresos|floatformat:"2g" }} €</td><td class="num">{{ mes.beneficio|floatformat:"2g" }} €</td></tr>
+                        <tr><td>{{ mes.mes }}</td><td class="num">{{ mes.material|floatformat:"2g" }} €</td><td class="num">{{ mes.mano_obra|floatformat:"2g" }} €</td><td class="num">{{ mes.subcontratas|floatformat:"2g" }} €</td><td class="num">{{ mes.gastos|floatformat:"2g" }} €</td><td class="num">{{ mes.ingresos|floatformat:"2g" }} €</td><td class="num">{{ mes.beneficio|floatformat:"2g" }} €</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
@@ -79,12 +83,14 @@
                             <th scope="col" class="num">Presupuesto acordado</th>
                             <th scope="col" class="num">Gastado</th>
                             <th scope="col" class="num">Beneficio previsto</th>
-                            <th scope="col" class="num">Subcontratada</th>
+                            <th scope="col" class="num">Margen estimado</th>
                         {% else %}
                             <th scope="col" class="num">Material</th>
-                            <th scope="col" class="num">Mano de obra</th>
+                            <th scope="col" class="num">Trabajadores</th>
+                            <th scope="col" class="num">Subcontratas</th>
                             <th scope="col" class="num">Ingreso</th>
                             <th scope="col" class="num">Beneficio</th>
+                            <th scope="col" class="num">Margen</th>
                         {% endif %}
                     </tr>
                 </thead>
@@ -96,12 +102,14 @@
                                 <td class="num" data-etiqueta="Presupuesto">{% if p.presupuesto is not None %}{{ p.presupuesto|floatformat:"2g" }} €{% else %}<span class="tabla__nada">Sin presupuesto</span>{% endif %}</td>
                                 <td class="num" data-etiqueta="Gastado">{{ p.gastado|floatformat:"2g" }} €</td>
                                 <td class="num importe{% if p.beneficio_previsto is not None and p.beneficio_previsto < 0 %} importe--negativo{% endif %}" data-etiqueta="Beneficio">{% if p.beneficio_previsto is not None %}{{ p.beneficio_previsto|floatformat:"2g" }} €<span class="tabla__detalle">presupuesto − gastado</span>{% else %}<span class="tabla__nada">—</span>{% endif %}</td>
-                                <td class="num" data-etiqueta="Subcontratada">{% if p.subcontratada %}{{ p.precio_hora_subcontrata|floatformat:"2g" }} €/h{% else %}<span class="tabla__nada">No</span>{% endif %}</td>
+                                <td class="num importe{% if p.margen_estimado is not None and p.margen_estimado < 0 %} importe--negativo{% endif %}" data-etiqueta="Margen estimado">{% if p.margen_estimado is not None %}{{ p.margen_estimado|floatformat:"1" }} %{% if p.avance %}<span class="tabla__detalle">{{ p.avance_pct }} % certificado</span>{% endif %}{% else %}<span class="tabla__nada">—</span>{% endif %}</td>
                             {% else %}
                                 <td class="num" data-etiqueta="Material">{{ p.material|floatformat:"2g" }} €</td>
-                                <td class="num" data-etiqueta="Mano de obra">{{ p.mano_obra|floatformat:"2g" }} €<span class="tabla__detalle">{{ p.horas|floatformat:"-2" }} h</span></td>
+                                <td class="num" data-etiqueta="Trabajadores">{{ p.mano_obra|floatformat:"2g" }} €<span class="tabla__detalle">{{ p.horas|floatformat:"-2" }} h</span></td>
+                                <td class="num" data-etiqueta="Subcontratas">{% if p.en_subcontratas %}{{ p.en_subcontratas|floatformat:"2g" }} €{% else %}<span class="tabla__nada">—</span>{% endif %}</td>
                                 <td class="num" data-etiqueta="Ingreso">{% if p.ingreso_real is not None %}{{ p.ingreso_real|floatformat:"2g" }} €{% else %}<span class="tabla__nada">Sin ingreso</span>{% endif %}</td>
                                 <td class="num importe{% if p.beneficio is not None and p.beneficio < 0 %} importe--negativo{% endif %}" data-etiqueta="Beneficio">{% if p.beneficio is not None %}{{ p.beneficio|floatformat:"2g" }} €{% else %}<span class="tabla__nada">—</span>{% endif %}</td>
+                                <td class="num importe{% if p.margen is not None and p.margen < 0 %} importe--negativo{% endif %}" data-etiqueta="Margen">{% if p.margen is not None %}{{ p.margen|floatformat:"1" }} %{% else %}<span class="tabla__nada">—</span>{% endif %}</td>
                             {% endif %}
                         </tr>
                     {% endfor %}
@@ -116,8 +124,10 @@
                         {% else %}
                             <td class="num">{{ totales_obras.material|floatformat:"2g" }} €</td>
                             <td class="num">{{ totales_obras.mano_obra|floatformat:"2g" }} €<span class="tabla__detalle">{{ totales_obras.horas|floatformat:"-2" }} h</span></td>
+                            <td class="num">{{ totales_obras.subcontratas|floatformat:"2g" }} €</td>
                             <td class="num">{{ totales_obras.ingreso|floatformat:"2g" }} €</td>
                             <td class="num importe{% if totales_obras.beneficio < 0 %} importe--negativo{% endif %}">{{ totales_obras.beneficio|floatformat:"2g" }} €</td>
+                            <td class="num">{% if margenes.margen is not None %}{{ margenes.margen|floatformat:"1" }} %{% endif %}</td>
                         {% endif %}
                     </tr>
                 </tfoot>
@@ -133,5 +143,5 @@
 {% block scripts %}
     {# Chart.js: librería de gráficos. Se carga solo en esta página #}
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-    <script src="{% static 'js/estadisticas.js' %}?v=1"></script>
+    <script src="{% static 'js/estadisticas.js' %}?v=4"></script>
 {% endblock %}

@@ -71,6 +71,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'gestion.contexto.ajustes',
             ],
         },
     },
@@ -133,6 +134,14 @@ MEDIA_ROOT = BASE_DIR / 'media'
 # Enlace .ics del calendario de Outlook publicado (apartado Calendario de Oficina).
 # Quien tenga el enlace ve el calendario, por eso va en el .env y no aquí.
 OUTLOOK_ICS_URL = env('OUTLOOK_ICS_URL', default='')
+
+# Entrar con la cuenta de Microsoft 365 de la empresa (aplicación registrada en Azure / Entra ID).
+# Vacíos: no sale el botón «Entrar con Microsoft». El secreto solo en el .env.
+MICROSOFT_CLIENT_ID = env('MICROSOFT_CLIENT_ID', default='')
+MICROSOFT_CLIENT_SECRET = env('MICROSOFT_CLIENT_SECRET', default='')
+MICROSOFT_TENANT_ID = env('MICROSOFT_TENANT_ID', default='')
+# Solo pueden entrar los correos de este dominio
+MICROSOFT_DOMINIO = env('MICROSOFT_DOMINIO', default='instalacionesgregal.com')
 
 # Aviso por WhatsApp al agendar un trabajo (por ejemplo, el webhook de un flujo de n8n). Vacío: sin avisos
 WHATSAPP_WEBHOOK_URL = env('WHATSAPP_WEBHOOK_URL', default='')

@@ -55,6 +55,25 @@
 
 <div class="tablero">
     <div class="tablero__principal">
+        {% if es_oficina and avisos_aceite %}
+            {# ---------- Vehículos a los que les toca el cambio de aceite ---------- #}
+            <section class="panel panel--lista avisos-aceite">
+                <div class="panel__cabecera"><h2 class="panel__titulo">Cambio de aceite</h2><a class="panel__enlace" href="{% url 'lista_vehiculos' %}">Vehículos</a></div>
+                <ul class="filas">
+                    {% for aviso in avisos_aceite %}
+                        <li>
+                            <a class="fila" href="{% url 'detalle_vehiculo' aviso.vehiculo.pk %}">
+                                <span class="fila__principal">
+                                    <span class="fila__titulo">{{ aviso.vehiculo.modelo }} · <span class="matricula">{{ aviso.vehiculo.matricula }}</span></span>
+                                    <span class="fila__meta">{% if aviso.vehiculo.responsable %}{{ aviso.vehiculo.responsable.get_full_name|default:aviso.vehiculo.responsable.username }} · {% endif %}tocaba a los {{ aviso.aceite.proximo|floatformat:"0g" }} km</span>
+                                </span>
+                                {% if aviso.aceite.estado == 'pasado' %}<span class="etiqueta etiqueta--alerta">Pasado {{ aviso.aceite.pasado_por|floatformat:"0g" }} km</span>{% else %}<span class="etiqueta etiqueta--aviso">Faltan {{ aviso.aceite.restante|floatformat:"0g" }} km</span>{% endif %}
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endif %}
         {% if es_oficina %}
             {# ---------- Próximas citas de las dos semanas, por día ---------- #}
             <section class="panel panel--lista">
@@ -154,6 +173,7 @@
                 <div class="panel__cuerpo mi-vehiculo">
                     <p class="mi-vehiculo__nombre">{{ dato.vehiculo.modelo }} <span class="matricula">{{ dato.vehiculo.matricula }}</span></p>
                     <p class="mi-vehiculo__dato">{% if dato.ultimo %}{{ dato.ultimo.km|floatformat:"0g" }} km · apuntado el {{ dato.ultimo.fecha|date:"d/m" }}{% else %}Sin kilómetros apuntados{% endif %}</p>
+                    {% if dato.aceite.estado == 'pasado' %}<p class="mi-vehiculo__alerta">¡Toca cambiar el aceite! Pasado {{ dato.aceite.pasado_por|floatformat:"0g" }} km</p>{% elif dato.aceite.estado == 'pronto' %}<p class="mi-vehiculo__dato entrega--cerca">Cambio de aceite en {{ dato.aceite.restante|floatformat:"0g" }} km</p>{% endif %}
                     {% if dato.proxima %}<p class="mi-vehiculo__dato{% if dato.proxima.es_cercana %} entrega--cerca{% endif %}">{{ dato.proxima.get_tipo_display }} el {{ dato.proxima.fecha|date:"d/m" }}{% if dato.proxima.hora %} a las {{ dato.proxima.hora|time:"H:i" }}{% endif %} · {{ dato.proxima.dias }}</p>{% endif %}
                     <a class="boton boton--secundario boton--ancho" href="{% url 'detalle_vehiculo' dato.vehiculo.pk %}#kilometraje">{% include "gestion/icono.html" with nombre="mas" %}Apuntar km</a>
                 </div>

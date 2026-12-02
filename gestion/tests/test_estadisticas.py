@@ -56,7 +56,9 @@ class Economia(PruebaBase):
         meses = mes_a_mes(2026)
         self.assertEqual(meses[2]['material'], Decimal('34.00'))      # marzo
         self.assertEqual(meses[3]['mano_obra'], Decimal('120.00'))    # abril
-        self.assertEqual(meses[5]['ingresos'], Decimal('500'))        # junio, cuando se terminó
+        # Precio cerrado repartido según lo hecho: 34 de 154 € en marzo y 120 en abril
+        self.assertEqual(meses[2]['ingresos'], Decimal('110.39'))
+        self.assertEqual(meses[3]['ingresos'], Decimal('389.61'))
         self.assertEqual(sum(m['gastos'] for m in meses), Decimal('154.00'))
 
 
@@ -94,3 +96,190 @@ class PaginaEstadisticas(PruebaBase):
         self.assertNotContains(respuesta, 'data-pestana="economia"')
         self.client.post(reverse('detalle_proyecto', args=[self.obra.pk]), {'apunte': 'economia', 'presupuesto': '1'})
         self.assertIsNone(Proyecto.objects.get(pk=self.obra.pk).presupuesto)
+
+
+class GraficosDeUnTrabajo(Economia):
+    """Los dos gráficos de la pestaña Economía: mes a mes y material por grupo."""
+
+    def preparar(self):
+        self.obra.fecha_inicio = date(2026, 3, 1)
+        self.obra.fecha_fin = date(2026, 5, 20)
+        self.obra.ingreso = Decimal('500')
+        self.obra.presupuesto = Decimal('300')
+        self.obra.save()
+
+    def test_mes_a_mes_del_trabajo(self):
+        from gestion.economia import meses_de_proyecto
+        self.preparar()
+        datos = meses_de_proyecto(self.obra)
+        self.assertEqual(datos['meses'], ['Mar 26', 'Abr 26'])   # mayo no tiene movimiento
+        self.assertEqual(datos['material'], [34.0, 0.0])
+        self.assertEqual(datos['personal'], [0.0, 120.0])
+        self.assertEqual(datos['ingresos'], [110.39, 389.61])   # repartido según lo hecho cada mes
+        self.assertEqual(datos['beneficio'], [76.39, 269.61])
+        self.assertEqual(datos['acumulado'], [34.0, 154.0])
+        self.assertEqual(datos['presupuesto'], 300.0)
+
+    def test_material_por_grupo(self):
+        from gestion.economia import material_por_clase
+        self.tuberia.clase = 'ACC'
+        self.tuberia.save()
+        Consumo.objects.create(proyecto=self.obra, material=self.tuberia, trabajador=self.oficina,
+                               cantidad=Decimal('1'), precio_unitario=Decimal('6.00'), fecha=date(2026, 3, 6))
+        grupos = {g['clave']: g for g in material_por_clase(self.obra)['grupos']}
+        self.assertEqual(grupos['ACC']['importe'], Decimal('40.00'))     # las horas no cuentan
+        self.assertEqual(grupos['ACC']['porcentaje'], Decimal('100.0'))
+        self.assertEqual(grupos['PRI']['importe'], 0)
+
+    def test_la_ficha_muestra_los_graficos(self):
+        self.preparar()
+        self.client.force_login(self.oficina)
+        respuesta = self.client.get(reverse('detalle_proyecto', args=[self.obra.pk]))
+        self.assertContains(respuesta, 'id="datos-grafico-trabajo"')
+        self.assertContains(respuesta, 'id="datos-grafico-material"')
+        self.assertContains(respuesta, '51 %')        # 154 € de 300 € de presupuesto
+        self.assertContains(respuesta, 'quedan 146 €')
+
+    def test_el_operario_no_ve_la_economia(self):
+        self.client.force_login(self.oficial)
+        self.assertNotContains(self.client.get(reverse('detalle_proyecto', args=[self.obra.pk])), 'datos-grafico-trabajo')
+
+
+class CertificacionesYSubcontratas(PruebaBase):
+    """Ingresos por certificaciones, gastos de subcontrata, reparto del presupuesto y márgenes."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        from gestion.models import Certificacion, GastoSubcontrata
+        # Gastos: 100 € de material (marzo) + 200 € de horas (abril) + 300 € de subcontrata (abril) = 600 €
+        Consumo.objects.create(proyecto=cls.obra, material=cls.tuberia, trabajador=cls.oficina,
+                               cantidad=Decimal('10'), precio_unitario=Decimal('10'), fecha=date(2026, 3, 5))
+        Consumo.objects.create(proyecto=cls.obra, material=cls.hora_oficial, trabajador=cls.oficial,
+                               cantidad=Decimal('5'), precio_unitario=Decimal('40'), fecha=date(2026, 4, 2))
+        GastoSubcontrata.objects.create(proyecto=cls.obra, empresa='Pladur SL', importe=Decimal('300'), fecha=date(2026, 4, 10))
+        # Ingresos: dos certificaciones de 400 € (marzo y abril) sobre un presupuesto de 2.000 € -> 40 % hecho
+        Certificacion.objects.create(proyecto=cls.obra, importe=Decimal('400'), fecha=date(2026, 3, 31))
+        Certificacion.objects.create(proyecto=cls.obra, importe=Decimal('400'), fecha=date(2026, 4, 30))
+        cls.obra.presupuesto = Decimal('2000')
+        cls.obra.fecha_inicio = date(2026, 3, 1)
+        cls.obra.save()
+
+    def test_resumen_con_certificaciones_y_subcontratas(self):
+        e = resumen(self.obra)
+        self.assertEqual(e.en_subcontratas, Decimal('300'))
+        self.assertEqual(e.gastado, Decimal('600'))
+        self.assertEqual(e.ingreso_real, Decimal('800'))       # lo certificado
+        self.assertEqual(e.beneficio, Decimal('200'))
+        self.assertEqual(e.margen, Decimal('25.0'))           # 200 / 800
+        # 40 % certificado -> coste final ≈ 600 / 0,4 = 1.500 € -> margen estimado (2.000 − 1.500) / 2.000
+        self.assertEqual(e.avance_pct, 40)
+        self.assertEqual(e.coste_estimado, Decimal('1500'))
+        self.assertEqual(e.margen_estimado, Decimal('25.0'))
+
+    def test_evaluacion_mensual(self):
+        from gestion.economia import meses_de_proyecto
+        datos = meses_de_proyecto(self.obra)
+        self.assertEqual(datos['meses'], ['Mar 26', 'Abr 26'])
+        self.assertEqual(datos['ingresos'], [400.0, 400.0])
+        self.assertEqual(datos['subcontratas'], [0.0, 300.0])
+        self.assertEqual(datos['beneficio'], [300.0, -100.0])
+        self.assertTrue(datos['con_certificaciones'])
+
+    def test_reparto_del_presupuesto(self):
+        from gestion.economia import reparto_presupuesto
+        reparto = reparto_presupuesto(resumen(self.obra))
+        self.assertEqual(reparto['nombres'], ['Materiales', 'Trabajadores', 'Subcontratas', 'Beneficio (lo que queda)'])
+        self.assertEqual(reparto['porcentajes'], [5.0, 10.0, 15.0, 70.0])
+        self.assertIsNone(reparto['perdida'])
+
+    def test_mes_a_mes_general_cuenta_subcontratas_y_certificaciones(self):
+        meses = mes_a_mes(2026)
+        self.assertEqual(meses[3]['subcontratas'], Decimal('300'))
+        self.assertEqual(meses[3]['ingresos'], Decimal('400'))
+        self.assertEqual(meses[3]['beneficio'], Decimal('-100'))
+
+    def test_oficina_apunta_y_borra(self):
+        from gestion.models import Certificacion
+        self.client.force_login(self.oficina)
+        url = reverse('detalle_proyecto', args=[self.obra.pk])
+        self.client.post(url, {'apunte': 'certificacion', 'fecha': '2026-05-31', 'importe': '250', 'concepto': 'Nº 3'})
+        self.client.post(url, {'apunte': 'subcontrata', 'fecha': '2026-05-10', 'empresa': 'Grúas', 'importe': '90'})
+        self.assertEqual(self.obra.certificaciones.count(), 3)
+        self.assertEqual(self.obra.subcontratas.count(), 2)
+        nueva = Certificacion.objects.get(concepto='Nº 3')
+        self.client.post(reverse('economia_eliminar', args=['certificacion', nueva.pk]))
+        self.assertEqual(self.obra.certificaciones.count(), 2)
+        respuesta = self.client.get(url)
+        self.assertContains(respuesta, 'datos-grafico-presupuesto')
+        self.assertContains(respuesta, 'Margen estimado')
+
+    def test_el_operario_no_puede_apuntar_ni_borrar(self):
+        from gestion.models import Certificacion
+        self.client.force_login(self.oficial)
+        self.client.post(reverse('detalle_proyecto', args=[self.obra.pk]),
+                         {'apunte': 'certificacion', 'fecha': '2026-05-31', 'importe': '250'})
+        self.assertEqual(self.obra.certificaciones.count(), 2)
+        self.client.post(reverse('economia_eliminar', args=['certificacion', Certificacion.objects.first().pk]))
+        self.assertEqual(self.obra.certificaciones.count(), 2)
+
+    def test_estadisticas_muestra_el_margen(self):
+        self.client.force_login(self.oficina)
+        respuesta = self.client.get(reverse('estadisticas') + '?anio=2026')
+        self.assertContains(respuesta, 'Margen de beneficio')
+        self.assertContains(respuesta, '25,0 %')
+
+
+class IngresoPrevisto(PruebaBase):
+    def test_en_curso_sin_cobrar_ensena_lo_previsto(self):
+        from gestion.economia import meses_de_proyecto
+        Consumo.objects.create(proyecto=self.obra, material=self.tuberia, trabajador=self.oficina,
+                               cantidad=Decimal('10'), precio_unitario=Decimal('10'), fecha=date(2026, 3, 5))
+        self.obra.presupuesto = Decimal('150')
+        self.obra.fecha_inicio = date(2026, 3, 1)
+        self.obra.save()
+        datos = meses_de_proyecto(self.obra)
+        self.assertTrue(datos['previsto'])
+        self.assertEqual(datos['ingresos'], [150.0])
+        self.assertEqual(datos['beneficio'], [50.0])
+
+
+class GraficoDiaADia(CertificacionesYSubcontratas):
+    """El gráfico de la ficha: un mes cada vez, con los importes de cada día."""
+
+    def test_dias_de_cada_mes(self):
+        from gestion.economia import dias_de_proyecto
+        datos = dias_de_proyecto(self.obra)
+        self.assertEqual(datos['tipo_ingreso'], 'certificaciones')
+        marzo, abril = datos['meses']
+        self.assertEqual((marzo['nombre'], len(marzo['dias']), abril['nombre'], len(abril['dias'])),
+                         ('Marzo 2026', 31, 'Abril 2026', 30))
+        self.assertEqual(marzo['material'][4], 100.0)        # día 5
+        self.assertEqual(marzo['ingresos'][30], 400.0)       # día 31: la certificación
+        self.assertEqual(abril['personal'][1], 200.0)        # día 2
+        self.assertEqual(abril['subcontratas'][9], 300.0)    # día 10
+        self.assertEqual(sum(abril['ingresos']), 400.0)
+
+
+class MasGraficasDelTrabajo(CertificacionesYSubcontratas):
+    """Horas por día (resumen mensual), estructura de gastos y avance de la obra."""
+
+    def test_horas_de_cada_dia(self):
+        from gestion.economia import dias_de_proyecto
+        abril = dias_de_proyecto(self.obra)['meses'][1]
+        self.assertEqual(abril['horas'][1], 5.0)      # 5 h el día 2
+        self.assertEqual(sum(abril['horas']), 5.0)
+
+    def test_estructura_y_avance_en_la_ficha(self):
+        self.client.force_login(self.oficina)
+        respuesta = self.client.get(reverse('detalle_proyecto', args=[self.obra.pk]))
+        estructura = respuesta.context['estructura_gastos']
+        self.assertEqual([f['nombre'] for f in estructura['filas']], ['Materiales', 'Trabajadores', 'Subcontratas'])
+        self.assertEqual([f['porcentaje'] for f in estructura['filas']], [Decimal('16.7'), Decimal('33.3'), Decimal('50.0')])
+        avance = {f['nombre']: f['porcentaje'] for f in respuesta.context['avance']}
+        self.assertEqual(avance['Presupuesto ejecutado (gastado)'], 30)     # 600 de 2.000 €
+        self.assertEqual(avance['Certificado'], 40)                         # 800 de 2.000 €
+        self.assertEqual(avance['Pendiente de certificar'], 60)
+        self.assertEqual(avance['Beneficio hasta ahora'], 10)               # 200 de 2.000 €
+        self.assertContains(respuesta, 'Evolución económica mensual')
+        self.assertContains(respuesta, 'Resumen mensual')

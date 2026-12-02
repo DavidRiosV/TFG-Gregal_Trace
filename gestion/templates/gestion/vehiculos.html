@@ -31,6 +31,11 @@
                                 {% if not vehiculo.activo %} · fuera de uso{% endif %}
                             </span>
                         </span>
+                        {% if vehiculo.aceite.estado == 'pasado' %}
+                            <span class="etiqueta etiqueta--alerta">Aceite: pasado {{ vehiculo.aceite.pasado_por|floatformat:"0g" }} km</span>
+                        {% elif vehiculo.aceite.estado == 'pronto' %}
+                            <span class="etiqueta etiqueta--aviso">Aceite en {{ vehiculo.aceite.restante|floatformat:"0g" }} km</span>
+                        {% endif %}
                         {% if vehiculo.proxima %}
                             <span class="entrega{% if vehiculo.proxima.es_cercana %} entrega--cerca{% endif %}">{% include "gestion/icono.html" with nombre="herramienta" %}{{ vehiculo.proxima.get_tipo_display }} {{ vehiculo.proxima.fecha|date:"d/m" }} · {{ vehiculo.proxima.dias }}</span>
                         {% endif %}

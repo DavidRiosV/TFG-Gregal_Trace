@@ -3,6 +3,8 @@ from . import views
 
 urlpatterns = [
     path('', views.index, name='index'),
+    path('accounts/microsoft/', views.microsoft_entrar, name='microsoft_entrar'),
+    path('accounts/microsoft/vuelta/', views.microsoft_vuelta, name='microsoft_vuelta'),
     path('buscar/', views.buscar, name='buscar'),
     # App instalable (PWA): el service worker tiene que estar en la raíz para controlar toda la web
     path('sw.js', views.service_worker, name='service_worker'),
@@ -14,6 +16,7 @@ urlpatterns = [
     path('proyecto/<int:pk>/editar/', views.proyecto_editar, name='proyecto_editar'),
     path('proyecto/<int:pk>/eliminar/', views.proyecto_eliminar, name='proyecto_eliminar'),
     path('proyecto/<int:pk>/estado/', views.cambiar_estado, name='cambiar_estado'),
+    path('proyecto/<int:pk>/parte.pdf', views.parte_pdf, name='parte_pdf'),
     path('urgencias/', views.urgencias, name='urgencias'),
     # Apuntes de horas y material
     path('apunte/<int:pk>/editar/', views.consumo_editar, name='consumo_editar'),
@@ -37,6 +40,8 @@ urlpatterns = [
     path('agenda/<int:pk>/eliminar/', views.asignacion_eliminar, name='asignacion_eliminar'),
     path('calendario/', views.calendario, name='calendario'),
     path('estadisticas/', views.estadisticas, name='estadisticas'),
+    path('estadisticas/pedidos/', views.estadisticas_pedidos, name='estadisticas_pedidos'),
+    path('economia/<str:modelo>/<int:pk>/eliminar/', views.economia_eliminar, name='economia_eliminar'),
     # Vehículos: kilometraje, revisiones (taller e ITV) y anotaciones
     path('vehiculos/', views.lista_vehiculos, name='lista_vehiculos'),
     path('vehiculos/nuevo/', views.vehiculo_crear, name='vehiculo_crear'),

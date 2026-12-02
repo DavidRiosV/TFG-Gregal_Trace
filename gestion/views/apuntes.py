@@ -7,9 +7,9 @@ from django.db.models import Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
-from ..economia import resumen
-from ..forms import AlbaranForm, CitaForm, ConsumoForm, EconomiaForm, HorasForm, NotaForm
-from ..models import Consumo, horas_texto, Material, Nota, precio_hora, Proyecto, Usuario
+from ..economia import dias_de_proyecto, material_por_clase, meses_de_proyecto, reparto_presupuesto, resumen
+from ..forms import AlbaranForm, CertificacionForm, CitaForm, ConsumoForm, EconomiaForm, GastoSubcontrataForm, HorasForm, NotaForm
+from ..models import Certificacion, Consumo, GastoSubcontrata, horas_texto, Material, Nota, precio_hora, Proyecto, Usuario
 from .comun import datos_menu, filtros_material, slug_del_tipo, url_con_filtros
 
 
@@ -63,6 +63,8 @@ def detalle_proyecto(request, pk):
     formulario_albaran = AlbaranForm()
     formulario_cita = CitaForm()
     formulario_economia = EconomiaForm(instance=proyecto)
+    formulario_certificacion = CertificacionForm()
+    formulario_subcontrata = GastoSubcontrataForm()
     # Pestaña que se abre al cargar: Horas si puede apuntar; si no, Apuntes.
     # Si un formulario vuelve con errores, se abre su pestaña
     pestana = 'horas' if puede_apuntar else 'apuntes'
@@ -89,6 +91,26 @@ def detalle_proyecto(request, pk):
             if formulario_economia.is_valid():
                 formulario_economia.save()
                 messages.success(request, 'Datos económicos guardados.')
+                return redirect(reverse('detalle_proyecto', args=[proyecto.pk]) + '#economia')
+
+        elif enviado in ('certificacion', 'subcontrata') and request.user.has_perm('gestion.change_material'):
+            # Certificación de obra (ingreso) o gasto de una subcontrata (Oficina)
+            pestana = 'economia'
+            if enviado == 'certificacion':
+                formulario = formulario_certificacion = CertificacionForm(request.POST)
+            else:
+                formulario = formulario_subcontrata = GastoSubcontrataForm(request.POST)
+            if formulario.is_valid():
+                dato = formulario.save(commit=False)
+                dato.proyecto = proyecto
+                if enviado == 'certificacion':
+                    dato.creada_por = request.user
+                    texto = 'Certificación'
+                else:
+                    dato.creado_por = request.user
+                    texto = f'Gasto de {dato.empresa}'
+                dato.save()
+                messages.success(request, f'{texto} de {dato.importe:.2f} € apuntado.'.replace('.', ','))
                 return redirect(reverse('detalle_proyecto', args=[proyecto.pk]) + '#economia')
 
         elif enviado == 'nota' and request.user.has_perm('gestion.add_nota'):
@@ -194,7 +216,50 @@ def detalle_proyecto(request, pk):
     # Pestaña Economía: gastado (material + mano de obra), ingreso, presupuesto y beneficio
     if request.user.has_perm('gestion.change_material'):
         contexto['economia'] = resumen(proyecto)
+        # Cuánto se lleva gastado del presupuesto inicial (barra encima del gráfico)
+        economia = contexto['economia']
+        if proyecto.presupuesto:
+            porcentaje = round(economia.gastado * 100 / proyecto.presupuesto)
+            contexto['uso_presupuesto'] = {'porcentaje': porcentaje, 'ancho': min(porcentaje, 100),
+                                           'pasado': economia.gastado > proyecto.presupuesto,
+                                           'diferencia': abs(proyecto.presupuesto - economia.gastado)}
+        # Gráficos de la pestaña: mes a mes y el material por grupos
+        contexto['grafico_meses'] = meses_de_proyecto(proyecto)
+        contexto['grafico_dias'] = dias_de_proyecto(proyecto)
+        materiales = material_por_clase(proyecto)
+        contexto['material_grupos'] = materiales
+        contexto['grafico_material'] = {'nombres': [g['nombre'] for g in materiales['grupos']],
+                                        'importes': [float(g['importe']) for g in materiales['grupos']],
+                                        'porcentajes': [float(g['porcentaje']) for g in materiales['grupos']]}
         contexto['formulario_economia'] = formulario_economia
+        contexto['reparto'] = reparto_presupuesto(economia)
+        # Estructura de gastos (queso) y avance de la obra (barras), en la página «Presupuesto»
+        partes = [('Materiales', economia.material), ('Trabajadores', economia.mano_obra), ('Subcontratas', economia.en_subcontratas)]
+        if economia.gastado:
+            contexto['estructura_gastos'] = {
+                'filas': [{'nombre': n, 'importe': i, 'porcentaje': round(i * 100 / economia.gastado, 1)} for n, i in partes if i],
+                'total': economia.gastado,
+            }
+            contexto['grafico_estructura'] = {'nombres': [f['nombre'] for f in contexto['estructura_gastos']['filas']],
+                                              'importes': [float(f['importe']) for f in contexto['estructura_gastos']['filas']],
+                                              'porcentajes': [float(f['porcentaje']) for f in contexto['estructura_gastos']['filas']]}
+        if proyecto.presupuesto:
+            def barra(nombre, valor, ayuda=''):
+                porcentaje = round(valor * 100 / proyecto.presupuesto) if valor is not None else None
+                return {'nombre': nombre, 'valor': valor, 'porcentaje': porcentaje,
+                        'ancho': max(0, min(porcentaje or 0, 100)), 'ayuda': ayuda}
+            ingreso = economia.ingreso_real
+            contexto['avance'] = [
+                barra('Presupuesto ejecutado (gastado)', economia.gastado),
+                barra('Certificado' if economia.certificado else 'Ingresado', ingreso, 'Aún sin ingresos' if ingreso is None else ''),
+                barra('Pendiente de certificar' if economia.certificado else 'Pendiente de cobrar',
+                      max(proyecto.presupuesto - (ingreso or 0), 0)),
+                barra('Beneficio hasta ahora', economia.beneficio, 'Cuando haya ingresos' if economia.beneficio is None else ''),
+            ]
+        contexto['certificaciones'] = proyecto.certificaciones.all()
+        contexto['gastos_subcontrata'] = proyecto.subcontratas.all()
+        contexto['formulario_certificacion'] = formulario_certificacion
+        contexto['formulario_subcontrata'] = formulario_subcontrata
     return render(request, 'gestion/detalle_proyecto.html', contexto)
 
 
@@ -309,3 +374,34 @@ def nota_eliminar(request, pk):
         else:
             messages.error(request, 'Solo puedes eliminar tus propias notas.')
     return redirect(reverse('detalle_proyecto', args=[nota.proyecto.pk]) + '#notas')
+
+
+@permission_required('gestion.change_material')
+def economia_eliminar(request, modelo, pk):
+    """Borra una certificación o un gasto de subcontrata (Oficina). Solo por POST."""
+    clase = {'certificacion': Certificacion, 'subcontrata': GastoSubcontrata}.get(modelo)
+    if clase is None:
+        return redirect('index')
+    dato = get_object_or_404(clase, pk=pk)
+    if request.method == 'POST':
+        dato.delete()
+        messages.success(request, 'Apunte económico borrado.')
+    return redirect(reverse('detalle_proyecto', args=[dato.proyecto_id]) + '#economia')
+
+
+@permission_required('gestion.view_proyecto')
+def parte_pdf(request, pk):
+    """Descarga el parte de trabajo en PDF con la plantilla de Gregal.
+    Con ?importes=1 y permiso de Oficina, la versión interna con precios y resumen económico."""
+    from django.http import HttpResponse
+    from django.utils.text import slugify
+    from ..documentos import parte_de_trabajo
+
+    proyecto = get_object_or_404(Proyecto, pk=pk)
+    con_importes = request.GET.get('importes') == '1' and request.user.has_perm('gestion.change_material')
+    pdf = parte_de_trabajo(proyecto, con_importes=con_importes)
+    nombre = f"parte-{slugify(proyecto.nombre)[:60]}{'-interno' if con_importes else ''}.pdf"
+    respuesta = HttpResponse(pdf, content_type='application/pdf')
+    # «inline»: el navegador lo abre (y desde ahí se descarga o imprime)
+    respuesta['Content-Disposition'] = f'inline; filename="{nombre}"'
+    return respuesta

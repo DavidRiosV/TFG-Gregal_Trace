@@ -1,55 +1,98 @@
 """
-Economía de los trabajos (Oficina): lo gastado en material y en mano de obra, lo ingresado y el beneficio.
+Economía de los trabajos (Oficina).
 
-- Material: los apuntes que no son horas (cantidad × precio guardado en el apunte).
-- Mano de obra: los apuntes de horas (horas × precio de la hora guardado en el apunte).
-- Gastado = material + mano de obra.
-- Ingreso: si el trabajo está subcontratado por horas, las horas apuntadas × su precio por hora;
-  si no, el ingreso que escribe Oficina en el proyecto.
-- Beneficio = ingreso − gastado (solo si ya hay ingreso). Con presupuesto, también el beneficio
-  previsto = presupuesto − gastado.
+Gastos:
+- Materiales: los apuntes que no son horas (cantidad × precio guardado en el apunte).
+- Trabajadores: los apuntes de horas (horas × precio de la hora guardado en el apunte).
+- Subcontratas: lo pagado a otras empresas (GastoSubcontrata).
+Ingresos (lo primero que haya):
+- Las certificaciones de obra que ha apuntado Oficina.
+- Si el trabajo se cobra por horas (subcontratado a Gregal): las horas × su precio por hora.
+- Si no, el ingreso que escribe Oficina en el proyecto.
+Beneficio = ingresos − gastos. Margen = beneficio / ingresos.
+Margen estimado al terminar: con presupuesto, presupuesto − coste estimado, donde el coste estimado
+sale de lo gastado y de lo avanzado (lo certificado sobre el presupuesto).
 """
+from datetime import date
 from decimal import Decimal
 
-from django.db.models import DecimalField, ExpressionWrapper, F, Q, Sum, Value
+from django.db.models import DecimalField, ExpressionWrapper, F, OuterRef, Q, Subquery, Sum, Value
 from django.db.models.functions import Coalesce, ExtractMonth
 
-from .models import Consumo, Proyecto
+from .models import Certificacion, Consumo, GastoSubcontrata, Proyecto
 
 CERO = Decimal('0.00')
 MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
+DINERO = DecimalField(max_digits=14, decimal_places=2)
 
 # Importe de cada apunte: cantidad × precio. ExpressionWrapper dice a Django qué tipo de dato sale
-IMPORTE = ExpressionWrapper(F('consumos__cantidad') * F('consumos__precio_unitario'),
-                            output_field=DecimalField(max_digits=14, decimal_places=2))
+IMPORTE = ExpressionWrapper(F('consumos__cantidad') * F('consumos__precio_unitario'), output_field=DINERO)
+IMPORTE_APUNTE = ExpressionWrapper(F('cantidad') * F('precio_unitario'), output_field=DINERO)
 ES_HORA = Q(consumos__material__unidad='H')
 
 
 def suma(expresion, filtro):
     """SUM con filtro; si no hay apuntes, 0 en vez de None (Coalesce)."""
-    return Coalesce(Sum(expresion, filter=filtro), Value(CERO), output_field=DecimalField(max_digits=14, decimal_places=2))
+    return Coalesce(Sum(expresion, filter=filtro), Value(CERO), output_field=DINERO)
+
+
+def total_de(modelo):
+    """Suma de los importes de otra tabla (certificaciones o subcontratas) de cada proyecto.
+    Va en una subconsulta para que no se multiplique con los apuntes al juntar tablas."""
+    importes = (modelo.objects.filter(proyecto=OuterRef('pk')).order_by()
+                .values('proyecto').annotate(total=Sum('importe')).values('total'))
+    return Coalesce(Subquery(importes, output_field=DINERO), Value(CERO), output_field=DINERO)
 
 
 def con_importes(proyectos):
-    """Añade a cada proyecto material, mano_obra y horas en una sola consulta (GROUP BY)."""
+    """Añade a cada proyecto material, mano_obra, horas, subcontratas y certificado en una consulta."""
     return proyectos.annotate(
         material=suma(IMPORTE, ~ES_HORA),
         mano_obra=suma(IMPORTE, ES_HORA),
         horas=suma('consumos__cantidad', ES_HORA),
+        en_subcontratas=total_de(GastoSubcontrata),
+        certificado=total_de(Certificacion),
     )
 
 
+def porcentaje(parte, total):
+    return round(parte * 100 / total, 1) if total else None
+
+
 def completar(proyecto):
-    """Con los importes ya calculados, pone gastado, ingreso_real, beneficio y beneficio_previsto."""
-    proyecto.gastado = proyecto.material + proyecto.mano_obra
-    if proyecto.subcontratada and proyecto.precio_hora_subcontrata:
+    """Con los importes ya calculados: gastado, ingreso_real, beneficio, margen y estimaciones."""
+    proyecto.gastado = proyecto.material + proyecto.mano_obra + proyecto.en_subcontratas
+    if proyecto.certificado:
+        proyecto.ingreso_real = proyecto.certificado
+    elif proyecto.subcontratada and proyecto.precio_hora_subcontrata:
         proyecto.ingreso_real = proyecto.horas * proyecto.precio_hora_subcontrata
     else:
         # None: todavía no se ha indicado lo ingresado (por ejemplo, un trabajo en proceso)
         proyecto.ingreso_real = proyecto.ingreso
     # Sin ingreso no hay beneficio real: solo el previsto, si hay presupuesto
     proyecto.beneficio = proyecto.ingreso_real - proyecto.gastado if proyecto.ingreso_real is not None else None
+    proyecto.margen = porcentaje(proyecto.beneficio, proyecto.ingreso_real) if proyecto.beneficio is not None else None
     proyecto.beneficio_previsto = proyecto.presupuesto - proyecto.gastado if proyecto.presupuesto is not None else None
+
+    # Estimación al terminar (solo con presupuesto)
+    proyecto.avance = None
+    proyecto.avance_pct = None
+    proyecto.coste_estimado = None
+    proyecto.margen_estimado = None
+    if proyecto.presupuesto:
+        if proyecto.esta_terminado():
+            proyecto.coste_estimado = proyecto.gastado
+        elif proyecto.certificado and proyecto.certificado >= proyecto.presupuesto / 10:
+            # (con menos de un 10 % certificado la estimación no es fiable)
+            # Lo certificado dice cuánto se ha avanzado: con un 40 % hecho, el coste final ≈ gastado / 0,4
+            proyecto.avance = min(proyecto.certificado / proyecto.presupuesto, Decimal('1'))
+            proyecto.coste_estimado = proyecto.gastado / proyecto.avance
+            proyecto.avance_pct = round(proyecto.avance * 100)
+        if proyecto.coste_estimado is not None:
+            ingreso_final = proyecto.ingreso_real if proyecto.esta_terminado() and proyecto.ingreso_real else proyecto.presupuesto
+            proyecto.margen_estimado = porcentaje(ingreso_final - proyecto.coste_estimado, ingreso_final)
+    if proyecto.margen_estimado is None and proyecto.margen is not None:
+        proyecto.margen_estimado = proyecto.margen
     return proyecto
 
 
@@ -58,36 +101,252 @@ def resumen(proyecto):
     return completar(con_importes(Proyecto.objects.filter(pk=proyecto.pk)).get())
 
 
-def mes_a_mes(anio):
-    """Gastos (material y mano de obra) e ingresos de cada mes del año, para el gráfico de barras."""
-    meses = [{'mes': MESES[numero], 'material': CERO, 'mano_obra': CERO, 'ingresos': CERO} for numero in range(12)]
-    importe = ExpressionWrapper(F('cantidad') * F('precio_unitario'), output_field=DecimalField(max_digits=14, decimal_places=2))
+def margen_general(proyectos):
+    """Margen de todos los trabajos que ya tienen ingreso, y el estimado de los que tienen estimación."""
+    con_ingreso = [p for p in proyectos if p.ingreso_real]
+    ingresos = sum((p.ingreso_real for p in con_ingreso), CERO)
+    gastos = sum((p.gastado for p in con_ingreso), CERO)
+    estimados = [p for p in proyectos if p.coste_estimado is not None]
+    base = sum(((p.ingreso_real if p.esta_terminado() and p.ingreso_real else p.presupuesto) for p in estimados), CERO)
+    coste = sum((p.coste_estimado for p in estimados), CERO)
+    return {
+        'margen': porcentaje(ingresos - gastos, ingresos),
+        'trabajos': len(con_ingreso),
+        'margen_estimado': porcentaje(base - coste, base),
+        'trabajos_estimados': len(estimados),
+    }
 
-    # Gastos: los apuntes del año agrupados por mes, separando horas y material
+
+def mes_a_mes(anio):
+    """Evaluación de cada mes del año (todos los trabajos): certificaciones e ingresos, trabajadores,
+    subcontratas, materiales y beneficio."""
+    meses = [{'mes': MESES[n], 'material': CERO, 'mano_obra': CERO, 'subcontratas': CERO, 'ingresos': CERO}
+             for n in range(12)]
+
     apuntes = Consumo.objects.filter(fecha__year=anio).annotate(numero=ExtractMonth('fecha'))
     # (los nombres de las sumas no pueden coincidir con el campo «material» del apunte)
     for fila in apuntes.values('numero').annotate(
-            en_material=Sum(importe, filter=~Q(material__unidad='H')),
-            en_mano_obra=Sum(importe, filter=Q(material__unidad='H'))).order_by():
+            en_material=Sum(IMPORTE_APUNTE, filter=~Q(material__unidad='H')),
+            en_mano_obra=Sum(IMPORTE_APUNTE, filter=Q(material__unidad='H'))).order_by():
         meses[fila['numero'] - 1]['material'] = fila['en_material'] or CERO
         meses[fila['numero'] - 1]['mano_obra'] = fila['en_mano_obra'] or CERO
 
-    # Ingresos de los subcontratados por horas: cada mes, sus horas por el precio por hora
-    horas_sub = apuntes.filter(material__unidad='H', proyecto__subcontratada=True,
+    for fila in (GastoSubcontrata.objects.filter(fecha__year=anio).annotate(numero=ExtractMonth('fecha'))
+                 .values('numero').annotate(total=Sum('importe')).order_by()):
+        meses[fila['numero'] - 1]['subcontratas'] = fila['total']
+
+    # Ingresos: certificaciones de cada mes
+    for fila in (Certificacion.objects.filter(fecha__year=anio).annotate(numero=ExtractMonth('fecha'))
+                 .values('numero').annotate(total=Sum('importe')).order_by()):
+        meses[fila['numero'] - 1]['ingresos'] += fila['total']
+
+    # Trabajos sin certificaciones: por horas, cada mes sus horas × precio; si no, el ingreso fijo
+    sin_cert = Q(proyecto__certificaciones__isnull=True)
+    horas_sub = apuntes.filter(sin_cert, material__unidad='H', proyecto__subcontratada=True,
                                proyecto__precio_hora_subcontrata__isnull=False)
-    precio_sub = ExpressionWrapper(F('cantidad') * F('proyecto__precio_hora_subcontrata'),
-                                   output_field=DecimalField(max_digits=14, decimal_places=2))
+    precio_sub = ExpressionWrapper(F('cantidad') * F('proyecto__precio_hora_subcontrata'), output_field=DINERO)
     for fila in horas_sub.values('numero').annotate(total=Sum(precio_sub)).order_by():
         meses[fila['numero'] - 1]['ingresos'] += fila['total'] or CERO
-
-    # Ingresos del resto: el del proyecto, en el mes en que se terminó (o en el que empezó si sigue abierto)
-    fijos = Proyecto.objects.filter(ingreso__isnull=False).exclude(subcontratada=True, precio_hora_subcontrata__isnull=False)
+    fijos = (Proyecto.objects.filter(ingreso__isnull=False, certificaciones__isnull=True)
+             .exclude(subcontratada=True, precio_hora_subcontrata__isnull=False))
     for proyecto in fijos:
-        fecha = proyecto.fecha_fin or proyecto.fecha_inicio
-        if fecha and fecha.year == anio:
-            meses[fecha.month - 1]['ingresos'] += proyecto.ingreso
+        # Precio cerrado: repartido entre sus meses según lo ejecutado (igual que en su ficha)
+        suyo = meses_de_proyecto(proyecto)
+        for etiqueta, ingreso in zip(suyo['meses'] if suyo else [], suyo['ingresos'] if suyo else []):
+            nombre, anio_corto = etiqueta.split()
+            if int(anio_corto) == anio % 100 and ingreso:
+                meses[MESES.index(nombre)]['ingresos'] += Decimal(str(ingreso))
 
     for mes in meses:
-        mes['gastos'] = mes['material'] + mes['mano_obra']
+        mes['gastos'] = mes['material'] + mes['mano_obra'] + mes['subcontratas']
         mes['beneficio'] = mes['ingresos'] - mes['gastos']
     return meses
+
+
+# ---------- Gráficos de un solo trabajo (pestaña Economía de la ficha) ----------
+
+def _numero(valor):
+    """Decimal -> float con 2 decimales, para pasarlo al gráfico en JSON."""
+    return round(float(valor), 2)
+
+
+def repartir(ingreso, datos, mes, proyecto):
+    """Reparte un ingreso de precio cerrado entre los meses del trabajo, en proporción a lo gastado
+    cada mes (si en un mes se hizo el 40 % del trabajo, se le cuenta el 40 % del precio).
+    Sin gastos, todo va al mes en que se terminó o empezó."""
+    gastos = {clave: v['material'] + v['personal'] + v['subcontratas'] for clave, v in datos.items()}
+    total = sum(gastos.values())
+    if not total:
+        fecha = proyecto.fecha_fin or proyecto.fecha_inicio
+        if fecha:
+            mes(fecha)['ingresos'] += ingreso
+        return
+    claves = sorted(clave for clave, gasto in gastos.items() if gasto)
+    repartido = CERO
+    for clave in claves[:-1]:
+        parte = (ingreso * gastos[clave] / total).quantize(Decimal('0.01'))
+        datos[clave]['ingresos'] += parte
+        repartido += parte
+    datos[claves[-1]]['ingresos'] += ingreso - repartido     # lo que sobra del redondeo, al último
+
+
+def meses_de_proyecto(proyecto):
+    """Evaluación mensual de un trabajo: certificaciones (o ingresos), trabajadores, subcontratas,
+    materiales, beneficio del mes y lo gastado acumulado para compararlo con el presupuesto.
+    Va del primer al último mes con algún movimiento."""
+    datos = {}   # (año, mes) -> importes
+    vacio = {'material': CERO, 'personal': CERO, 'subcontratas': CERO, 'ingresos': CERO}
+
+    def mes(fecha):
+        return datos.setdefault((fecha.year, fecha.month), dict(vacio))
+
+    apuntes = proyecto.consumos.all()
+    for apunte in apuntes.values('fecha', 'material__unidad').annotate(total=Sum(IMPORTE_APUNTE)).order_by():
+        clave = 'personal' if apunte['material__unidad'] == 'H' else 'material'
+        mes(apunte['fecha'])[clave] += apunte['total'] or CERO
+    for gasto in proyecto.subcontratas.all():
+        mes(gasto.fecha)['subcontratas'] += gasto.importe
+
+    certificaciones = list(proyecto.certificaciones.all())
+    previsto = False
+    if certificaciones:
+        for certificacion in certificaciones:
+            mes(certificacion.fecha)['ingresos'] += certificacion.importe
+    elif proyecto.subcontratada and proyecto.precio_hora_subcontrata:
+        for apunte in apuntes.filter(material__unidad='H').values('fecha').annotate(horas=Sum('cantidad')).order_by():
+            mes(apunte['fecha'])['ingresos'] += apunte['horas'] * proyecto.precio_hora_subcontrata
+    elif proyecto.ingreso is not None:
+        # Precio cerrado: se reparte entre los meses según lo gastado (ejecutado) en cada uno
+        repartir(proyecto.ingreso, datos, mes, proyecto)
+    elif proyecto.presupuesto and not proyecto.esta_terminado():
+        # En curso y sin cobrar todavía: se enseña lo previsto (el presupuesto repartido igual)
+        previsto = True
+        repartir(proyecto.presupuesto, datos, mes, proyecto)
+
+    # Solo los meses con movimiento; sin ningún apunte no hay gráfico
+    if not datos:
+        return None
+
+    (anio, numero), fin = min(datos), max(datos)
+    resultado = {'meses': [], 'material': [], 'personal': [], 'subcontratas': [], 'ingresos': [], 'beneficio': [],
+                 'acumulado': [], 'con_certificaciones': bool(certificaciones), 'previsto': previsto,
+                 'presupuesto': _numero(proyecto.presupuesto) if proyecto.presupuesto is not None else None}
+    acumulado = CERO
+    while (anio, numero) <= fin:   # también los meses sin movimiento entre el primero y el último
+        valores = datos.get((anio, numero), vacio)
+        gasto = valores['material'] + valores['personal'] + valores['subcontratas']
+        acumulado += gasto
+        resultado['meses'].append(f'{MESES[numero - 1]} {str(anio)[2:]}')
+        for clave in ('material', 'personal', 'subcontratas', 'ingresos'):
+            resultado[clave].append(_numero(valores[clave]))
+        resultado['beneficio'].append(_numero(valores['ingresos'] - gasto))
+        resultado['acumulado'].append(_numero(acumulado))
+        numero += 1
+        if numero == 13:
+            anio, numero = anio + 1, 1
+    return resultado
+
+
+def reparto_presupuesto(economia):
+    """Cómo se reparte el presupuesto: materiales, trabajadores, subcontratas y lo que queda (beneficio).
+    Si lo gastado pasa del presupuesto, no queda beneficio y se indica la pérdida."""
+    presupuesto = economia.presupuesto
+    if not presupuesto:
+        return None
+    partes = [('Materiales', economia.material), ('Trabajadores', economia.mano_obra),
+              ('Subcontratas', economia.en_subcontratas)]
+    queda = presupuesto - economia.gastado
+    if queda > 0:
+        partes.append(('Beneficio (lo que queda)', queda))
+    base = max(presupuesto, economia.gastado)
+    return {
+        'nombres': [nombre for nombre, _ in partes],
+        'importes': [_numero(importe) for _, importe in partes],
+        'porcentajes': [float(porcentaje(importe, base)) for _, importe in partes],
+        'filas': [{'nombre': n, 'importe': i, 'porcentaje': porcentaje(i, base)} for n, i in partes],
+        'perdida': -queda if queda < 0 else None,
+    }
+
+
+def material_por_clase(proyecto):
+    """Gasto de material de un trabajo repartido en principal, accesorios y soportes, con su %."""
+    nombres = {'PRI': 'Material principal', 'ACC': 'Accesorios', 'SOP': 'Soportes', '': 'Otros'}
+    totales = dict.fromkeys(nombres, CERO)
+    filas = (proyecto.consumos.exclude(material__unidad='H')
+             .values('material__clase').annotate(total=Sum(IMPORTE_APUNTE)).order_by())
+    for fila in filas:
+        totales[fila['material__clase'] or ''] += fila['total'] or CERO
+    total = sum(totales.values())
+    grupos = []
+    for clave, nombre in nombres.items():
+        if clave == '' and not totales[clave]:
+            continue   # «Otros» solo si hay material sin clase
+        grupos.append({'clave': clave or 'OTR', 'nombre': nombre, 'importe': totales[clave],
+                       'porcentaje': porcentaje(totales[clave], total) or 0})
+    return {'total': total, 'grupos': grupos}
+
+
+def dias_de_proyecto(proyecto):
+    """Economía de un trabajo día a día, agrupada por meses (para el gráfico de la ficha, que enseña
+    un mes y deja pasar al anterior o al siguiente).
+    Cada mes trae, por día: materiales, trabajadores, subcontratas e ingresos.
+    Ingresos: las certificaciones el día que se emiten; si se cobra por horas, las horas de cada día por
+    su precio; si es a precio cerrado (o previsto, con el presupuesto), el precio repartido según lo gastado
+    cada día."""
+    from calendar import monthrange
+    dias = {}   # fecha -> importes
+    vacio = {'material': CERO, 'personal': CERO, 'subcontratas': CERO, 'ingresos': CERO, 'horas': CERO}
+
+    def dia(fecha):
+        return dias.setdefault(fecha, dict(vacio))
+
+    apuntes = proyecto.consumos.all()
+    for apunte in apuntes.values('fecha', 'material__unidad').annotate(total=Sum(IMPORTE_APUNTE), cantidad=Sum('cantidad')).order_by():
+        dia(apunte['fecha'])['personal' if apunte['material__unidad'] == 'H' else 'material'] += apunte['total'] or CERO
+        if apunte['material__unidad'] == 'H':
+            dia(apunte['fecha'])['horas'] += apunte['cantidad'] or CERO   # para el resumen mensual
+    for gasto in proyecto.subcontratas.all():
+        dia(gasto.fecha)['subcontratas'] += gasto.importe
+
+    tipo_ingreso = 'ingresos'
+    certificaciones = list(proyecto.certificaciones.all())
+    if certificaciones:
+        tipo_ingreso = 'certificaciones'
+        for certificacion in certificaciones:
+            dia(certificacion.fecha)['ingresos'] += certificacion.importe
+    elif proyecto.subcontratada and proyecto.precio_hora_subcontrata:
+        for apunte in apuntes.filter(material__unidad='H').values('fecha').annotate(horas=Sum('cantidad')).order_by():
+            dia(apunte['fecha'])['ingresos'] += apunte['horas'] * proyecto.precio_hora_subcontrata
+    else:
+        precio = proyecto.ingreso
+        if precio is None and proyecto.presupuesto and not proyecto.esta_terminado():
+            precio, tipo_ingreso = proyecto.presupuesto, 'previsto'
+        if precio is not None:
+            gastos = {f: v['material'] + v['personal'] + v['subcontratas'] for f, v in dias.items()}
+            total = sum(gastos.values())
+            if total:
+                con_gasto = sorted(f for f, g in gastos.items() if g)
+                repartido = CERO
+                for fecha in con_gasto[:-1]:
+                    parte = (precio * gastos[fecha] / total).quantize(Decimal('0.01'))
+                    dias[fecha]['ingresos'] += parte
+                    repartido += parte
+                dias[con_gasto[-1]]['ingresos'] += precio - repartido
+            elif proyecto.fecha_fin or proyecto.fecha_inicio:
+                dia(proyecto.fecha_fin or proyecto.fecha_inicio)['ingresos'] += precio
+    if not dias:
+        return None
+
+    meses = []
+    for anio, numero in sorted({(f.year, f.month) for f in dias}):
+        largo = monthrange(anio, numero)[1]
+        mes = {'clave': f'{anio}-{numero:02d}', 'nombre': f'{NOMBRES_MES[numero - 1]} {anio}',
+               'dias': list(range(1, largo + 1))}
+        for campo in ('material', 'personal', 'subcontratas', 'ingresos', 'horas'):
+            mes[campo] = [_numero(dias.get(date(anio, numero, d), vacio)[campo]) for d in mes['dias']]
+        meses.append(mes)
+    return {'meses': meses, 'tipo_ingreso': tipo_ingreso}
+
+
+NOMBRES_MES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre',
+               'Octubre', 'Noviembre', 'Diciembre']

@@ -4,7 +4,7 @@ from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.password_validation import validate_password
 
-from .models import Asignacion, Kilometraje, NotaVehiculo, RevisionVehiculo, Vehiculo, Albaran, CampoHora, Categoria, Cita, Consumo, Material, Nota, Proyecto, Tipo, Usuario, FORMATOS_ALBARAN, buscar_materiales
+from .models import Asignacion, Certificacion, GastoSubcontrata, Kilometraje, NotaVehiculo, RevisionVehiculo, Vehiculo, Albaran, CampoHora, Categoria, Cita, Consumo, Material, Nota, Proyecto, Tipo, Usuario, FORMATOS_ALBARAN, buscar_materiales, sin_tildes
 
 
 class RegistroForm(UserCreationForm):
@@ -563,13 +563,18 @@ class EmpleadoForm(forms.ModelForm):
 # Agenda de empleados (Oficina): a qué trabajo va cada oficial o peón cada día
 # ---------------------------------------------------------------------------
 class AsignacionForm(forms.ModelForm):
+    # El trabajo se busca escribiendo (código, nombre o cliente) y se elige de las sugerencias (<datalist>).
+    # Lo escrito tiene que corresponder a un solo trabajo abierto: si no, no se guarda y se avisa
+    trabajo = forms.CharField(label='Trabajo', max_length=200, error_messages={'required': 'Escribe y elige el trabajo.'},
+                              widget=forms.TextInput(attrs={'list': 'trabajos-abiertos', 'autocomplete': 'off',
+                                                            'placeholder': 'Escribe la obra, el código o el cliente…'}))
+
     class Meta:
         model = Asignacion
-        fields = ['fecha', 'franja', 'proyecto', 'nota']
+        fields = ['fecha', 'franja', 'trabajo', 'nota']
         labels = {
             'fecha': 'Día',
             'franja': 'Cuándo',
-            'proyecto': 'Trabajo',
             'nota': 'Nota para el empleado',
         }
         widgets = {
@@ -577,19 +582,34 @@ class AsignacionForm(forms.ModelForm):
             'franja': forms.RadioSelect(),
             'nota': forms.TextInput(attrs={'placeholder': 'Ej.: llevar la escalera grande', 'maxlength': 120}),
         }
-        error_messages = {
-            'fecha': {'required': 'Elige el día.'},
-            'proyecto': {'required': 'Elige el trabajo.'},
-        }
+        error_messages = {'fecha': {'required': 'Elige el día.'}}
 
     def __init__(self, *args, empleado=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.empleado = empleado
-        # Solo los trabajos abiertos (en proceso), de obras, intervenciones, mantenimientos y urgencias
-        trabajos = Proyecto.objects.filter(estado='PRO').order_by('nombre')
-        self.fields['proyecto'].queryset = trabajos
-        # Agrupados por tipo y con el cliente; en la plantilla se pueden filtrar escribiendo
-        self.fields['proyecto'].widget.choices = trabajos_agrupados(trabajos)
+        # Solo los trabajos abiertos (en proceso): obras, intervenciones, mantenimientos y urgencias
+        self.trabajos = list(Proyecto.objects.filter(estado='PRO').order_by('tipo', 'nombre'))
+
+    def clean_trabajo(self):
+        texto = ' '.join(self.cleaned_data['trabajo'].split())
+        buscado = sin_tildes(texto)
+        # 1) El nombre exacto (lo que pone la sugerencia al elegirla)
+        exactos = [t for t in self.trabajos if sin_tildes(t.nombre) == buscado]
+        if len(exactos) == 1:
+            proyecto = exactos[0]
+        else:
+            # 2) Si no, lo escrito tiene que estar en un solo trabajo (código, nombre o cliente)
+            palabras = buscado.split()
+            coinciden = [t for t in self.trabajos
+                         if all(p in sin_tildes(f'{t.nombre} {t.cliente}') for p in palabras)]
+            if not coinciden:
+                raise forms.ValidationError('No hay ningún trabajo abierto con ese nombre. Elige uno de la lista.')
+            if len(coinciden) > 1:
+                raise forms.ValidationError(f'Hay {len(coinciden)} trabajos que coinciden con «{texto}». '
+                                            'Elige el que es de la lista de sugerencias.')
+            proyecto = coinciden[0]
+        self.instance.proyecto = proyecto
+        return proyecto.nombre
 
     def clean_nota(self):
         return limpiar_texto(self.cleaned_data['nota'])
@@ -650,16 +670,20 @@ class EconomiaForm(forms.ModelForm):
 class VehiculoForm(forms.ModelForm):
     class Meta:
         model = Vehiculo
-        fields = ['tipo', 'matricula', 'modelo', 'responsable', 'activo']
+        fields = ['tipo', 'matricula', 'modelo', 'responsable', 'aceite_cada_km', 'aceite_ultimo_km', 'activo']
         labels = {
             'tipo': 'Tipo',
             'matricula': 'Matrícula',
             'modelo': 'Marca y modelo',
             'responsable': 'Trabajador responsable',
             'activo': 'En uso',
+            'aceite_cada_km': 'Cambiar el aceite cada (km)',
+            'aceite_ultimo_km': 'Último cambio de aceite a los (km)',
         }
         help_texts = {
             'responsable': 'Lo verá en la web: sus revisiones, su kilometraje y las anotaciones.',
+            'aceite_cada_km': 'Lo que indica el fabricante o el taller (por ejemplo, 15000).',
+            'aceite_ultimo_km': 'Los km que tenía el vehículo en el último cambio. Déjalo vacío si no se sabe.',
             'activo': 'Desmárcalo si se vende o deja de usarse; se conserva su historial.',
         }
         widgets = {
@@ -749,3 +773,45 @@ class NotaVehiculoForm(forms.ModelForm):
         if not texto:
             raise forms.ValidationError('Escribe la anotación.')
         return texto
+
+
+class CambioAceiteForm(forms.Form):
+    """Registrar un cambio de aceite: a cuántos km se ha hecho (por defecto, los últimos apuntados)."""
+    km = forms.IntegerField(label='Km del cambio de aceite', min_value=0,
+                            widget=forms.NumberInput(attrs={'inputmode': 'numeric', 'step': '1'}),
+                            error_messages={'required': 'Escribe a cuántos km se ha cambiado el aceite.'})
+
+
+class CertificacionForm(forms.ModelForm):
+    class Meta:
+        model = Certificacion
+        fields = ['fecha', 'importe', 'concepto']
+        widgets = {
+            'fecha': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+            'importe': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'inputmode': 'decimal'}),
+            'concepto': forms.TextInput(attrs={'placeholder': 'Ej.: Certificación nº 3'}),
+        }
+
+    def clean_importe(self):
+        importe = self.cleaned_data['importe']
+        if importe is not None and importe <= 0:
+            raise forms.ValidationError('El importe tiene que ser mayor que 0.')
+        return importe
+
+
+class GastoSubcontrataForm(forms.ModelForm):
+    class Meta:
+        model = GastoSubcontrata
+        fields = ['fecha', 'empresa', 'importe', 'concepto']
+        widgets = {
+            'fecha': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+            'empresa': forms.TextInput(attrs={'placeholder': 'Ej.: Pladur Manacor SL'}),
+            'importe': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'inputmode': 'decimal'}),
+            'concepto': forms.TextInput(attrs={'placeholder': 'Ej.: Falso techo planta baja'}),
+        }
+
+    def clean_importe(self):
+        importe = self.cleaned_data['importe']
+        if importe is not None and importe <= 0:
+            raise forms.ValidationError('El importe tiene que ser mayor que 0.')
+        return importe
