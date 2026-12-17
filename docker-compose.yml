@@ -6,7 +6,7 @@
 #
 # Arrancar:            docker compose up -d --build
 # Cargar datos:        docker compose exec web python manage.py cargar_ejemplo  (o: loaddata grupos datos_real)
-# Ver la web:          http://localhost:8080
+# Ver la web:          http://localhost:8080 (en el servidor: https://app.<dominio> por Cloudflare)
 # Parar:               docker compose down       (los datos se conservan en los volúmenes)
 
 services:
@@ -41,13 +41,27 @@ services:
 
   nginx:
     image: nginx:1.27
+    # Solo desde el propio servidor (127.0.0.1): desde fuera se entra por Cloudflare Tunnel.
+    # Ojo: Docker se salta el firewall (ufw) con los puertos que publica, por eso no se abre a la red.
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:80"
     volumes:
       - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - estaticos:/app/static:ro
     depends_on:
       - web
+    restart: unless-stopped
+
+  # Cloudflare Tunnel: conecta el servidor con Cloudflare desde dentro (no se abre ningún puerto del router).
+  # Cloudflare da el HTTPS y, con Access, solo deja pasar a los emails autorizados.
+  # El token del túnel va en .env.tunel (TUNNEL_TOKEN=...), que no se sube a GitHub.
+  # En Cloudflare, el "public hostname" apunta a http://nginx:80
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    env_file: .env.tunel
+    depends_on:
+      - nginx
     restart: unless-stopped
 
 # Volúmenes: carpetas que guarda Docker y que sobreviven aunque se borren los contenedores

@@ -21,3 +21,5 @@ gestion/fixtures/usuarios.json
 gestion/fixtures/datos_gregal.json
 gestion/fixtures/catalogo.json
 generar_prueba.py
+# Token de Cloudflare Tunnel
+.env.tunel

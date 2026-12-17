@@ -35,6 +35,27 @@ ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=['127.0.0.1', 'localhost', 'da
 # Webs de confianza para los formularios (token CSRF) cuando se entra a través de Nginx o con HTTPS
 CSRF_TRUSTED_ORIGINS = env.list('CSRF_TRUSTED_ORIGINS', default=[])
 
+# --- Seguridad en producción (HTTPS) ---
+# Con HTTPS=True (en el .env del servidor, cuando la web ya se publica con certificado):
+# las cookies de sesión y CSRF solo viajan cifradas y el navegador recuerda usar siempre HTTPS (HSTS).
+# En tu ordenador o en la red local por http se deja en False.
+HTTPS = env.bool('HTTPS', default=False)
+# Nginx/Cloudflare avisan a Django de que la petición original llegó por HTTPS
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+SESSION_COOKIE_SECURE = HTTPS
+CSRF_COOKIE_SECURE = HTTPS
+SECURE_SSL_REDIRECT = False  # la redirección a https la hace Cloudflare
+SECURE_HSTS_SECONDS = env.int('HSTS_SEGUNDOS', default=31536000 if HTTPS else 0)
+SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+# Cabeceras de seguridad: no adivinar tipos de archivo, no dejar meter la web en iframes ajenos
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = 'DENY'
+SECURE_REFERRER_POLICY = 'same-origin'
+SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin'
+# Las cookies no son accesibles desde JavaScript y la sesión caduca a las 10 h de entrar (una jornada)
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_AGE = 60 * 60 * 10
+
 
 # Application definition
 

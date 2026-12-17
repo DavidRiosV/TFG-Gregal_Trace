@@ -16,3 +16,5 @@ generar_prueba.py
 media/
 # Variables de Docker con claves
 .env.docker
+# Token de Cloudflare Tunnel
+.env.tunel
