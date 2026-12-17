@@ -140,6 +140,16 @@ class GestionDesdeOficina(PruebaBase):
         self.editar(self.peon.pk)
         self.assertFalse(NotaVehiculo.objects.filter(automatica=True).exists())
 
+    def test_se_puede_asignar_a_alguien_de_oficina(self):
+        self.assertRedirects(self.editar(self.oficina.pk), reverse('detalle_vehiculo', args=[self.furgoneta.pk]),
+                             fetch_redirect_response=False)
+        self.furgoneta.refresh_from_db()
+        self.assertEqual(self.furgoneta.responsable, self.oficina)
+        # Y le sale en su inicio como «Mi vehículo»
+        respuesta = self.client.get(reverse('index'))
+        self.assertContains(respuesta, 'Mi vehículo')
+        self.assertContains(respuesta, '1234 ABC')
+
     def test_las_anotaciones_pasadas_no_se_borran(self):
         de_toni = NotaVehiculo.objects.create(vehiculo=self.furgoneta, autor=self.peon, texto='Rueda pinchada')
         historial = NotaVehiculo.objects.create(vehiculo=self.furgoneta, autor=self.oficina, texto='Cambio', automatica=True)

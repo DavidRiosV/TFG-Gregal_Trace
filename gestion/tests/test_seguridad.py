@@ -45,3 +45,15 @@ class ContrasenasYPaginasTests(PruebaBase):
     def test_no_hay_recuperar_contrasena_por_correo(self):
         respuesta = self.client.get('/accounts/password_reset/')
         self.assertEqual(respuesta.status_code, 404)
+
+
+class PaginaLegalTests(PruebaBase):
+
+    def test_se_ve_sin_iniciar_sesion_y_tiene_los_datos_de_la_empresa(self):
+        respuesta = self.client.get(reverse('legal'))
+        self.assertContains(respuesta, 'B26750430')
+        self.assertContains(respuesta, 'Agencia Española de Protección de Datos')
+        self.assertContains(respuesta, 'sessionid')
+
+    def test_el_login_enlaza_a_la_pagina_legal(self):
+        self.assertContains(self.client.get(reverse('login')), reverse('legal'))

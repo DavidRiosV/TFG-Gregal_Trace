@@ -2603,3 +2603,16 @@ button.segmento.segmento--activo { background: var(--verde-accion); color: var(-
     .tabla.tabla--resumen-mensual .num { text-align: right; }
     .tabla-contenedor:has(.tabla--resumen-mensual) { overflow-x: auto; }
 }
+
+/* ---------- Aviso legal y privacidad (página pública) ---------- */
+.legal { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; line-height: 1.6; }
+.legal h1 { margin-bottom: 4px; }
+.legal h2 { margin-top: 40px; }
+.legal h3 { margin: 24px 0 4px; font-size: 16px; }
+.legal__fecha, .legal__volver a { color: var(--texto-suave); }
+.legal__indice { margin: 16px 0 8px; }
+.legal__indice a, .legal a { color: var(--verde-accion); }
+.legal__datos { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; }
+.legal__datos dt { font-weight: 700; }
+.legal__datos dd { margin: 0; }
+.legal__tabla { width: 100%; margin: 12px 0; }

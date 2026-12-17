@@ -25,6 +25,10 @@ def index(request):
         'urgencias_abiertas': Proyecto.objects.filter(tipo='URG', estado='PRO').count(),
         # Citas de hoy y de los próximos 7 días (las ven todos)
         'citas': Cita.objects.filter(fecha__range=(hoy, hoy + timedelta(days=7))).select_related('proyecto')[:8],
+        # Vehículos a su cargo (de cualquier rol, también Oficina), con el último kilometraje y la próxima revisión
+        'mis_vehiculos': [{'vehiculo': v, 'ultimo': v.ultimo_kilometraje(), 'proxima': v.proxima_revision(),
+                           'aceite': v.estado_aceite(), 'papeles': v.avisos_papeles()}
+                          for v in request.user.vehiculos.filter(activo=True)],
     }
     if request.user.has_perm('gestion.change_proyecto'):
         # Oficina: lo que hay que atender. Las próximas citas de dos semanas, agrupadas por día
@@ -55,10 +59,6 @@ def index(request):
             'horas_semana_texto': horas_texto(mias.filter(fecha__gte=lunes).aggregate(total=Sum('cantidad'))['total'] or 0),
             'trabajos_recientes': recientes,
             # Dónde le ha agendado Oficina hoy y los próximos 6 días
-            # Vehículos a su cargo, con el último kilometraje y la próxima revisión
-            'mis_vehiculos': [{'vehiculo': v, 'ultimo': v.ultimo_kilometraje(), 'proxima': v.proxima_revision(),
-                               'aceite': v.estado_aceite(), 'papeles': v.avisos_papeles()}
-                              for v in request.user.vehiculos.filter(activo=True)],
             'mi_semana': Asignacion.objects.filter(empleado=request.user, fecha__range=(hoy, hoy + timedelta(days=6)))
                                           .select_related('proyecto'),
         })

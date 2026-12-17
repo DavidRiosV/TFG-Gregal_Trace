@@ -11,6 +11,8 @@
 #   cd ~/gregal-trace
 #   docker compose exec -T db pg_restore -U <POSTGRES_USER> -d <POSTGRES_DB> --clean --if-exists < ~/copias/AAAA-MM-DD_HHMM/base.dump
 #   docker compose exec -T web tar xzf - -C /app < ~/copias/AAAA-MM-DD_HHMM/albaranes.tar.gz
+# Si el servidor se ha perdido, primero se bajan de OneDrive (descifradas) con:
+#   rclone copy copias-cifradas:AAAA-MM-DD_HHMM ~/copias/AAAA-MM-DD_HHMM
 set -euo pipefail
 
 PROYECTO="$(cd "$(dirname "$0")/.." && pwd)"
@@ -34,7 +36,19 @@ chmod 600 "$CARPETA"/*
 # Comprobación: el volcado tiene que poder leerse (si no, el script falla y se ve en el registro)
 docker compose exec -T db pg_restore --list < "$CARPETA/base.dump" > /dev/null
 
-# Borrar las copias antiguas
+# Copia fuera del servidor: si existe el remoto de rclone «copias-cifradas» (OneDrive de la empresa,
+# cifrado con rclone crypt), se sube allí la carpeta de hoy y se borran las de más de DIAS_FUERA días.
+REMOTO="${REMOTO:-copias-cifradas}"
+DIAS_FUERA="${DIAS_FUERA:-90}"
+if command -v rclone > /dev/null && rclone listremotes | grep -qx "$REMOTO:"; then
+    rclone copy "$CARPETA" "$REMOTO:$(basename "$CARPETA")"
+    rclone delete "$REMOTO:" --min-age "${DIAS_FUERA}d" --rmdirs
+    echo "$(date '+%F %T') Subida a $REMOTO"
+else
+    echo "$(date '+%F %T') AVISO: sin copia fuera del servidor (no está configurado el remoto $REMOTO de rclone)"
+fi
+
+# Borrar las copias antiguas del servidor
 find "$DESTINO" -mindepth 1 -maxdepth 1 -type d -mtime +"$DIAS_GUARDAR" -exec rm -rf {} +
 
 echo "$(date '+%F %T') Hecho: $(du -sh "$CARPETA" | cut -f1)"

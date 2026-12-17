@@ -1,0 +1,94 @@
+{% extends "gestion/principal.html" %}
+{% load static %}
+
+{% block titulo %}Aviso legal y privacidad · Gregal Trace{% endblock %}
+
+{% block cuerpo %}
+{# Página pública: aviso legal (LSSI art. 10), privacidad (RGPD art. 13) y cookies (LSSI art. 22.2) #}
+<main class="legal" id="contenido">
+    <p class="legal__volver"><a href="{% if user.is_authenticated %}{% url 'index' %}{% else %}{% url 'login' %}{% endif %}">← Volver</a></p>
+    <h1>Aviso legal y privacidad</h1>
+    <p class="legal__fecha">Última actualización: 17 de diciembre de 2026</p>
+
+    <nav class="legal__indice" aria-label="Apartados">
+        <a href="#aviso-legal">Aviso legal</a> · <a href="#privacidad">Privacidad</a> · <a href="#cookies">Cookies</a>
+    </nav>
+
+    <section id="aviso-legal">
+        <h2>1. Aviso legal</h2>
+        <p>Gregal Trace es una aplicación de uso interno de la empresa, para gestionar obras, intervenciones,
+           mantenimientos, horas, material y vehículos. Solo pueden entrar las personas a las que Oficina ha dado un usuario.</p>
+        <dl class="legal__datos">
+            <dt>Titular</dt><dd>Gregal Ingeniería de Instalaciones, S.L.</dd>
+            <dt>CIF</dt><dd>B26750430</dd>
+            <dt>Domicilio</dt><dd>Passeig del Ferrocarril, 50, 07500 Manacor (Illes Balears)</dd>
+            <dt>Contacto</dt><dd><a href="mailto:admin@instalacionesgregal.com">admin@instalacionesgregal.com</a></dd>
+        </dl>
+        <p>El uso de la aplicación es exclusivamente profesional. Cada usuario es responsable de guardar su contraseña
+           y de que los datos que apunta sean correctos.</p>
+    </section>
+
+    <section id="privacidad">
+        <h2>2. Protección de datos</h2>
+        <p>De acuerdo con el Reglamento General de Protección de Datos (RGPD) y la Ley Orgánica 3/2018 (LOPDGDD),
+           te informamos de cómo se tratan los datos en esta aplicación.</p>
+
+        <h3>Responsable</h3>
+        <p>Gregal Ingeniería de Instalaciones, S.L. (datos de contacto arriba).</p>
+
+        <h3>Qué datos se guardan</h3>
+        <ul>
+            <li><strong>De los trabajadores:</strong> nombre y apellidos, usuario, teléfono y correo (si se apuntan), puesto o rol,
+                horas apuntadas en cada trabajo, material utilizado, citas y agenda, y, si tienen una furgoneta asignada,
+                los kilómetros y revisiones que registran.</li>
+            <li><strong>De los clientes:</strong> el nombre del cliente de cada trabajo, los datos de las citas que apunta Oficina
+                y los albaranes en PDF asociados.</li>
+            <li><strong>De seguridad:</strong> la fecha y la dirección IP de los intentos de entrada fallidos, para bloquear accesos indebidos.</li>
+        </ul>
+        <p>Las contraseñas no se guardan en claro: se almacenan cifradas de forma irreversible.</p>
+
+        <h3>Para qué y con qué base legal</h3>
+        <ul>
+            <li>Organizar el trabajo, calcular el coste de cada obra y preparar presupuestos y facturas:
+                ejecución del contrato laboral y de los contratos con clientes (art. 6.1.b RGPD).</li>
+            <li>Cumplir obligaciones legales, laborales y fiscales (art. 6.1.c RGPD).</li>
+            <li>Mantener la seguridad de la aplicación y controlar el uso de los vehículos de la empresa:
+                interés legítimo de la empresa (art. 6.1.f RGPD y art. 20.3 del Estatuto de los Trabajadores).</li>
+        </ul>
+        <p>No se toman decisiones automatizadas ni se elaboran perfiles con estos datos.</p>
+
+        <h3>Dónde están y quién los ve</h3>
+        <p>Los datos se guardan en un servidor propio de la empresa, en Manacor. Dentro de la aplicación, cada persona solo ve
+           lo que necesita según su rol (Oficina u Operarios). No se ceden a terceros, salvo obligación legal.</p>
+        <p>Para publicar la aplicación de forma segura (HTTPS) el tráfico pasa por Cloudflare, Inc., que actúa como encargado del tratamiento
+           y puede tratar datos fuera de la UE con las garantías del Marco de Privacidad de Datos UE-EE. UU. y cláusulas contractuales tipo.
+           Si se usa el inicio de sesión con Microsoft 365 o el calendario de Outlook, interviene también Microsoft como encargado.</p>
+
+        <h3>Cuánto tiempo</h3>
+        <p>Mientras dure la relación laboral o comercial y, después, durante los plazos que exige la ley
+           (con carácter general, 4 años para la documentación laboral y 6 años para la contable y mercantil).
+           Los registros de intentos de entrada fallidos se borran de forma periódica. Las copias de seguridad se conservan un máximo de 90 días.</p>
+
+        <h3>Tus derechos</h3>
+        <p>Puedes pedir el acceso, la rectificación, la supresión, la limitación, la portabilidad de tus datos u oponerte a su tratamiento
+           escribiendo a <a href="mailto:admin@instalacionesgregal.com">admin@instalacionesgregal.com</a>.
+           Si consideras que no se han atendido bien tus derechos, puedes reclamar ante la Agencia Española de Protección de Datos
+           (<a href="https://www.aepd.es" rel="noopener">www.aepd.es</a>).</p>
+    </section>
+
+    <section id="cookies">
+        <h2>3. Cookies</h2>
+        <p>La aplicación solo usa cookies técnicas, imprescindibles para que funcione. Por eso no necesitan tu consentimiento
+           (art. 22.2 de la LSSI) y no aparece ningún aviso de cookies. No hay cookies de publicidad ni de analítica.</p>
+        <table class="tabla legal__tabla">
+            <thead><tr><th>Cookie</th><th>Para qué sirve</th><th>Duración</th></tr></thead>
+            <tbody>
+                <tr><td><code>sessionid</code></td><td>Mantener la sesión iniciada</td><td>10 horas</td></tr>
+                <tr><td><code>csrftoken</code></td><td>Proteger los formularios frente a envíos falsificados</td><td>1 año</td></tr>
+                <tr><td><code>__cf_bm</code> y similares</td><td>Seguridad de Cloudflare frente a bots (solo si Cloudflare la activa)</td><td>30 minutos</td></tr>
+            </tbody>
+        </table>
+        <p>La aplicación instalable guarda en el dispositivo una copia de los estilos y de la página «Sin conexión» para poder abrirse sin cobertura.</p>
+    </section>
+</main>
+{% endblock %}

@@ -688,9 +688,9 @@ class VehiculoForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Responsable: un oficial o un peón en activo
+        # Responsable: cualquier empleado en activo (oficial, peón u Oficina)
         self.fields['responsable'].queryset = Usuario.objects.filter(
-            rol__in=Usuario.ROLES_OPERARIO, is_active=True).order_by('first_name', 'last_name')
+            rol__in=(*Usuario.ROLES_OPERARIO, Usuario.OFICINA), is_active=True).order_by('first_name', 'last_name')
         self.fields['responsable'].label_from_instance = lambda u: u.get_full_name() or u.username
         self.fields['responsable'].empty_label = 'Sin responsable'
 
