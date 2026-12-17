@@ -1,0 +1,2 @@
+# Copias de seguridad: que git no convierta los finales de línea a Windows (el script se ejecuta en Linux)
+*.sh text eol=lf
