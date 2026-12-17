@@ -10,7 +10,7 @@
         <div>
             <h1 class="pagina__titulo">Empleados</h1>
         </div>
-        {% if vista == 'obra' and perms.gestion.add_usuario %}
+        {% if perms.gestion.add_usuario %}
             <div class="pagina__acciones">
                 <a class="boton" href="{% url 'empleado_crear' %}{% if rol_actual %}?rol={{ rol_actual }}{% endif %}">{% include "gestion/icono.html" with nombre="mas" %}Nuevo empleado</a>
             </div>
@@ -51,7 +51,7 @@
                             <th scope="col">Último acceso</th>
                         {% endif %}
                         <th scope="col">Estado</th>
-                        {% if vista == 'obra' %}<th scope="col" class="num"><span class="solo-lector">Acciones</span></th>{% endif %}
+                        <th scope="col" class="num"><span class="solo-lector">Acciones</span></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -79,31 +79,29 @@
                                 <td class="tabla__fecha">{{ empleado.last_login|date:"d/m/Y H:i"|default:"Nunca" }}</td>
                             {% endif %}
                             <td>{% if empleado.is_active %}<span class="estado-empleado">Activo</span>{% else %}<span class="estado-empleado estado-empleado--baja">De baja</span>{% endif %}</td>
-                            {% if vista == 'obra' %}
                                 <td class="tabla__acciones">
-                                    {% if perms.gestion.add_asignacion and empleado.is_active %}
+                                    {% if vista == 'obra' and perms.gestion.add_asignacion and empleado.is_active %}
                                         <a class="boton-tabla" href="{% url 'empleado_agenda' empleado.pk %}" aria-label="Agenda de {{ empleado.get_full_name|default:empleado.username }}" title="Agendar trabajo">{% include "gestion/icono.html" with nombre="agenda" %}</a>
                                     {% endif %}
                                     {% if perms.gestion.change_usuario %}
                                         <a class="boton-tabla" href="{% url 'empleado_editar' empleado.pk %}" aria-label="Editar a {{ empleado.get_full_name|default:empleado.username }}" title="Editar">{% include "gestion/icono.html" with nombre="editar" %}</a>
                                     {% endif %}
-                                    {% if perms.gestion.delete_usuario and not empleado.num_apuntes %}
+                                    {% if perms.gestion.delete_usuario and not empleado.num_apuntes and empleado != user %}
                                         <form method="post" action="{% url 'empleado_eliminar' empleado.pk %}">
                                             {% csrf_token %}
                                             <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar a {{ empleado.get_full_name|default:empleado.username }}" title="Eliminar" onclick="return confirm('Se eliminará a {{ empleado.get_full_name|default:empleado.username|escapejs }} y ya no podrá entrar.');">{% include "gestion/icono.html" with nombre="borrar" %}</button>
                                         </form>
                                     {% endif %}
                                 </td>
-                            {% endif %}
                         </tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
     {% else %}
-        <div class="vacio"><p>{% if busqueda %}Nadie coincide con «{{ busqueda }}».{% elif vista == 'oficina' %}No hay nadie de oficina.{% else %}Todavía no hay oficiales ni peones. Da de alta el primero.{% endif %}</p></div>
+        <div class="vacio"><p>{% if busqueda %}Nadie coincide con «{{ busqueda }}».{% elif vista == 'oficina' %}No hay nadie de oficina. Da de alta el primero.{% else %}Todavía no hay oficiales ni peones. Da de alta el primero.{% endif %}</p></div>
     {% endif %}
-    {% if vista == 'obra' %}
+    {% if empleados %}
         <p class="pagina__texto panel__nota">Quien tiene apuntes no se puede eliminar (se perderían sus horas): edítalo y desmarca «Puede entrar en la aplicación» para darle de baja.</p>
     {% endif %}
 </section>

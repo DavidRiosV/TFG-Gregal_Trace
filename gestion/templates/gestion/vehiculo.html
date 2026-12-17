@@ -44,6 +44,14 @@
         <span class="indicador__valor">{% if aceite.estado == 'pasado' %}¡Toca ya!{% elif aceite.estado == 'sin_datos' %}—{% else %}{{ aceite.restante|floatformat:"0g" }} km{% endif %}</span>
         <span class="indicador__detalle">{% if aceite.estado == 'pasado' %}Pasado {{ aceite.pasado_por|floatformat:"0g" }} km · tocaba a los {{ aceite.proximo|floatformat:"0g" }}{% elif aceite.estado == 'sin_datos' %}{% if vehiculo.aceite_ultimo_km is None %}Falta el km del último cambio{% else %}Faltan km apuntados{% endif %}{% else %}A los {{ aceite.proximo|floatformat:"0g" }} km · cada {{ vehiculo.aceite_cada_km|floatformat:"0g" }}{% endif %}</span>
     </div>
+    {# ITV y seguro: ámbar si caducan en un mes o menos, rojo si ya han caducado #}
+    {% for papel in papeles %}
+        <div class="indicador{% if papel.estado == 'pasado' %} indicador--alerta{% elif papel.estado == 'pronto' %} indicador--aviso{% endif %}">
+            <span class="indicador__nombre">{{ papel.nombre }}</span>
+            <span class="indicador__valor">{% if papel.estado == 'sin_datos' %}—{% elif papel.estado == 'pasado' %}¡Caducado!{% else %}{{ papel.fecha|date:"d/m/Y" }}{% endif %}</span>
+            <span class="indicador__detalle">{% if papel.estado == 'sin_datos' %}Falta la fecha{% elif papel.estado == 'pasado' %}Caducó el {{ papel.fecha|date:"d/m/Y" }}{% elif papel.dias == 0 %}Caduca hoy{% else %}Faltan {{ papel.dias }} día{{ papel.dias|pluralize }}{% endif %}</span>
+        </div>
+    {% endfor %}
 </div>
 
 {# Registrar un cambio de aceite (Oficina o el responsable) #}

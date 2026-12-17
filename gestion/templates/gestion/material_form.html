@@ -20,6 +20,7 @@
             {% include "gestion/campo_widget.html" with campo=formulario.categoria %}
             {% include "gestion/campo_widget.html" with campo=formulario.tipo %}
         </div>
+        {{ formulario.familia_de_tipo|json_script:"familia-de-tipo" }}
 
         {# Clase: botones de opción, igual que el tipo de hora #}
         <div class="campo">

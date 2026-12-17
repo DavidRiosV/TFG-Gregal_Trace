@@ -213,3 +213,30 @@ class CambioDeAceite(PruebaBase):
         self.assertContains(self.client.get(reverse('index')), 'Pasado 300 km')
         self.client.force_login(self.peon)
         self.assertContains(self.client.get(reverse('index')), 'Toca cambiar el aceite')
+
+
+class ItvYSeguro(PruebaBase):
+    """Aviso de la ITV y del seguro: un mes antes (ámbar) y cuando ya han caducado (rojo)."""
+
+    def setUp(self):
+        hoy = date.today()
+        self.furgoneta = Vehiculo.objects.create(matricula='9999 ZZZ', modelo='Peugeot Partner', responsable=self.peon,
+                                                 itv_hasta=hoy - timedelta(days=3), seguro_hasta=hoy + timedelta(days=10))
+
+    def test_estados(self):
+        self.assertEqual(self.furgoneta.estado_itv()['estado'], 'pasado')
+        self.assertEqual(self.furgoneta.estado_seguro()['estado'], 'pronto')
+        self.furgoneta.seguro_hasta = date.today() + timedelta(days=200)
+        self.assertEqual(self.furgoneta.estado_seguro()['estado'], 'ok')
+        self.furgoneta.itv_hasta = None
+        self.assertEqual(self.furgoneta.estado_itv()['estado'], 'sin_datos')
+
+    def test_avisos_en_el_inicio_de_oficina(self):
+        self.client.force_login(self.oficina)
+        respuesta = self.client.get(reverse('index'))
+        self.assertContains(respuesta, 'ITV caducado')
+        self.assertContains(respuesta, 'Seguro en 10 días')
+
+    def test_el_responsable_lo_ve(self):
+        self.client.force_login(self.peon)
+        self.assertContains(self.client.get(reverse('index')), 'ITV caducado desde')

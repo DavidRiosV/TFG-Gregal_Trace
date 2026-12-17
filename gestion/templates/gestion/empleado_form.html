@@ -3,7 +3,7 @@
 {% block titulo %}{{ titulo }} · Gregal Trace{% endblock %}
 
 {% block contenido %}
-{% url 'lista_empleados' as url_lista %}
+{% if not url_lista %}{% url 'lista_empleados' as url_lista %}{% endif %}
 <header class="pagina">
     {% include "gestion/migas.html" with miga_url=url_lista miga_texto="Empleados" miga_actual=titulo %}
     <h1 class="pagina__titulo">{{ titulo }}</h1>
@@ -63,7 +63,7 @@
     </form>
 </section>
 
-{% if empleado and perms.gestion.delete_usuario %}
+{% if empleado and perms.gestion.delete_usuario and not es_el_mismo %}
     <section class="panel panel--formulario panel--peligro">
         <h2 class="panel__titulo panel__titulo--formulario">Eliminar empleado</h2>
         {% if num_apuntes %}

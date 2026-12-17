@@ -7,7 +7,7 @@ from django.db.models import Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
-from ..economia import dias_de_proyecto, material_por_clase, meses_de_proyecto, reparto_presupuesto, resumen
+from ..economia import anios_de_proyecto, material_por_clase, reparto_presupuesto, resumen
 from ..forms import AlbaranForm, CertificacionForm, CitaForm, ConsumoForm, EconomiaForm, GastoSubcontrataForm, HorasForm, NotaForm
 from ..models import Certificacion, Consumo, GastoSubcontrata, horas_texto, Material, Nota, precio_hora, Proyecto, Usuario
 from .comun import datos_menu, filtros_material, slug_del_tipo, url_con_filtros
@@ -224,8 +224,7 @@ def detalle_proyecto(request, pk):
                                            'pasado': economia.gastado > proyecto.presupuesto,
                                            'diferencia': abs(proyecto.presupuesto - economia.gastado)}
         # Gráficos de la pestaña: mes a mes y el material por grupos
-        contexto['grafico_meses'] = meses_de_proyecto(proyecto)
-        contexto['grafico_dias'] = dias_de_proyecto(proyecto)
+        contexto['grafico_meses'] = anios_de_proyecto(proyecto)
         materiales = material_por_clase(proyecto)
         contexto['material_grupos'] = materiales
         contexto['grafico_material'] = {'nombres': [g['nombre'] for g in materiales['grupos']],

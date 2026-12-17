@@ -3778,7 +3778,9 @@
         ],
         "activo": true,
         "aceite_cada_km": 15000,
-        "aceite_ultimo_km": 110137
+        "aceite_ultimo_km": 110137,
+        "itv_hasta": "2027-01-08",
+        "seguro_hasta": "2027-06-30"
     }
 },
 {
@@ -3962,7 +3964,9 @@
         ],
         "activo": true,
         "aceite_cada_km": 15000,
-        "aceite_ultimo_km": 80279
+        "aceite_ultimo_km": 80279,
+        "itv_hasta": "2026-12-05",
+        "seguro_hasta": "2027-03-15"
     }
 },
 {
@@ -4146,7 +4150,9 @@
         ],
         "activo": true,
         "aceite_cada_km": 15000,
-        "aceite_ultimo_km": 55986
+        "aceite_ultimo_km": 55986,
+        "itv_hasta": "2027-09-20",
+        "seguro_hasta": "2027-01-10"
     }
 },
 {
@@ -4330,7 +4336,9 @@
         ],
         "activo": true,
         "aceite_cada_km": 15000,
-        "aceite_ultimo_km": 143850
+        "aceite_ultimo_km": 143850,
+        "itv_hasta": "2027-05-02",
+        "seguro_hasta": "2027-11-01"
     }
 },
 {
@@ -4514,7 +4522,9 @@
         ],
         "activo": true,
         "aceite_cada_km": 20000,
-        "aceite_ultimo_km": 29862
+        "aceite_ultimo_km": 29862,
+        "itv_hasta": "2028-02-14",
+        "seguro_hasta": "2027-08-31"
     }
 },
 {
@@ -11513,5 +11523,41 @@
         "importe": "3535.00",
         "creado_por": 1
     }
-}
+},
+    {
+        "model": "gestion.albaran",
+        "pk": 1,
+        "fields": {
+            "proyecto": 3,
+            "archivo": "albaranes/proyecto_3/albaran_suministros_tramuntana_1187.pdf",
+            "descripcion": "Suministros Tramuntana · ALB 1187",
+            "tipo": "ALB",
+            "subido_por": 5,
+            "fecha": "2026-12-02T09:15:00"
+        }
+    },
+    {
+        "model": "gestion.albaran",
+        "pk": 2,
+        "fields": {
+            "proyecto": 1,
+            "archivo": "albaranes/proyecto_1/albaran_electrica_llevant_88412.pdf",
+            "descripcion": "Eléctrica Llevant · ALB 88412",
+            "tipo": "ALB",
+            "subido_por": 2,
+            "fecha": "2026-12-05T12:40:00"
+        }
+    },
+    {
+        "model": "gestion.albaran",
+        "pk": 3,
+        "fields": {
+            "proyecto": 11,
+            "archivo": "albaranes/proyecto_11/albaran_climafred_5521.pdf",
+            "descripcion": "Climafred · ALB 5521",
+            "tipo": "ALB",
+            "subido_por": 1,
+            "fecha": "2026-12-10T17:05:00"
+        }
+    }
 ]

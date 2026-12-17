@@ -1,34 +1,10 @@
 import os
 
 from django import forms
-from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.password_validation import validate_password
 
 from .models import Asignacion, Certificacion, GastoSubcontrata, Kilometraje, NotaVehiculo, RevisionVehiculo, Vehiculo, Albaran, CampoHora, Categoria, Cita, Consumo, Material, Nota, Proyecto, Tipo, Usuario, FORMATOS_ALBARAN, buscar_materiales, sin_tildes
 
-
-class RegistroForm(UserCreationForm):
-    # Solo se ofrecen los roles de obra: las cuentas de Oficina las crea la empresa desde el admin
-    roles = (
-        (Usuario.OFICIAL, 'Oficial'),
-        (Usuario.PEON, 'Peón'),
-    )
-    rol = forms.ChoiceField(choices=roles, label='Rol')
-
-    class Meta:
-        model = Usuario
-        fields = ('username', 'first_name', 'last_name', 'email', 'password1', 'password2', 'rol')
-        labels = {
-            'username': 'Usuario',
-            'first_name': 'Nombre',
-            'last_name': 'Apellidos',
-            'email': 'Correo electrónico',
-        }
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        # El nombre sale en cada apunte, así que es obligatorio
-        self.fields['first_name'].required = True
 
 def limpiar_texto(texto):
     # Quita espacios de sobra y pone la primera letra en mayúscula: «  hotel   son vida » -> «Hotel son vida»
@@ -53,7 +29,7 @@ class UrgenciaForm(forms.ModelForm):
         labels = {
             'nombre': 'Nombre o dirección del trabajo',
             'cliente': 'Cliente',
-            'tipo_destino': '¿Qué es?',
+            'tipo_destino': '¿En qué se convertirá al terminarla?',
             'descripcion': 'Descripción',
         }
 
@@ -94,6 +70,13 @@ class ProyectoForm(forms.ModelForm):
             'fecha_inicio': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
             'fecha_fin': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
         }
+
+    def __init__(self, *args, nuevo=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if nuevo:
+            # Un trabajo nuevo: el tipo lo pone la vista (según el listado) y empieza en proceso, sin fecha de fin
+            for campo in ('tipo', 'estado', 'fecha_fin'):
+                del self.fields[campo]
 
     def clean_cliente(self):
         return limpiar_cliente(self.cleaned_data['cliente'])
@@ -380,6 +363,8 @@ class MaterialForm(forms.ModelForm):
         self.fields['categoria'].empty_label = None
         self.fields['tipo'].empty_label = 'Sin tipo'
         self.fields['tipo'].queryset = Tipo.objects.select_related('categoria').order_by('categoria__orden', 'nombre')
+        # Familia de cada tipo, para que main.js solo enseñe los tipos de la familia elegida
+        self.familia_de_tipo = {str(tipo.pk): tipo.categoria_id for tipo in self.fields['tipo'].queryset}
         # Las tres clases y, al final, «Sin clase» para mano de obra y servicios
         self.fields['clase'].choices = Material.CLASES + [('', 'Sin clase (mano de obra)')]
 
@@ -496,11 +481,12 @@ class TarifaForm(forms.Form):
 # Empleados (Oficina): alta, edición y baja de oficiales y peones
 # ---------------------------------------------------------------------------
 class EmpleadoForm(forms.ModelForm):
-    """Datos de un oficial o un peón. La contraseña es obligatoria al crearlo;
+    """Datos de un empleado (oficial, peón u oficina). Las cuentas solo las crea Oficina:
+    ya no hay registro público. La contraseña es obligatoria al crearlo;
     al editarlo solo se cambia si se escribe una nueva."""
     rol = forms.TypedChoiceField(
         label='Rol', coerce=int, widget=forms.RadioSelect(),
-        choices=[(Usuario.OFICIAL, 'Oficial'), (Usuario.PEON, 'Peón')],
+        choices=[(Usuario.OFICIAL, 'Oficial'), (Usuario.PEON, 'Peón'), (Usuario.OFICINA, 'Oficina')],
     )
     password1 = forms.CharField(label='Contraseña', required=False, strip=False, widget=forms.PasswordInput())
     password2 = forms.CharField(label='Repite la contraseña', required=False, strip=False, widget=forms.PasswordInput())
@@ -543,7 +529,7 @@ class EmpleadoForm(forms.ModelForm):
             if clave1 != clave2:
                 self.add_error('password2', 'Las dos contraseñas no coinciden.')
             else:
-                # Las mismas reglas que el registro (largo mínimo, no demasiado común...)
+                # Las reglas de contraseña de Django (largo mínimo, no demasiado común...)
                 try:
                     validate_password(clave1, self.instance)
                 except forms.ValidationError as error:
@@ -670,7 +656,8 @@ class EconomiaForm(forms.ModelForm):
 class VehiculoForm(forms.ModelForm):
     class Meta:
         model = Vehiculo
-        fields = ['tipo', 'matricula', 'modelo', 'responsable', 'aceite_cada_km', 'aceite_ultimo_km', 'activo']
+        fields = ['tipo', 'matricula', 'modelo', 'responsable', 'aceite_cada_km', 'aceite_ultimo_km',
+                  'itv_hasta', 'seguro_hasta', 'activo']
         labels = {
             'tipo': 'Tipo',
             'matricula': 'Matrícula',
@@ -679,15 +666,21 @@ class VehiculoForm(forms.ModelForm):
             'activo': 'En uso',
             'aceite_cada_km': 'Cambiar el aceite cada (km)',
             'aceite_ultimo_km': 'Último cambio de aceite a los (km)',
+            'itv_hasta': 'ITV válida hasta',
+            'seguro_hasta': 'Seguro válido hasta',
         }
         help_texts = {
             'responsable': 'Lo verá en la web: sus revisiones, su kilometraje y las anotaciones.',
             'aceite_cada_km': 'Lo que indica el fabricante o el taller (por ejemplo, 15000).',
             'aceite_ultimo_km': 'Los km que tenía el vehículo en el último cambio. Déjalo vacío si no se sabe.',
             'activo': 'Desmárcalo si se vende o deja de usarse; se conserva su historial.',
+            'itv_hasta': 'Se avisa un mes antes de que caduque.',
+            'seguro_hasta': 'Fecha de vencimiento de la póliza. Se avisa un mes antes.',
         }
         widgets = {
             'tipo': forms.RadioSelect(),
+            'itv_hasta': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+            'seguro_hasta': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
             'matricula': forms.TextInput(attrs={'placeholder': '1234 ABC', 'autocomplete': 'off'}),
             'modelo': forms.TextInput(attrs={'placeholder': 'Toyota Proace'}),
         }

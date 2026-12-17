@@ -74,17 +74,19 @@ def proyecto_crear(request, tipo):
     datos_tipo = TIPOS[tipo]
 
     if request.method == 'POST':
-        formulario = ProyectoForm(request.POST)
+        formulario = ProyectoForm(request.POST, nuevo=True)
         if formulario.is_valid():
-            # commit=False: crea el objeto sin guardarlo para poder rellenar quién lo creó
+            # commit=False: crea el objeto sin guardarlo para poder rellenar el tipo y quién lo creó
             proyecto = formulario.save(commit=False)
+            proyecto.tipo = datos_tipo['codigo']
+            proyecto.estado = 'PRO'
             proyecto.creado_por = request.user
             proyecto.save()
             messages.success(request, f'«{proyecto.nombre}» creado en {proyecto.get_tipo_display()}.')
             return redirect('detalle_proyecto', pk=proyecto.pk)
     else:
-        # El tipo viene marcado según el listado desde el que se crea
-        formulario = ProyectoForm(initial={'tipo': datos_tipo['codigo']})
+        # El tipo lo marca el listado desde el que se crea
+        formulario = ProyectoForm(nuevo=True)
 
     return render(request, 'gestion/proyecto_form.html', {
         'formulario': formulario,

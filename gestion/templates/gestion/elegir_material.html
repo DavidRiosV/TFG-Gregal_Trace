@@ -3,7 +3,7 @@
 <div class="elegir-material">
     <form class="buscador buscador--material" method="get" action="{% if ancla %}#{{ ancla }}{% endif %}" role="search">
         {% include "gestion/icono.html" with nombre="buscar" %}
-        <input type="search" name="buscar" value="{{ busqueda_material }}" placeholder="Buscar en todo el catálogo: tubo, válvula..." aria-label="Buscar material">
+        <input type="search" name="buscar" value="{{ busqueda_material }}" placeholder="Buscar en todo el catálogo: tubo, válvula…" aria-label="Buscar material">
         <button type="submit" class="buscador__boton">Buscar</button>
     </form>
 

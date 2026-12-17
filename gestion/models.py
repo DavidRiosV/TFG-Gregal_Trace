@@ -467,9 +467,14 @@ class Vehiculo(models.Model):
     # Cambio de aceite: cada cuántos km toca y a cuántos km se hizo el último (vacío: no se sabe todavía)
     aceite_cada_km = models.PositiveIntegerField(default=15000)
     aceite_ultimo_km = models.PositiveIntegerField(null=True, blank=True)
+    # Hasta cuándo valen la ITV y el seguro (vacío: no se sabe todavía)
+    itv_hasta = models.DateField(null=True, blank=True)
+    seguro_hasta = models.DateField(null=True, blank=True)
 
     # A partir de cuántos km antes se avisa de que se acerca el cambio de aceite
     AVISO_ACEITE_KM = 1000
+    # Cuántos días antes se avisa de que caduca la ITV o el seguro
+    AVISO_PAPELES_DIAS = 30
 
     class Meta:
         ordering = ['-activo', 'matricula']
@@ -494,6 +499,30 @@ class Vehiculo(models.Model):
         else:
             estado = 'ok'
         return {'estado': estado, 'proximo': proximo, 'restante': restante, 'pasado_por': -restante}
+
+    def estado_fecha(self, fecha, nombre):
+        """Cómo va una fecha de caducidad (ITV o seguro): {'nombre', 'fecha', 'estado': 'sin_datos' | 'ok' |
+        'pronto' (faltan AVISO_PAPELES_DIAS días o menos) | 'pasado', 'dias': días que faltan (negativo si caducó)}."""
+        if fecha is None:
+            return {'nombre': nombre, 'fecha': None, 'estado': 'sin_datos', 'dias': None}
+        dias = (fecha - timezone.now().date()).days
+        if dias < 0:
+            estado = 'pasado'
+        elif dias <= self.AVISO_PAPELES_DIAS:
+            estado = 'pronto'
+        else:
+            estado = 'ok'
+        return {'nombre': nombre, 'fecha': fecha, 'estado': estado, 'dias': dias, 'hace': -dias}
+
+    def estado_itv(self):
+        return self.estado_fecha(self.itv_hasta, 'ITV')
+
+    def estado_seguro(self):
+        return self.estado_fecha(self.seguro_hasta, 'Seguro')
+
+    def avisos_papeles(self):
+        """La ITV y el seguro que han caducado o caducan pronto."""
+        return [p for p in (self.estado_itv(), self.estado_seguro()) if p['estado'] in ('pasado', 'pronto')]
 
     def proxima_revision(self):
         return self.revisiones.filter(fecha__gte=timezone.now().date()).order_by('fecha', 'hora').first()

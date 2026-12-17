@@ -142,7 +142,10 @@ def material_eliminar(request, pk):
     if request.method == 'POST':
         # Un material con apuntes no se puede borrar (on_delete=PROTECT en Consumo)
         num_apuntes = material.consumos.count()
-        if num_apuntes:
+        if material.unidad == 'H':
+            # Las horas son los puestos del formulario de horas (Oficial, Peón...): sin ellas no se pueden apuntar
+            messages.error(request, f'«{material.nombre}» es un tipo de hora y no se puede eliminar. Puedes cambiarle el precio.')
+        elif num_apuntes:
             messages.error(request, f'«{material.nombre}» no se puede eliminar porque se ha usado en {num_apuntes} apuntes. Puedes cambiarle el nombre o el precio.')
         else:
             material.delete()

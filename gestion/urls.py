@@ -3,13 +3,14 @@ from . import views
 
 urlpatterns = [
     path('', views.index, name='index'),
+    # Login propio: a quien ya ha entrado y no tiene permiso le lleva al inicio con un aviso
+    path('accounts/login/', views.EntrarView.as_view(), name='login'),
     path('accounts/microsoft/', views.microsoft_entrar, name='microsoft_entrar'),
     path('accounts/microsoft/vuelta/', views.microsoft_vuelta, name='microsoft_vuelta'),
     path('buscar/', views.buscar, name='buscar'),
     # App instalable (PWA): el service worker tiene que estar en la raíz para controlar toda la web
     path('sw.js', views.service_worker, name='service_worker'),
     path('sin-conexion/', views.sin_conexion, name='sin_conexion'),
-    path('registrar/', views.registrar_usuario, name='registrar_usuario'),
     re_path(r'^proyectos/(?P<tipo>obras|intervenciones|mantenimientos)/$', views.lista_proyectos, name='lista_proyectos'),
     path('proyecto/<int:pk>/', views.detalle_proyecto, name='detalle_proyecto'),
     re_path(r'^proyectos/(?P<tipo>obras|intervenciones|mantenimientos)/nuevo/$', views.proyecto_crear, name='proyecto_crear'),

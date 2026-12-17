@@ -96,18 +96,22 @@ Crea un archivo `.env` junto a `manage.py` con al menos:
 y después:
 
     python manage.py migrate
-    python manage.py loaddata grupos datos_prueba
+    python manage.py cargar_ejemplo
     python manage.py runserver
 
-- `grupos` crea los grupos `Operarios` y `Oficina` con sus permisos. Sin ellos el registro falla, porque cada usuario nuevo se mete en su grupo.
-- `datos_prueba` carga un catálogo de ejemplo, proyectos y apuntes inventados, y estos usuarios:
+- `grupos` crea los grupos `Operarios` y `Oficina` con sus permisos. Sin ellos no se pueden dar de alta empleados, porque cada uno se mete en su grupo.
+- Hay dos juegos de datos para elegir:
+  - `datos_ejemplo`: catálogo, proyectos, apuntes, vehículos, albaranes y empleados inventados, para enseñar la aplicación. Se carga con `python manage.py cargar_ejemplo`, que además copia a `media/` los PDF de los albaranes de ejemplo (están en `gestion/fixtures/albaranes_ejemplo/`, porque `media/` no se sube a GitHub). Con `loaddata grupos datos_ejemplo` se cargan los datos pero los albaranes no se pueden abrir.
+  - `datos_real`: solo el catálogo del almacén de la empresa (familias, tipos, materiales y tipos de hora), sin precios, sin proyectos, sin apuntes y sin usuarios. Los precios los pone Oficina desde la web. Después de cargarlo, crea el administrador con `python manage.py createsuperuser` y da de alta a los empleados desde Empleados.
+- También hay dos bases de datos ya cargadas, `db_ejemplo.sqlite3` y `db_real.sqlite3` (no se suben a GitHub). Para usar una, ponla en el `.env`: `DATABASE_URL=sqlite:///db_real.sqlite3`.
+- `datos_ejemplo` trae estos usuarios:
 
 | Rol | Usuario | Contraseña |
 |---|---|---|
 | Oficina | `oficina` | `Gregal-Oficina-26` |
 | Operarios | `joan`, `miquel`, `aina`, `tomeu`, `xisco`, `laura` | `Prueba2026` |
 
-Los datos reales de la empresa (obras, materiales y precios) no se publican en el repositorio: todo lo de `datos_prueba` es inventado.
+Los datos reales de la empresa (obras, materiales y precios) no se publican en el repositorio: todo lo de `datos_ejemplo` es inventado.
 
 Variables opcionales del `.env` (si no se ponen, se usan los valores por defecto):
 
@@ -166,7 +170,7 @@ Archivos del despliegue:
 
 5. Cargar los permisos y los datos de prueba:
 
-        docker compose exec web python manage.py loaddata grupos datos_prueba
+        docker compose exec web python manage.py cargar_ejemplo
 
 6. Abrir **http://localhost:8080** y entrar con los usuarios de la tabla anterior.
 
@@ -189,7 +193,7 @@ Opcional, para el panel `/admin/`:
 - En Docker la web funciona con `DEBUG=False`: los estáticos los sirve Nginx, no Django.
 - `.env.docker` contiene claves y no se sube a GitHub (está en `.gitignore`). Al contenedor se le pasan las variables con `env_file`, nunca van dentro de la imagen.
 - Los archivos subidos (albaranes) se guardan en el volumen `media` y Nginx no los publica: solo se abren desde la aplicación con la sesión iniciada.
-- La producción del proyecto sigue en PythonAnywhere (https://davidrv.pythonanywhere.com), que no ejecuta contenedores. Docker sirve para desplegar la aplicación en cualquier servidor propio con un solo comando.
+- Esta versión para la empresa se despliega con Docker en un servidor propio, con un solo comando. (PythonAnywhere gratis no sirve: no ejecuta contenedores.)
 
 ## Entrar con Microsoft 365
 
@@ -240,7 +244,7 @@ por familia, los 10 materiales con más gasto, los trabajos con más material y 
         forms.py       RegistroForm, ProyectoForm, UrgenciaForm
         views.py       vistas de portada, listados, detalle, CRUD, urgencias y registro
         urls.py        rutas de la aplicación
-        fixtures/      grupos.json (grupos y permisos) y datos_prueba.json (datos inventados)
+        fixtures/      grupos.json (grupos y permisos), datos_ejemplo.json (datos inventados) y datos_real.json (catálogo del almacén)
         templates/     plantillas (gestion/ y registration/)
         static/        CSS, JavaScript e imágenes
     docker/            nginx.conf (Nginx para Docker)

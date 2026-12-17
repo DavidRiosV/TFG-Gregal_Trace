@@ -36,6 +36,9 @@
                         {% elif vehiculo.aceite.estado == 'pronto' %}
                             <span class="etiqueta etiqueta--aviso">Aceite en {{ vehiculo.aceite.restante|floatformat:"0g" }} km</span>
                         {% endif %}
+                        {% for papel in vehiculo.papeles %}
+                            <span class="etiqueta {% if papel.estado == 'pasado' %}etiqueta--alerta{% else %}etiqueta--aviso{% endif %}">{{ papel.nombre }}: {% if papel.estado == 'pasado' %}caducado{% else %}caduca el {{ papel.fecha|date:"d/m" }}{% endif %}</span>
+                        {% endfor %}
                         {% if vehiculo.proxima %}
                             <span class="entrega{% if vehiculo.proxima.es_cercana %} entrega--cerca{% endif %}">{% include "gestion/icono.html" with nombre="herramienta" %}{{ vehiculo.proxima.get_tipo_display }} {{ vehiculo.proxima.fecha|date:"d/m" }} · {{ vehiculo.proxima.dias }}</span>
                         {% endif %}

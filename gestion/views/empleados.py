@@ -1,26 +1,62 @@
-"""Empleados (Oficina) y registro de usuarios nuevos."""
+"""Empleados (Oficina): alta, edición y baja de cuentas, y agenda de oficiales y peones."""
 from datetime import date, datetime, timedelta
 from urllib.parse import urlencode
 
 from django.contrib import messages
-from django.contrib.auth import login
+from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.decorators import permission_required
 from django.contrib.auth.models import Group
+from django.db import transaction
 from django.db.models import Count, Max, ProtectedError, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
 from ..avisos import avisar_asignacion
-from ..forms import AsignacionForm, EmpleadoForm, RegistroForm
+from ..forms import AsignacionForm, EmpleadoForm
 from ..models import Asignacion, Oficina, Operario, Usuario
 from .comun import datos_menu
 
 
 # ---------------------------------------------------------------------------
-# Empleados (Oficina): Oficina da de alta, edita y da de baja a oficiales y peones,
-# y consulta quién trabaja en la oficina
+# Empleados (Oficina): Oficina da de alta, edita y da de baja a oficiales, peones
+# y a la gente de oficina. Nadie se crea la cuenta él mismo (ya no hay registro público).
 # ---------------------------------------------------------------------------
-ROLES_EN_URL = {'oficial': Usuario.OFICIAL, 'peon': Usuario.PEON}
+ROLES_EN_URL = {'oficial': Usuario.OFICIAL, 'peon': Usuario.PEON, 'oficina': Usuario.OFICINA}
+# Grupo de permisos de cada rol (grupos.json)
+GRUPOS_ROL = {Usuario.OFICIAL: 'Operarios', Usuario.PEON: 'Operarios', Usuario.OFICINA: 'Oficina'}
+
+
+def empleados_gestionables():
+    # El administrador (superusuario) no se toca desde aquí, solo desde /admin
+    return Usuario.objects.filter(is_superuser=False).exclude(rol=Usuario.ADMIN)
+
+
+def guardar_empleado(formulario):
+    """Guarda el usuario, su perfil (Operario u Oficina) y su grupo de permisos en una sola
+    transacción: si falla cualquier paso (por ejemplo, no existe el grupo), se deshace todo
+    y no se queda un usuario a medias que puede entrar pero no tiene permisos."""
+    with transaction.atomic():
+        empleado = formulario.save()
+        # Perfil: el de su rol. Si ha cambiado de rol, se quita el otro
+        if empleado.rol == Usuario.OFICINA:
+            Operario.objects.filter(usuario=empleado).delete()
+            Oficina.objects.get_or_create(usuario=empleado)
+        else:
+            Oficina.objects.filter(usuario=empleado).delete()
+            Operario.objects.get_or_create(usuario=empleado)
+        # Grupo de permisos: get() lanza Group.DoesNotExist si no existe, y eso deshace la transacción
+        grupo = Group.objects.get(name=GRUPOS_ROL[empleado.rol])
+        empleado.groups.remove(*Group.objects.filter(name__in=set(GRUPOS_ROL.values())))
+        empleado.groups.add(grupo)
+    return empleado
+
+
+def poner_en_grupo_operarios(empleado):
+    """Para los que entran por primera vez con Microsoft: ficha de Operario y grupo «Operarios»."""
+    Operario.objects.get_or_create(usuario=empleado)
+    grupo = Group.objects.filter(name='Operarios').first()
+    if grupo:
+        grupo.user_set.add(empleado)
 
 
 @permission_required('gestion.view_usuario')
@@ -32,10 +68,11 @@ def lista_empleados(request):
     )
     # Cuántos hay de cada rol, para los botones de arriba
     total = empleados.count()
-    por_rol = {codigo: empleados.filter(rol=valor).count() for codigo, valor in ROLES_EN_URL.items()}
+    por_rol = {codigo: empleados.filter(rol=Usuario.OFICIAL if codigo == 'oficial' else Usuario.PEON).count()
+               for codigo in ('oficial', 'peon')}
 
     rol_actual = request.GET.get('rol', '')
-    if rol_actual in ROLES_EN_URL:
+    if rol_actual in ('oficial', 'peon'):
         empleados = empleados.filter(rol=ROLES_EN_URL[rol_actual])
     else:
         rol_actual = ''
@@ -75,20 +112,20 @@ def lista_empleados(request):
 
 @permission_required('gestion.view_usuario')
 def empleados_oficina(request):
+    empleados = (empleados_gestionables().filter(rol=Usuario.OFICINA)
+                 .annotate(num_apuntes=Count('consumos'))
+                 .order_by('-is_active', 'first_name', 'last_name'))
     return render(request, 'gestion/empleados.html', {
-        'empleados': Usuario.objects.filter(rol=Usuario.OFICINA).order_by('-is_active', 'first_name', 'last_name'),
+        'empleados': empleados,
+        'rol_actual': 'oficina',
         'vista': 'oficina',
         'seccion': 'empleados',
         'nav_tipos': datos_menu(),
     })
 
 
-def poner_en_grupo_operarios(empleado):
-    """Oficiales y peones tienen los permisos del grupo «Operarios» y su ficha de Operario."""
-    Operario.objects.get_or_create(usuario=empleado)
-    grupo = Group.objects.filter(name='Operarios').first()
-    if grupo:
-        grupo.user_set.add(empleado)
+def url_lista_de(empleado):
+    return 'empleados_oficina' if empleado.rol == Usuario.OFICINA else 'lista_empleados'
 
 
 @permission_required('gestion.add_usuario')
@@ -96,14 +133,17 @@ def empleado_crear(request):
     if request.method == 'POST':
         formulario = EmpleadoForm(request.POST)
         if formulario.is_valid():
-            empleado = formulario.save()
-            poner_en_grupo_operarios(empleado)
-            messages.success(request, f'{empleado.get_full_name()} ya puede entrar como {empleado.get_rol_display().lower()} con el usuario «{empleado.username}».')
-            if request.POST.get('otro'):
-                return redirect('empleado_crear')
-            return redirect('lista_empleados')
+            try:
+                empleado = guardar_empleado(formulario)
+            except Group.DoesNotExist:
+                messages.error(request, 'No se ha creado el empleado: faltan los grupos de permisos. Carga grupos.json (loaddata grupos).')
+            else:
+                messages.success(request, f'{empleado.get_full_name()} ya puede entrar como {empleado.get_rol_display().lower()} con el usuario «{empleado.username}».')
+                if request.POST.get('otro'):
+                    return redirect('empleado_crear')
+                return redirect(url_lista_de(empleado))
     else:
-        # Si se viene desde «Peones», el rol ya sale marcado
+        # Si se viene desde «Peones» u «Oficina», el rol ya sale marcado
         formulario = EmpleadoForm(initial={'rol': ROLES_EN_URL.get(request.GET.get('rol'), Usuario.OFICIAL)})
     return render(request, 'gestion/empleado_form.html', {
         'formulario': formulario,
@@ -115,22 +155,36 @@ def empleado_crear(request):
 
 @permission_required('gestion.change_usuario')
 def empleado_editar(request, pk):
-    # Desde aquí solo se gestionan oficiales y peones (Oficina y el administrador, desde /admin)
-    empleado = get_object_or_404(Usuario, pk=pk, rol__in=Usuario.ROLES_OPERARIO)
+    empleado = get_object_or_404(empleados_gestionables(), pk=pk)
+    es_el_mismo = empleado == request.user
     if request.method == 'POST':
         formulario = EmpleadoForm(request.POST, instance=empleado)
+        # Uno mismo no puede quitarse el acceso ni el rol de Oficina: se quedaría sin poder gestionar nada
+        if es_el_mismo and formulario.is_valid():
+            if not formulario.cleaned_data['is_active']:
+                formulario.add_error('is_active', 'No puedes quitarte el acceso a ti mismo.')
+            if formulario.cleaned_data['rol'] != Usuario.OFICINA:
+                formulario.add_error('rol', 'No puedes quitarte el rol de Oficina a ti mismo.')
         if formulario.is_valid():
-            empleado = formulario.save()
-            poner_en_grupo_operarios(empleado)
-            messages.success(request, f'Datos de {empleado.get_full_name()} guardados.')
-            return redirect('lista_empleados')
+            try:
+                empleado = guardar_empleado(formulario)
+            except Group.DoesNotExist:
+                messages.error(request, 'No se han guardado los cambios: faltan los grupos de permisos. Carga grupos.json (loaddata grupos).')
+            else:
+                if es_el_mismo and formulario.cleaned_data.get('password1'):
+                    # Al cambiar la contraseña Django cierra la sesión; así sigue dentro con la nueva
+                    update_session_auth_hash(request, empleado)
+                messages.success(request, f'Datos de {empleado.get_full_name() or empleado.username} guardados.')
+                return redirect(url_lista_de(empleado))
     else:
         formulario = EmpleadoForm(instance=empleado)
     return render(request, 'gestion/empleado_form.html', {
         'formulario': formulario,
         'empleado': empleado,
+        'es_el_mismo': es_el_mismo,
         'num_apuntes': empleado.consumos.count(),
         'titulo': f'Editar a {empleado.get_full_name() or empleado.username}',
+        'url_lista': reverse(url_lista_de(empleado)),
         'seccion': 'empleados',
         'nav_tipos': datos_menu(),
     })
@@ -138,9 +192,13 @@ def empleado_editar(request, pk):
 
 @permission_required('gestion.delete_usuario')
 def empleado_eliminar(request, pk):
-    empleado = get_object_or_404(Usuario, pk=pk, rol__in=Usuario.ROLES_OPERARIO)
+    empleado = get_object_or_404(empleados_gestionables(), pk=pk)
+    lista = url_lista_de(empleado)
     if request.method == 'POST':
         nombre = empleado.get_full_name() or empleado.username
+        if empleado == request.user:
+            messages.error(request, 'No puedes eliminar tu propia cuenta.')
+            return redirect(lista)
         try:
             empleado.delete()
             messages.success(request, f'{nombre} eliminado.')
@@ -148,38 +206,7 @@ def empleado_eliminar(request, pk):
             # Tiene apuntes o albaranes (on_delete=PROTECT): borrarlo haría perderlos
             messages.error(request, f'{nombre} no se puede eliminar porque tiene apuntes o albaranes. Desmarca «Puede entrar en la aplicación» para darle de baja.')
             return redirect('empleado_editar', pk=empleado.pk)
-    return redirect('lista_empleados')
-
-
-def registrar_usuario(request):
-    # Si ya ha iniciado sesión no tiene sentido registrarse
-    if request.user.is_authenticated:
-        return redirect('index')
-
-    if request.method == 'POST':
-        formulario = RegistroForm(request.POST)
-        if formulario.is_valid():
-            user = formulario.save()
-            # Según el rol elegido se crea un modelo u otro y se mete en su grupo de permisos
-            rol = int(formulario.cleaned_data.get('rol'))
-            if rol in Usuario.ROLES_OPERARIO:
-                operario = Operario.objects.create(usuario=user)
-                operario.save()
-                grupo = Group.objects.get(name='Operarios')
-                grupo.user_set.add(user)
-            elif rol == Usuario.OFICINA:
-                oficina = Oficina.objects.create(usuario=user)
-                oficina.save()
-                grupo = Group.objects.get(name='Oficina')
-                grupo.user_set.add(user)
-            # Entra directamente sin tener que hacer login
-            login(request, user)
-            messages.success(request, f'Bienvenido, {user.first_name}. Tu cuenta de {user.get_rol_display().lower()} ya está creada.')
-            return redirect('index')
-    else:
-        formulario = RegistroForm()
-
-    return render(request, 'registration/signup.html', {'formulario': formulario})
+    return redirect(lista)
 
 
 # ---------------------------------------------------------------------------

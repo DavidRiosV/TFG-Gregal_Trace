@@ -7,7 +7,7 @@
     var fuente = document.getElementById("datos-grafico");
     if (!lienzo || !fuente || typeof Chart === "undefined") { return; }
     var datos = JSON.parse(fuente.textContent);
-    var euros = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+    var euros = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0, useGrouping: "always" });
 
     new Chart(lienzo, {
         data: {

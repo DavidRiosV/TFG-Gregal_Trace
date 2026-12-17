@@ -75,6 +75,7 @@ def lista_vehiculos(request):
         vehiculo.ultimo = vehiculo.ultimo_kilometraje()
         vehiculo.proxima = vehiculo.proxima_revision()
         vehiculo.aceite = vehiculo.estado_aceite(vehiculo.ultimo.km if vehiculo.ultimo else None)
+        vehiculo.papeles = vehiculo.avisos_papeles()
     return render(request, 'gestion/vehiculos.html', {
         'vehiculos': vehiculos,
         'gestiona': gestiona_vehiculos(request.user),
@@ -222,6 +223,7 @@ def detalle_vehiculo(request, pk):
         'formulario_nota': formulario_nota,
         'formulario_aceite': formulario_aceite,
         'aceite': vehiculo.estado_aceite(lecturas[0].km if lecturas else None),
+        'papeles': [vehiculo.estado_itv(), vehiculo.estado_seguro()],
         'pestana': pestana,
         'seccion': 'vehiculos',
         'nav_tipos': datos_menu(),
@@ -291,6 +293,15 @@ def revision_vehiculo_editar(request, pk):
         'formulario': formulario, 'vehiculo': revision.vehiculo, 'titulo': 'Cambiar revisión',
         'ancla': 'revisiones', 'seccion': 'vehiculos', 'nav_tipos': datos_menu(),
     })
+
+
+def avisos_papeles(vehiculos):
+    """La ITV o el seguro caducados o a punto de caducar de los vehículos en uso, de lo más urgente a lo menos."""
+    avisos = []
+    for vehiculo in vehiculos.filter(activo=True).select_related('responsable'):
+        for papel in vehiculo.avisos_papeles():
+            avisos.append({'vehiculo': vehiculo, 'papel': papel})
+    return sorted(avisos, key=lambda a: a['papel']['dias'])
 
 
 def avisos_aceite(vehiculos):

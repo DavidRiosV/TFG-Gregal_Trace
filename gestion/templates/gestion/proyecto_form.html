@@ -23,16 +23,19 @@
         {# Sugerencias para el campo Cliente: los clientes que ya existen #}
         <datalist id="clientes">{% for cliente in clientes %}<option value="{{ cliente }}">{% endfor %}</datalist>
 
-        <div class="formulario__fila">
-            {% include "gestion/campo_widget.html" with campo=formulario.tipo %}
-            {% include "gestion/campo_widget.html" with campo=formulario.estado %}
-        </div>
+        {# Al crear, el tipo sale del listado y empieza siempre en proceso: solo se eligen al editar #}
+        {% if formulario.tipo %}
+            <div class="formulario__fila">
+                {% include "gestion/campo_widget.html" with campo=formulario.tipo %}
+                {% include "gestion/campo_widget.html" with campo=formulario.estado %}
+            </div>
+        {% endif %}
 
         <div class="formulario__fila">
             {% include "gestion/campo_widget.html" with campo=formulario.fecha_inicio %}
-            {% include "gestion/campo_widget.html" with campo=formulario.fecha_fin %}
+            {% if formulario.fecha_fin %}{% include "gestion/campo_widget.html" with campo=formulario.fecha_fin %}{% endif %}
         </div>
-        <p class="ayuda-campo">Las citas (visitas, entregas, revisiones...) se añaden desde el proyecto, una vez creado.</p>
+        <p class="ayuda-campo">Las citas (visitas, entregas, revisiones…) se añaden desde el proyecto, una vez creado.</p>
 
         {% include "gestion/campo_widget.html" with campo=formulario.descripcion %}
 

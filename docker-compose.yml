@@ -5,7 +5,7 @@
 #   nginx -> recibe las peticiones en el puerto 8080, sirve los estáticos y pasa el resto a Gunicorn
 #
 # Arrancar:            docker compose up -d --build
-# Cargar datos:        docker compose exec web python manage.py loaddata grupos datos_prueba
+# Cargar datos:        docker compose exec web python manage.py cargar_ejemplo  (o: loaddata grupos datos_real)
 # Ver la web:          http://localhost:8080
 # Parar:               docker compose down       (los datos se conservan en los volúmenes)
 

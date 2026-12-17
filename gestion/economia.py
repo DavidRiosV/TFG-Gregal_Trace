@@ -350,3 +350,24 @@ def dias_de_proyecto(proyecto):
 
 NOMBRES_MES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre',
                'Octubre', 'Noviembre', 'Diciembre']
+
+
+def anios_de_proyecto(proyecto):
+    """Economía de un trabajo mes a mes, separada por años (gráficos de la pestaña Economía).
+    Usa las mismas reglas de ingresos que dias_de_proyecto (certificaciones, por horas o precio
+    repartido según lo gastado) y suma los días de cada mes.
+    Devuelve {'anios': {'2026': {'material': [12 importes], 'personal': [...], 'subcontratas': [...],
+    'ingresos': [...], 'horas': [...]}}, 'con_certificaciones': True/False, 'tipo_ingreso': ...},
+    o None si no hay nada."""
+    por_dias = dias_de_proyecto(proyecto)
+    if not por_dias:
+        return None
+    campos = ('material', 'personal', 'subcontratas', 'ingresos', 'horas')
+    anios = {}
+    for mes in por_dias['meses']:
+        anio, numero = mes['clave'].split('-')
+        datos = anios.setdefault(anio, {campo: [0] * 12 for campo in campos})
+        for campo in campos:
+            datos[campo][int(numero) - 1] = round(sum(mes[campo]), 2)
+    return {'anios': anios, 'con_certificaciones': por_dias['tipo_ingreso'] == 'certificaciones',
+            'tipo_ingreso': por_dias['tipo_ingreso']}

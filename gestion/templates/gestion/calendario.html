@@ -25,7 +25,7 @@
         {# Navegar de 14 en 14 días #}
         <div class="calendario-nav">
             <a class="boton-tabla" href="{{ url_anterior }}" aria-label="Dos semanas antes" title="Dos semanas antes">{% include "gestion/icono.html" with nombre="volver" %}</a>
-            <span class="calendario-nav__rango">{{ desde|date:"j M" }} – {{ hasta|date:"j M Y" }}</span>
+            <span class="calendario-nav__rango">{{ desde|date:"j M"|lower }} – {{ hasta|date:"j M Y"|lower }}</span>
             <a class="boton-tabla" href="{{ url_siguiente }}" aria-label="Dos semanas después" title="Dos semanas después">{% include "gestion/icono.html" with nombre="siguiente" %}</a>
             {% if not es_desde_hoy %}<a class="buscador__boton calendario-nav__hoy" href="{{ url_hoy }}">Hoy</a>{% endif %}
         </div>

@@ -474,3 +474,24 @@ if ("serviceWorker" in navigator) {
         navigator.serviceWorker.register("/sw.js");
     });
 }
+
+// Nuevo o editar material: en «Tipo» solo salen los tipos de la familia elegida.
+// (El servidor también lo comprueba; esto evita tener que enviar para ver el error.)
+(function () {
+    var datos = document.getElementById("familia-de-tipo");
+    var familia = document.getElementById("id_categoria");
+    var tipo = document.getElementById("id_tipo");
+    if (!datos || !familia || !tipo) { return; }
+    var familiaDe = JSON.parse(datos.textContent);
+    function filtrar() {
+        Array.prototype.forEach.call(tipo.options, function (opcion) {
+            if (!opcion.value) { return; }   // «Sin tipo» siempre se ve
+            var suya = String(familiaDe[opcion.value]) === familia.value;
+            opcion.hidden = !suya;
+            opcion.disabled = !suya;
+            if (!suya && opcion.selected) { tipo.value = ""; }
+        });
+    }
+    familia.addEventListener("change", filtrar);
+    filtrar();
+})();

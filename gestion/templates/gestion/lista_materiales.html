@@ -73,7 +73,7 @@
                             <td class="num">{{ material.precio|floatformat:"2g" }} €/{{ material.abreviatura }}</td>
                             <td class="tabla__acciones">
                                 <a class="boton-tabla" href="{% url 'material_editar' material.pk %}" aria-label="Editar {{ material.nombre }}" title="Editar">{% include "gestion/icono.html" with nombre="editar" %}</a>
-                                {% if perms.gestion.delete_material %}
+                                {% if perms.gestion.delete_material and material.unidad != 'H' %}
                                     <form method="post" action="{% url 'material_eliminar' material.pk %}">
                                         {% csrf_token %}
                                         <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar {{ material.nombre }}" title="Eliminar" onclick="return confirm('¿Eliminar «{{ material.nombre|escapejs }}» del catálogo?');">{% include "gestion/icono.html" with nombre="borrar" %}</button>

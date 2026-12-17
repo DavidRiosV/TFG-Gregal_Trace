@@ -4,7 +4,7 @@
     var fuente = document.getElementById("datos-pedidos");
     if (!fuente || typeof Chart === "undefined") { return; }
     var datos = JSON.parse(fuente.textContent);
-    var euros = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+    var euros = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0, useGrouping: "always" });
     var VENTANA = { backgroundColor: "#ffffff", titleColor: "#1F2A17", bodyColor: "#3B4A32", footerColor: "#1F2A17",
                     borderColor: "#D5DECB", borderWidth: 1, padding: 12, boxPadding: 4, usePointStyle: true };
     var EJE_EUROS = { beginAtZero: true, grid: { color: "#EEF2EA" }, border: { display: false },

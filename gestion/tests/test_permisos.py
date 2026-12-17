@@ -32,6 +32,20 @@ class PaginasDeOficina(PruebaBase):
             for nombre in self.PAGINAS:
                 self.assertEqual(self.client.get(reverse(nombre)).status_code, 302, f'{usuario} {nombre}')
 
+    def test_operario_va_al_inicio_con_aviso(self):
+        # Ya ha iniciado sesión: no se le enseña el login como si se le hubiera cerrado la sesión
+        self.client.force_login(self.peon)
+        respuesta = self.client.get(reverse('lista_materiales'), follow=True)
+        self.assertEqual(respuesta.redirect_chain[-1][0], reverse('index'))
+        self.assertContains(respuesta, 'solo para Oficina')
+
+
+class CatalogoDeHoras(PruebaBase):
+    def test_las_horas_no_se_borran(self):
+        self.client.force_login(self.oficina)
+        self.client.post(reverse('material_eliminar', args=[self.hora_peon.pk]))
+        self.assertTrue(type(self.hora_peon).objects.filter(pk=self.hora_peon.pk).exists())
+
 
 class PaginasDeTodos(PruebaBase):
     def test_inicio_y_proyecto(self):
@@ -40,3 +54,16 @@ class PaginasDeTodos(PruebaBase):
             self.assertEqual(self.client.get(reverse('index')).status_code, 200)
             self.assertEqual(self.client.get(reverse('detalle_proyecto', args=[self.obra.pk])).status_code, 200)
             self.assertEqual(self.client.get(reverse('lista_proyectos', args=['obras'])).status_code, 200)
+
+
+class NuevoTrabajo(PruebaBase):
+    def test_el_tipo_sale_del_listado_y_empieza_en_proceso(self):
+        from gestion.models import Proyecto
+        self.client.force_login(self.oficina)
+        # Aunque se envíe otro tipo o «Terminado», se crea como obra en proceso
+        self.client.post(reverse('proyecto_crear', args=['obras']), {
+            'nombre': 'OBR26099 · Nueva', 'cliente': 'Pep', 'tipo': 'MAN', 'estado': 'TER',
+            'fecha_inicio': '2026-12-01', 'descripcion': ''})
+        nueva = Proyecto.objects.get(nombre='OBR26099 · Nueva')
+        self.assertEqual((nueva.tipo, nueva.estado, nueva.fecha_fin), ('OBR', 'PRO', None))
+        self.assertNotContains(self.client.get(reverse('proyecto_crear', args=['obras'])), 'name="estado"')

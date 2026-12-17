@@ -261,6 +261,28 @@ class GraficoDiaADia(CertificacionesYSubcontratas):
         self.assertEqual(sum(abril['ingresos']), 400.0)
 
 
+class GraficoPorAnios(CertificacionesYSubcontratas):
+    """Página «Año» de la ficha: los 12 meses de cada año, con las mismas reglas de ingresos."""
+
+    def test_meses_del_anio(self):
+        from gestion.economia import anios_de_proyecto
+        datos = anios_de_proyecto(self.obra)
+        self.assertTrue(datos['con_certificaciones'])
+        anio = datos['anios']['2026']
+        self.assertEqual(len(anio['material']), 12)
+        self.assertEqual(anio['material'][2], 100.0)       # marzo
+        self.assertEqual(anio['ingresos'][2], 400.0)       # la certificación de marzo
+        self.assertEqual(anio['personal'][3], 200.0)       # abril
+        self.assertEqual(anio['subcontratas'][3], 300.0)
+        self.assertEqual(anio['horas'][3], 5.0)
+
+    def test_la_ficha_lleva_los_datos(self):
+        self.client.force_login(self.oficina)
+        respuesta = self.client.get(reverse('detalle_proyecto', args=[self.obra.pk]))
+        self.assertContains(respuesta, 'id="datos-grafico-trabajo"')
+        self.assertNotContains(respuesta, 'data-pagina-grafico="meses"')
+
+
 class MasGraficasDelTrabajo(CertificacionesYSubcontratas):
     """Horas por día (resumen mensual), estructura de gastos y avance de la obra."""
 
