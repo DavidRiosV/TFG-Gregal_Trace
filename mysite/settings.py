@@ -44,9 +44,11 @@ HTTPS = env.bool('HTTPS', default=False)
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 SESSION_COOKIE_SECURE = HTTPS
 CSRF_COOKIE_SECURE = HTTPS
-SECURE_SSL_REDIRECT = False  # la redirección a https la hace Cloudflare
+# Si alguien entra por http://, Django le manda a https:// (Cloudflare indica el protocolo original)
+SECURE_SSL_REDIRECT = HTTPS
 SECURE_HSTS_SECONDS = env.int('HSTS_SEGUNDOS', default=31536000 if HTTPS else 0)
-SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+# gregaltrace.com es solo para esta web: todos sus subdominios van también por HTTPS
+SECURE_HSTS_INCLUDE_SUBDOMAINS = HTTPS
 # Cabeceras de seguridad: no adivinar tipos de archivo, no dejar meter la web en iframes ajenos
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = 'DENY'
@@ -66,7 +68,9 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'gestion'
+    'gestion',
+    # Bloqueo de cuentas tras varios intentos de entrar fallidos (fuerza bruta)
+    'axes',
 ]
 
 MIDDLEWARE = [
@@ -77,6 +81,8 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    # Tiene que ir el último: comprueba los intentos fallidos y enseña la página de bloqueo
+    'axes.middleware.AxesMiddleware',
 ]
 
 ROOT_URLCONF = 'mysite.urls'
@@ -119,7 +125,9 @@ AUTH_PASSWORD_VALIDATORS = [
         'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
     },
     {
+        # La web se publica en internet: mínimo 10 caracteres (Django pide 8 por defecto)
         'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+        'OPTIONS': {'min_length': 10},
     },
     {
         'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
@@ -177,7 +185,29 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # Modelo de usuario propio (Sesiones)
 AUTH_USER_MODEL = 'gestion.Usuario'
 
+# Quién comprueba usuario y contraseña. Axes va primero: si la cuenta está bloqueada, ni lo intenta.
+AUTHENTICATION_BACKENDS = [
+    'axes.backends.AxesStandaloneBackend',
+    'django.contrib.auth.backends.ModelBackend',
+]
+
+# --- Bloqueo tras intentos fallidos (django-axes) ---
+# 5 contraseñas mal seguidas con el mismo usuario desde la misma conexión -> bloqueado 1 hora.
+# Se cuenta por usuario + IP para que nadie pueda bloquear la cuenta de un compañero desde fuera.
+AXES_FAILURE_LIMIT = 5
+AXES_COOLOFF_TIME = 1  # horas
+AXES_LOCKOUT_PARAMETERS = [['username', 'ip_address']]
+AXES_RESET_ON_SUCCESS = True
+AXES_LOCKOUT_TEMPLATE = 'registration/bloqueado.html'
+# La IP real del trabajador la manda Cloudflare en CF-Connecting-IP (Nginx la pasa tal cual)
+AXES_IPWARE_META_PRECEDENCE_ORDER = ('HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR', 'REMOTE_ADDR')
+# Desbloquear a alguien antes de tiempo: python manage.py axes_reset_username <usuario>
+
 # A dónde va Django sin sesión, al entrar y al salir 
+# Dirección del panel de administración de Django. En el servidor se pone una difícil de adivinar
+# en el .env (ADMIN_URL=gestion-interna-xxxx/), para que no esté en /admin/ a la vista de cualquiera
+ADMIN_URL = env('ADMIN_URL', default='admin/')
+
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'index'
 LOGOUT_REDIRECT_URL = 'login'

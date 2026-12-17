@@ -53,7 +53,7 @@ services:
     restart: unless-stopped
 
   # Cloudflare Tunnel: conecta el servidor con Cloudflare desde dentro (no se abre ningún puerto del router).
-  # Cloudflare da el HTTPS y, con Access, solo deja pasar a los emails autorizados.
+  # Cloudflare da el HTTPS; el acceso lo controla el login de la app (con bloqueo tras 5 intentos fallidos).
   # El token del túnel va en .env.tunel (TUNNEL_TOKEN=...), que no se sube a GitHub.
   # En Cloudflare, el "public hostname" apunta a http://nginx:80
   cloudflared:

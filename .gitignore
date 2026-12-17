@@ -18,3 +18,4 @@ media/
 .env.docker
 # Token de Cloudflare Tunnel
 .env.tunel
+gestion/fixtures/datos_real.json

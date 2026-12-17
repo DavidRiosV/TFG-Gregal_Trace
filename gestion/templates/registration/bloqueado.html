@@ -1,0 +1,25 @@
+{% extends "gestion/principal.html" %}
+{% load static %}
+
+{% block titulo %}Acceso bloqueado · Gregal Trace{% endblock %}
+
+{% block clase_body %}pagina-acceso{% endblock %}
+
+{% block cuerpo %}
+{# Lo enseña django-axes tras 5 contraseñas incorrectas seguidas (AXES_FAILURE_LIMIT en settings.py) #}
+<main class="acceso" id="contenido">
+    <section class="acceso__marca">
+        <img src="{% static 'img/logo.png' %}" alt="Logo de Instalaciones Gregal" width="72" height="72">
+        <h1>Gregal Trace</h1>
+    </section>
+
+    <section class="acceso__formulario">
+        <h2>Acceso bloqueado</h2>
+        <div class="error-formulario" role="alert">
+            Se ha escrito mal la contraseña demasiadas veces. Por seguridad, este usuario queda bloqueado
+            durante 1 hora desde esta conexión.
+        </div>
+        <p class="acceso__ayuda">Si no recuerdas tu contraseña, pide a Oficina que te ponga una nueva.</p>
+    </section>
+</main>
+{% endblock %}
