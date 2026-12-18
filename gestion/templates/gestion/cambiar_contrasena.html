@@ -1,0 +1,25 @@
+{% extends "gestion/principal.html" %}
+
+{% block titulo %}Cambiar mi contraseña · Gregal Trace{% endblock %}
+
+{% block contenido %}
+<header class="pagina">
+    {% include "gestion/migas.html" with miga_actual="Cambiar mi contraseña" %}
+    <h1 class="pagina__titulo">Cambiar mi contraseña</h1>
+    <p class="pagina__texto">Escribe la que usas ahora y la nueva dos veces. Tiene que tener al menos 10 caracteres y no parecerse a tu nombre de usuario.</p>
+</header>
+
+<section class="panel panel--formulario">
+    <form method="post" class="formulario" novalidate>
+        {% csrf_token %}
+        {% for error in formulario.non_field_errors %}<p class="aviso aviso--error">{{ error }}</p>{% endfor %}
+        {% include "gestion/campo.html" with campo=formulario.old_password tipo="password" autocompletar="current-password" %}
+        {% include "gestion/campo.html" with campo=formulario.new_password1 tipo="password" autocompletar="new-password" %}
+        {% include "gestion/campo.html" with campo=formulario.new_password2 tipo="password" autocompletar="new-password" %}
+        <div class="formulario__botones">
+            <button type="submit" class="boton">Cambiar contraseña</button>
+            <a class="boton boton--secundario" href="{% url 'index' %}">Cancelar</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

@@ -2604,6 +2604,54 @@ button.segmento.segmento--activo { background: var(--verde-accion); color: var(-
     .tabla-contenedor:has(.tabla--resumen-mensual) { overflow-x: auto; }
 }
 
+/* Enlaces a «Cambiar contraseña» (menú del usuario y círculo de la barra del móvil) */
+a.usuario-menu__opcion, a.avatar { text-decoration: none; }
+
+/* ---------- Montaje de presupuestos (Oficina) ---------- */
+.presu { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.presu__datos { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.presu__panel { display: flex; flex-direction: column; gap: 14px; }
+.presu__titulo { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 15px; font-weight: 700; color: var(--texto); }
+.presu__paso { display: inline-grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 50%; background: var(--verde-accion); color: var(--sobre-color); font-size: 12px; font-weight: 700; }
+.presu__regenerar { margin-left: auto; gap: 6px; width: auto; padding: 0 10px; font-size: 13px; font-weight: 600; }
+.presu__zonas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.presu__zona {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    min-height: 116px; padding: 14px 12px; text-align: center; cursor: pointer;
+    border: 1.5px dashed var(--linea); border-radius: var(--radio-panel); background: var(--fondo);
+    color: var(--texto-suave); transition: border-color .15s, background .15s;
+}
+.presu__zona strong { color: var(--texto); font-size: 14px; }
+.presu__zona small { font-size: 12px; word-break: break-word; }
+.presu__zona .icono { color: var(--verde-marca); }
+.presu__zona:hover, .presu__zona--encima { border-color: var(--verde-marca); background: var(--verde-suave); }
+.presu__zona:focus-within { box-shadow: var(--foco); }
+.presu__zona--lista { border-style: solid; border-color: var(--verde-accion); background: var(--verde-suave); }
+.presu__zona--lista small { color: var(--verde-accion); font-weight: 600; }
+.presu__zona input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.presu__campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.presu__ancho { grid-column: 1 / -1; }
+.presu__descargar { gap: 8px; min-height: 48px; font-size: 16px; }
+.presu__descargar:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+.presu__mensaje { min-height: 1.2em; margin: -6px 0 0; font-size: 14px; color: var(--texto-suave); }
+.presu__mensaje--error { color: var(--rojo); }
+.presu__mensaje--ok { color: var(--verde-accion); font-weight: 600; }
+.presu__vista { position: sticky; top: 16px; }
+.presu__marco { display: flex; justify-content: center; align-items: flex-start; min-height: 420px; padding: 16px; border-radius: var(--radio-control); background: var(--fondo); }
+.presu__marco canvas { width: 100%; max-width: 620px; height: auto; background: #fff; box-shadow: 0 2px 14px rgba(0, 0, 0, .18); }
+.presu__vacio { margin: auto; padding: 40px 12px; text-align: center; color: var(--texto-suave); }
+.presu__meta { margin: 0; text-align: center; font-size: 13px; color: var(--texto-suave); }
+@media (max-width: 1100px) {
+    .presu { grid-template-columns: 1fr; }
+    .presu__vista { position: static; }
+}
+@media (max-width: 600px) {
+    .presu__zonas, .presu__campos { grid-template-columns: 1fr; }
+    .presu__zona { min-height: 84px; }
+    .presu__marco { min-height: 0; padding: 8px; }
+    .presu__titulo { flex-wrap: wrap; }
+}
+
 /* ---------- Aviso legal y privacidad (página pública) ---------- */
 .legal { min-height: 100vh; background: var(--fondo); color: var(--texto); line-height: 1.65; }
 

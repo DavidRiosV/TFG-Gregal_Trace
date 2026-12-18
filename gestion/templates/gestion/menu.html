@@ -93,6 +93,10 @@
                     <span>Estadísticas</span>
                 </a>
             {% endif %}
+            <a class="menu__enlace{% if seccion == 'presupuestos' %} menu__enlace--activo{% endif %}" href="{% url 'presupuestos' %}"{% if seccion == 'presupuestos' %} aria-current="page"{% endif %}>
+                {% include "gestion/icono.html" with nombre="presupuesto" %}
+                <span>Presupuestos</span>
+            </a>
         {% endif %}
     </nav>
 
@@ -120,6 +124,10 @@
                 {% include "gestion/icono.html" with nombre="luna" %}{% include "gestion/icono.html" with nombre="sol" %}
                 <span data-texto-tema>Modo oscuro</span>
             </button>
+            <a class="usuario-menu__opcion" href="{% url 'cambiar_contrasena' %}">
+                {% include "gestion/icono.html" with nombre="llave" %}
+                <span>Cambiar contraseña</span>
+            </a>
             <form method="post" action="{% url 'logout' %}">
                 {% csrf_token %}
                 <button type="submit" class="usuario-menu__opcion">

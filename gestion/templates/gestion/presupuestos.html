@@ -1,0 +1,108 @@
+{% extends "gestion/principal.html" %}
+{% load static %}
+
+{% block titulo %}Presupuestos · Gregal Trace{% endblock %}
+
+{% block contenido %}
+<header class="pagina">
+    {% include "gestion/migas.html" with miga_actual="Presupuestos" %}
+    <h1 class="pagina__titulo">Montaje de presupuestos</h1>
+    <p class="pagina__texto">Pone la portada de Gregal con el resumen y las notas delante del presupuesto de Presto. Los PDF no se suben al servidor: todo se hace en tu navegador.</p>
+</header>
+
+{# Las rutas de las librerías y del logo las lee js/presupuestos.js #}
+<div class="presu" id="presu"
+     data-pdfjs="{% static 'presupuestos/pdf.min.js' %}?v=6.2.108"
+     data-worker="{% static 'presupuestos/pdf.worker.min.js' %}?v=6.2.108"
+     data-logo="{% static 'presupuestos/logo-portada.jpg' %}?v=1">
+    <div class="presu__datos">
+        <section class="panel presu__panel">
+            <h2 class="presu__titulo"><span class="presu__paso">1</span>PDF de Presto</h2>
+            <div class="presu__zonas">
+                <label class="presu__zona" id="zonaPresto">
+                    {% include "gestion/icono.html" with nombre="subir" %}
+                    <strong>Presupuesto completo</strong>
+                    <small>Arrastra el PDF o pulsa para elegirlo</small>
+                    <input type="file" accept="application/pdf,.pdf" id="archivoPresto">
+                </label>
+                <label class="presu__zona" id="zonaResumen">
+                    {% include "gestion/icono.html" with nombre="subir" %}
+                    <strong>Resumen de presupuesto</strong>
+                    <small>Arrastra el PDF o pulsa para elegirlo</small>
+                    <input type="file" accept="application/pdf,.pdf" id="archivoResumen">
+                </label>
+            </div>
+            <div class="campo">
+                <label for="corte">Resumen en la portada hasta</label>
+                <div class="entrada">
+                    <select id="corte">
+                        <option value="pem">Presupuesto de ejecución material</option>
+                        <option value="total" selected>Total presupuesto general</option>
+                        <option value="asciende">«Asciende el presupuesto…» (incluido)</option>
+                        <option value="firmas">Con firmas (promotor / dirección)</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel presu__panel">
+            <h2 class="presu__titulo"><span class="presu__paso">2</span>Datos del presupuesto</h2>
+            <div class="presu__campos">
+                <div class="campo presu__ancho">
+                    <label for="titulo">Nombre del presupuesto</label>
+                    <div class="entrada"><input type="text" id="titulo" data-k="titulo" placeholder="Presupuesto instalaciones mecánicas - Obra"></div>
+                </div>
+                <div class="campo">
+                    <label for="nifCliente">N.I.F. del cliente</label>
+                    <div class="entrada"><input type="text" id="nifCliente" data-k="nifCliente" autocomplete="off"></div>
+                </div>
+                <div class="campo">
+                    <label for="numero">Número</label>
+                    <div class="entrada"><input type="text" id="numero" data-k="numero" placeholder="OB26008" autocomplete="off"></div>
+                </div>
+                <div class="campo">
+                    <label for="agente">Agente</label>
+                    <div class="entrada"><input type="text" id="agente" data-k="agente" data-recordar="1"></div>
+                </div>
+                <div class="campo">
+                    <label for="formaPago">Forma de pago</label>
+                    <div class="entrada"><input type="text" id="formaPago" data-k="formaPago" data-recordar="1"></div>
+                </div>
+                <div class="campo">
+                    <label for="fecha">Fecha</label>
+                    <div class="entrada"><input type="date" id="fecha"></div>
+                </div>
+            </div>
+            <p class="ayuda-campo">El recuadro gris de la portada lleva siempre los datos de Gregal. El nombre se rellena solo con la obra del resumen; el agente y la forma de pago se recuerdan en este dispositivo.</p>
+        </section>
+
+        <section class="panel presu__panel">
+            <h2 class="presu__titulo"><span class="presu__paso">3</span>Notas
+                <button type="button" class="boton-tabla presu__regenerar" id="regenerar">{% include "gestion/icono.html" with nombre="repetir" %}Volver a generar</button>
+            </h2>
+            <div class="campo">
+                <div class="entrada"><textarea id="notas" aria-label="Notas" data-k="notas" rows="7" placeholder="Se escriben solas al subir el resumen"></textarea></div>
+            </div>
+            <p class="ayuda-campo">Se generan con los datos del resumen. Puedes cambiarlas: si las editas, se respetan tus cambios.</p>
+        </section>
+
+        <button type="button" class="boton boton--ancho presu__descargar" id="descargar" disabled>
+            {% include "gestion/icono.html" with nombre="pdf" %}Descargar PDF final
+        </button>
+        <p class="presu__mensaje" id="mensaje" role="status"></p>
+    </div>
+
+    <section class="panel presu__panel presu__vista">
+        <h2 class="presu__titulo">Vista previa de la portada</h2>
+        <div class="presu__marco" id="marco">
+            <p class="presu__vacio">Sube el resumen de presupuesto para ver la portada.</p>
+        </div>
+        <p class="presu__meta" id="meta"></p>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{% static 'presupuestos/pdf-lib.min.js' %}?v=1.17.1"></script>
+    <script type="module" src="{% static 'js/presupuestos.js' %}?v=1"></script>
+{% endblock %}

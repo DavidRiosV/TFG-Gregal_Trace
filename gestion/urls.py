@@ -43,6 +43,8 @@ urlpatterns = [
     path('agenda/<int:pk>/eliminar/', views.asignacion_eliminar, name='asignacion_eliminar'),
     path('calendario/', views.calendario, name='calendario'),
     path('estadisticas/', views.estadisticas, name='estadisticas'),
+    path('presupuestos/', views.presupuestos, name='presupuestos'),
+    path('mi-contrasena/', views.cambiar_contrasena, name='cambiar_contrasena'),
     path('estadisticas/pedidos/', views.estadisticas_pedidos, name='estadisticas_pedidos'),
     path('economia/<str:modelo>/<int:pk>/eliminar/', views.economia_eliminar, name='economia_eliminar'),
     # Vehículos: kilometraje, revisiones (taller e ITV) y anotaciones

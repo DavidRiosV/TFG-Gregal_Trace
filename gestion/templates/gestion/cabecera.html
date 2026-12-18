@@ -8,7 +8,8 @@
         <button type="button" class="boton-icono boton-icono--claro" data-abrir-buscador aria-label="Buscar" title="Buscar">
             {% include "gestion/icono.html" with nombre="buscar" %}
         </button>
-        <span class="avatar avatar--claro" aria-hidden="true">{{ user.first_name|default:user.username|slice:":1"|upper }}</span>
+        {# El círculo con la inicial lleva a cambiar la contraseña #}
+        <a class="avatar avatar--claro" href="{% url 'cambiar_contrasena' %}" aria-label="Cambiar mi contraseña" title="Cambiar mi contraseña">{{ user.first_name|default:user.username|slice:":1"|upper }}</a>
         <button type="button" class="boton-icono boton-icono--claro boton-tema" data-cambiar-tema aria-label="Activar modo oscuro" title="Modo oscuro">
                 {% include "gestion/icono.html" with nombre="luna" %}{% include "gestion/icono.html" with nombre="sol" %}
         </button>
