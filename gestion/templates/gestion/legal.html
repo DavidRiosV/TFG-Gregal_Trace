@@ -6,15 +6,27 @@
 {% block cuerpo %}
 {# Página pública: aviso legal (LSSI art. 10), privacidad (RGPD art. 13) y cookies (LSSI art. 22.2) #}
 <main class="legal" id="contenido">
-    <p class="legal__volver"><a href="{% if user.is_authenticated %}{% url 'index' %}{% else %}{% url 'login' %}{% endif %}">← Volver</a></p>
-    <h1>Aviso legal y privacidad</h1>
-    <p class="legal__fecha">Última actualización: 17 de diciembre de 2026</p>
+    <header class="legal__cabecera">
+        <div class="legal__cabecera-dentro">
+            <a class="legal__volver" href="{% if user.is_authenticated %}{% url 'index' %}{% else %}{% url 'login' %}{% endif %}">← Volver</a>
+            <div class="legal__marca">
+                <img src="{% static 'img/logo.png' %}" alt="" width="48" height="48">
+                <div>
+                    <h1>Aviso legal y privacidad</h1>
+                    <p class="legal__fecha">Gregal Trace · Última actualización: 17 de diciembre de 2026</p>
+                </div>
+            </div>
+        </div>
+    </header>
 
     <nav class="legal__indice" aria-label="Apartados">
-        <a href="#aviso-legal">Aviso legal</a> · <a href="#privacidad">Privacidad</a> · <a href="#cookies">Cookies</a>
+        <a href="#aviso-legal">Aviso legal</a>
+        <a href="#privacidad">Privacidad</a>
+        <a href="#cookies">Cookies</a>
     </nav>
 
-    <section id="aviso-legal">
+    <div class="legal__cuerpo">
+    <section class="legal__seccion" id="aviso-legal">
         <h2>1. Aviso legal</h2>
         <p>Gregal Trace es una aplicación de uso interno de la empresa, para gestionar obras, intervenciones,
            mantenimientos, horas, material y vehículos. Solo pueden entrar las personas a las que Oficina ha dado un usuario.</p>
@@ -28,7 +40,7 @@
            y de que los datos que apunta sean correctos.</p>
     </section>
 
-    <section id="privacidad">
+    <section class="legal__seccion" id="privacidad">
         <h2>2. Protección de datos</h2>
         <p>De acuerdo con el Reglamento General de Protección de Datos (RGPD) y la Ley Orgánica 3/2018 (LOPDGDD),
            te informamos de cómo se tratan los datos en esta aplicación.</p>
@@ -76,19 +88,20 @@
            (<a href="https://www.aepd.es" rel="noopener">www.aepd.es</a>).</p>
     </section>
 
-    <section id="cookies">
+    <section class="legal__seccion" id="cookies">
         <h2>3. Cookies</h2>
         <p>La aplicación solo usa cookies técnicas, imprescindibles para que funcione. Por eso no necesitan tu consentimiento
            (art. 22.2 de la LSSI) y no aparece ningún aviso de cookies. No hay cookies de publicidad ni de analítica.</p>
-        <table class="tabla legal__tabla">
+        <div class="tabla-contenedor"><table class="tabla legal__tabla">
             <thead><tr><th>Cookie</th><th>Para qué sirve</th><th>Duración</th></tr></thead>
             <tbody>
-                <tr><td><code>sessionid</code></td><td>Mantener la sesión iniciada</td><td>10 horas</td></tr>
-                <tr><td><code>csrftoken</code></td><td>Proteger los formularios frente a envíos falsificados</td><td>1 año</td></tr>
-                <tr><td><code>__cf_bm</code> y similares</td><td>Seguridad de Cloudflare frente a bots (solo si Cloudflare la activa)</td><td>30 minutos</td></tr>
+                <tr><td data-etiqueta="Cookie"><code>sessionid</code></td><td data-etiqueta="Para qué sirve">Mantener la sesión iniciada</td><td data-etiqueta="Duración">10 horas</td></tr>
+                <tr><td data-etiqueta="Cookie"><code>csrftoken</code></td><td data-etiqueta="Para qué sirve">Proteger los formularios frente a envíos falsificados</td><td data-etiqueta="Duración">1 año</td></tr>
+                <tr><td data-etiqueta="Cookie"><code>__cf_bm</code> y similares</td><td data-etiqueta="Para qué sirve">Seguridad de Cloudflare frente a bots (solo si Cloudflare la activa)</td><td data-etiqueta="Duración">30 minutos</td></tr>
             </tbody>
-        </table>
+        </table></div>
         <p>La aplicación instalable guarda en el dispositivo una copia de los estilos y de la página «Sin conexión» para poder abrirse sin cobertura.</p>
     </section>
+    </div>
 </main>
 {% endblock %}

@@ -2605,14 +2605,80 @@ button.segmento.segmento--activo { background: var(--verde-accion); color: var(-
 }
 
 /* ---------- Aviso legal y privacidad (página pública) ---------- */
-.legal { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; line-height: 1.6; }
-.legal h1 { margin-bottom: 4px; }
-.legal h2 { margin-top: 40px; }
-.legal h3 { margin: 24px 0 4px; font-size: 16px; }
-.legal__fecha, .legal__volver a { color: var(--texto-suave); }
-.legal__indice { margin: 16px 0 8px; }
-.legal__indice a, .legal a { color: var(--verde-accion); }
-.legal__datos { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; }
-.legal__datos dt { font-weight: 700; }
+.legal { min-height: 100vh; background: var(--fondo); color: var(--texto); line-height: 1.65; }
+
+.legal__cabecera { background: var(--verde-noche); color: #D7E6CB; }
+.legal__cabecera-dentro { max-width: 820px; margin: 0 auto; padding: 24px 24px 32px; }
+.legal__volver { display: inline-block; margin-bottom: 20px; color: #D7E6CB; font-weight: 600; text-decoration: none; }
+.legal__volver:hover, .legal__volver:focus-visible { color: var(--sobre-color); text-decoration: underline; }
+.legal__marca { display: flex; align-items: center; gap: 16px; }
+.legal__marca img { flex: none; border-radius: 50%; background: var(--blanco); }
+.legal__marca h1 { margin: 0; color: var(--sobre-color); font-size: 28px; line-height: 1.2; }
+.legal__fecha { margin: 4px 0 0; font-size: 14px; color: #B9CDA9; }
+
+/* Índice: fichas que se quedan arriba al bajar */
+.legal__indice {
+    position: sticky; top: 0; z-index: 2;
+    display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
+    padding: 12px 16px;
+    background: var(--fondo);
+    border-bottom: 1px solid var(--linea);
+}
+.legal__indice a {
+    padding: 6px 14px;
+    border: 1px solid var(--linea);
+    border-radius: 999px;
+    background: var(--blanco);
+    color: var(--verde-accion);
+    font-size: 14px; font-weight: 600; text-decoration: none;
+}
+.legal__indice a:hover, .legal__indice a:focus-visible { background: var(--verde-suave); }
+
+.legal__cuerpo { max-width: 820px; margin: 0 auto; padding: 24px 24px 64px; }
+.legal__seccion {
+    margin-bottom: 20px; padding: 28px 32px;
+    background: var(--blanco);
+    border: 1px solid var(--linea);
+    border-radius: var(--radio-panel);
+    box-shadow: var(--sombra-panel);
+    scroll-margin-top: 72px;   /* que el índice fijo no tape el título al saltar */
+}
+.legal__seccion h2 { margin: 0 0 12px; font-size: 21px; color: var(--verde-accion); }
+.legal__seccion h3 { margin: 24px 0 6px; font-size: 16px; }
+.legal__seccion p, .legal__seccion ul { margin: 0 0 12px; }
+.legal__seccion ul { padding-left: 20px; }
+.legal__seccion li { margin-bottom: 6px; }
+.legal__seccion a { color: var(--verde-accion); font-weight: 600; overflow-wrap: anywhere; }
+
+.legal__datos {
+    display: grid; grid-template-columns: max-content 1fr; gap: 8px 20px;
+    margin: 16px 0; padding: 16px 20px;
+    background: var(--fondo); border-radius: var(--radio-control);
+}
+.legal__datos dt { font-weight: 700; color: var(--texto-suave); }
 .legal__datos dd { margin: 0; }
-.legal__tabla { width: 100%; margin: 12px 0; }
+
+.legal__tabla { margin: 12px 0; }
+.legal__tabla th, .legal__tabla td { padding: 10px 14px; vertical-align: top; }
+.legal__tabla code { font-size: 13px; }
+
+@media (max-width: 760px) {
+    .legal__cabecera-dentro { padding: 16px 16px 24px; }
+    .legal__volver { margin-bottom: 14px; }
+    .legal__marca img { width: 40px; height: 40px; }
+    .legal__marca h1 { font-size: 22px; }
+    .legal__indice { justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; padding: 10px 16px; }
+    .legal__indice a { flex: none; }
+    .legal__cuerpo { padding: 16px 12px 48px; }
+    .legal__seccion { padding: 20px 18px; font-size: 15px; }
+    .legal__seccion h2 { font-size: 19px; }
+    .legal__datos { grid-template-columns: 1fr; gap: 2px; padding: 14px 16px; }
+    .legal__datos dd { margin-bottom: 10px; }
+    .legal__datos dd:last-child { margin-bottom: 0; }
+    /* La tabla de cookies pasa a fichas: una por cookie, con la etiqueta delante de cada dato */
+    .legal__tabla thead { display: none; }
+    .legal__tabla, .legal__tabla tbody, .legal__tabla tr, .legal__tabla td { display: block; width: 100%; }
+    .legal__tabla tr { margin-bottom: 10px; padding: 10px 12px; border: 1px solid var(--linea); border-radius: var(--radio-control); }
+    .legal__tabla td { padding: 4px 0; border: 0; }
+    .legal__tabla td::before { content: attr(data-etiqueta) ": "; font-weight: 700; color: var(--texto-suave); }
+}
