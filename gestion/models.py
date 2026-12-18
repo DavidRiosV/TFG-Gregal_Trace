@@ -191,10 +191,15 @@ class Material(models.Model):
         ('SOP', 'Soporte'),
     ]
     clase = models.CharField(max_length=3, choices=CLASES, blank=True, default='PRI')
+    # Almacén: cuántas unidades quedan en el almacén (0 = no hay). Las horas no tienen stock.
+    stock = models.DecimalField('En almacén', max_digits=10, decimal_places=2, default=0)
 
     def nombre_puesto(self):
         """En las horas, el puesto sin la palabra «Hora»: «Hora Oficial» -> «Oficial»."""
         return self.nombre.removeprefix('Hora ').strip()
+
+    def hay_en_almacen(self):
+        return self.stock > 0
 
     def abreviatura(self):
         # Unidad corta para mostrar junto a la cantidad: 2 h, 3 ud, 40 m

@@ -2730,3 +2730,21 @@ a.usuario-menu__opcion, a.avatar { text-decoration: none; }
     .legal__tabla td { padding: 4px 0; border: 0; }
     .legal__tabla td::before { content: attr(data-etiqueta) ": "; font-weight: 700; color: var(--texto-suave); }
 }
+
+/* Almacén: unidades que quedan de cada material */
+.stock { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.stock--hay { background: var(--verde-suave); color: var(--verde-accion); }
+.stock--no { background: #FDECEC; color: var(--rojo); }
+.punto-stock { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+.punto-stock--si { background: var(--verde-accion); }
+.punto-stock--no { background: var(--rojo); }
+.stock-form { display: inline-flex; align-items: center; gap: 6px; }
+.stock-form input { width: 84px; padding: 6px 8px; border: 1px solid var(--linea); border-radius: var(--radio-control); background: var(--fondo); color: var(--texto); font: inherit; text-align: right; }
+.pestanas--seis { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+:where(:root[data-tema="oscuro"]) .stock--hay { color: #A6D485; }
+:where(:root[data-tema="oscuro"]) .stock--no { background: #3A1A1A; color: #F2A0A0; }
+@media (max-width: 760px) {
+    .tabla--almacen .stock-form { margin-top: 4px; }
+    .pestanas--cinco .pestana span, .pestanas--seis .pestana span { font-size: 10.5px; }
+    .pestanas--seis .pestana span { font-size: 9.5px; }
+}

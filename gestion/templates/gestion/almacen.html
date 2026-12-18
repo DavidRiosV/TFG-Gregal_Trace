@@ -1,0 +1,93 @@
+{% extends "gestion/principal.html" %}
+
+{% block titulo %}Almacén · Gregal Trace{% endblock %}
+
+{% block contenido %}
+{% url 'index' as url_inicio %}
+<header class="pagina">
+    {% include "gestion/migas.html" with miga_actual="Almacén" %}
+    <div class="pagina__fila">
+        <div>
+            <h1 class="pagina__titulo">Almacén</h1>
+            <p class="pagina__texto">Busca un material para ver cuántas unidades quedan.</p>
+        </div>
+    </div>
+</header>
+
+<section class="panel panel--lista">
+    <div class="barra-herramientas barra-herramientas--familias">
+        {% include "gestion/familias.html" with con_todas=True %}
+        {% include "gestion/tipos_familia.html" %}
+    </div>
+    <div class="barra-herramientas">
+        <form class="buscador" method="get" role="search">
+            {% if categoria_actual %}<input type="hidden" name="categoria" value="{{ categoria_actual }}">{% endif %}
+            {% if tipo_actual %}<input type="hidden" name="tipo" value="{{ tipo_actual }}">{% endif %}
+            {% if hay_actual %}<input type="hidden" name="hay" value="{{ hay_actual }}">{% endif %}
+            {% include "gestion/icono.html" with nombre="buscar" %}
+            <input type="search" name="q" value="{{ busqueda }}" placeholder="Buscar material (codo 32, cinta…)" aria-label="Buscar material">
+            <button type="submit" class="buscador__boton">Buscar</button>
+        </form>
+        {# Todo / lo que hay / lo que no hay #}
+        <nav class="segmentos" aria-label="Filtrar por existencias">
+            {% for boton in botones_hay %}
+                <a href="{{ boton.url }}" class="segmento{% if boton.activa %} segmento--activo{% endif %}">{% if boton.codigo %}<span class="punto-stock punto-stock--{{ boton.codigo }}" aria-hidden="true"></span>{% endif %}{{ boton.texto }} <span class="segmento__numero">{{ boton.n }}</span></a>
+            {% endfor %}
+        </nav>
+    </div>
+    <p class="barra-herramientas__total barra-herramientas__total--fila">
+        {{ materiales|length }} material{{ materiales|length|pluralize:"es" }}{% if hay_actual == 'si' %} con unidades{% elif hay_actual == 'no' %} sin unidades{% endif %}
+    </p>
+
+    {% if materiales %}
+        <div class="tabla-contenedor">
+            <table class="tabla tabla--compacta tabla--almacen">
+                <thead>
+                    <tr>
+                        <th scope="col">Material</th>
+                        <th scope="col">Tipo y familia</th>
+                        <th scope="col" class="num">En almacén</th>
+                        {% if perms.gestion.change_material %}<th scope="col" class="num">Cambiar unidades</th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for material in materiales %}
+                        <tr>
+                            <td class="tabla__material">{{ material.nombre }}</td>
+                            <td class="tabla__doble"><span>{{ material.tipo.nombre|default:"Sin tipo" }}</span><span class="tabla__detalle">{{ material.categoria.nombre }}</span></td>
+                            <td class="num">
+                                {% if material.hay_en_almacen %}
+                                    <span class="stock stock--hay">{{ material.stock|floatformat:"-2g" }} {{ material.abreviatura }}</span>
+                                {% else %}
+                                    <span class="stock stock--no">No hay</span>
+                                {% endif %}
+                            </td>
+                            {% if perms.gestion.change_material %}
+                                <td class="num">
+                                    <form method="post" action="{% url 'almacen_cambiar' material.pk %}" class="stock-form">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="volver" value="{{ url_actual }}">
+                                        <input type="number" name="stock" value="{{ material.stock|floatformat:'-2u' }}" min="0" step="any" inputmode="decimal" aria-label="Unidades de {{ material.nombre }}">
+                                        <button type="submit" class="boton-tabla" title="Guardar" aria-label="Guardar unidades de {{ material.nombre }}">✓</button>
+                                    </form>
+                                </td>
+                            {% endif %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="vacio">
+            {% if busqueda %}
+                <p>No hay ningún material que coincida con «{{ busqueda }}».</p>
+                <a href="?">Quitar la búsqueda</a>
+            {% else %}
+                <p>No hay materiales con estos filtros.</p>
+            {% endif %}
+        </div>
+    {% endif %}
+</section>
+
+{% include "gestion/volver.html" with volver_url=url_inicio volver_texto="Volver al inicio" %}
+{% endblock %}

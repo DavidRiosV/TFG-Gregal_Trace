@@ -336,7 +336,7 @@ class CitaGestionForm(CitaForm):
 class MaterialForm(forms.ModelForm):
     class Meta:
         model = Material
-        fields = ['nombre', 'categoria', 'tipo', 'clase', 'unidad', 'precio', 'proveedor']
+        fields = ['nombre', 'categoria', 'tipo', 'clase', 'unidad', 'precio', 'stock', 'proveedor']
         labels = {
             'nombre': 'Nombre',
             'categoria': 'Familia',
@@ -344,16 +344,19 @@ class MaterialForm(forms.ModelForm):
             'clase': 'Clase',
             'unidad': 'Unidad',
             'precio': 'Precio por unidad (€)',
+            'stock': 'En almacén',
             'proveedor': 'Proveedor',
         }
         help_texts = {
             'precio': 'Cambiar el precio no modifica los apuntes ya hechos: cada apunte guarda el precio de su día.',
             'proveedor': 'Elige uno de la lista o escribe uno nuevo.',
+            'stock': 'Cuántas unidades hay ahora en el almacén (0 si no queda).',
         }
         error_messages = {'nombre': {'unique': 'Ya hay un material con ese nombre.'}}
         widgets = {
             'clase': forms.RadioSelect(),
             'precio': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'inputmode': 'decimal'}),
+            'stock': forms.NumberInput(attrs={'step': 'any', 'min': '0', 'inputmode': 'decimal'}),
             'proveedor': forms.TextInput(attrs={'list': 'proveedores', 'autocomplete': 'off'}),
         }
 
@@ -367,6 +370,8 @@ class MaterialForm(forms.ModelForm):
         self.familia_de_tipo = {str(tipo.pk): tipo.categoria_id for tipo in self.fields['tipo'].queryset}
         # Las tres clases y, al final, «Sin clase» para mano de obra y servicios
         self.fields['clase'].choices = Material.CLASES + [('', 'Sin clase (mano de obra)')]
+        # Las unidades en almacén se pueden dejar vacías (= 0)
+        self.fields['stock'].required = False
 
     def clean(self):
         super().clean()
@@ -377,6 +382,12 @@ class MaterialForm(forms.ModelForm):
         precio = self.cleaned_data.get('precio')
         if precio is not None and precio < 0:
             self.add_error('precio', 'El precio no puede ser negativo.')
+        # Almacén: vacío cuenta como 0 (no hay); no puede ser negativo
+        stock = self.cleaned_data.get('stock')
+        if stock is None and 'stock' not in self.errors:
+            self.cleaned_data['stock'] = 0
+        elif stock is not None and stock < 0:
+            self.add_error('stock', 'Las unidades en almacén no pueden ser negativas.')
         # Proveedor: si ya existe escrito con otras mayúsculas, se usa el que ya hay
         proveedor = limpiar_texto(self.cleaned_data.get('proveedor', ''))
         if proveedor:

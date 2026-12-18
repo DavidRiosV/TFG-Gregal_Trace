@@ -9,7 +9,7 @@
     </a>
 
     <details class="pestana-grupo">
-        <summary class="pestana{% if seccion == 'obras' or seccion == 'intervenciones' or seccion == 'mantenimientos' or seccion == 'urgencias' %} pestana--activa{% endif %}">
+        <summary class="pestana{% if seccion == 'obras' or seccion == 'intervenciones' or seccion == 'mantenimientos' or seccion == 'urgencias' or seccion == 'almacen' %} pestana--activa{% endif %}">
             {% include "gestion/icono.html" with nombre="obras" %}<span>Trabajos</span>
         </summary>
         <div class="pestana-grupo__panel">
@@ -22,6 +22,9 @@
             {% endfor %}
             <a class="pestana-grupo__enlace{% if seccion == 'urgencias' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'urgencias' %}">
                 {% include "gestion/icono.html" with nombre="urgencias" %}<span>Urgencias</span>
+            </a>
+            <a class="pestana-grupo__enlace{% if seccion == 'almacen' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'almacen' %}">
+                {% include "gestion/icono.html" with nombre="almacen" %}<span>Almacén</span>
             </a>
         </div>
     </details>
@@ -67,7 +70,7 @@
 </nav>
 {% else %}
 {% with tiene_vehiculo=user.vehiculos.exists %}
-<nav class="pestanas {% if tiene_vehiculo %}pestanas--cinco{% else %}pestanas--cuatro{% endif %}" aria-label="Menú">
+<nav class="pestanas {% if tiene_vehiculo %}pestanas--seis{% else %}pestanas--cinco{% endif %}" aria-label="Menú">
     <a class="pestana{% if seccion == 'inicio' %} pestana--activa{% endif %}" href="{% url 'index' %}">
         {% include "gestion/icono.html" with nombre="inicio" %}<span>Inicio</span>
     </a>
@@ -93,6 +96,9 @@
         <span class="pestana__circulo">{% include "gestion/icono.html" with nombre="mas" %}</span><span>Urgencia</span>
     </a>
 
+    <a class="pestana{% if seccion == 'almacen' %} pestana--activa{% endif %}" href="{% url 'almacen' %}">
+        {% include "gestion/icono.html" with nombre="almacen" %}<span>Almacén</span>
+    </a>
     {% if tiene_vehiculo %}
         <a class="pestana{% if seccion == 'vehiculos' %} pestana--activa{% endif %}" href="{% url 'lista_vehiculos' %}">
             {% include "gestion/icono.html" with nombre="vehiculo" %}<span>Vehículo</span>

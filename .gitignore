@@ -19,3 +19,5 @@ media/
 # Token de Cloudflare Tunnel
 .env.tunel
 gestion/fixtures/datos_real.json
+# Unidades reales del almacén (datos de la empresa): se copian al servidor con scp
+gestion/fixtures/stock_almacen.json

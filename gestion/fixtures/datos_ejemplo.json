@@ -251,7 +251,8 @@
         "unidad": "M",
         "precio": "2.10",
         "proveedor": "Suministros Llevant",
-        "clase": "PRI"
+        "clase": "PRI",
+        "stock": "22.00"
     }
 },
 {
@@ -264,7 +265,8 @@
         "unidad": "M",
         "precio": "2.90",
         "proveedor": "Suministros Llevant",
-        "clase": "PRI"
+        "clase": "PRI",
+        "stock": "0.00"
     }
 },
 {
@@ -277,7 +279,8 @@
         "unidad": "M",
         "precio": "3.40",
         "proveedor": "Suministros Llevant",
-        "clase": "PRI"
+        "clase": "PRI",
+        "stock": "36.00"
     }
 },
 {
@@ -290,7 +293,8 @@
         "unidad": "M",
         "precio": "2.60",
         "proveedor": "Suministros Llevant",
-        "clase": "PRI"
+        "clase": "PRI",
+        "stock": "3.00"
     }
 },
 {
@@ -303,7 +307,8 @@
         "unidad": "UD",
         "precio": "7.50",
         "proveedor": "Suministros Llevant",
-        "clase": "ACC"
+        "clase": "ACC",
+        "stock": "10.00"
     }
 },
 {
@@ -316,7 +321,8 @@
         "unidad": "UD",
         "precio": "9.80",
         "proveedor": "Suministros Llevant",
-        "clase": "ACC"
+        "clase": "ACC",
+        "stock": "0.00"
     }
 },
 {
@@ -329,7 +335,8 @@
         "unidad": "UD",
         "precio": "14.20",
         "proveedor": "Suministros Llevant",
-        "clase": "ACC"
+        "clase": "ACC",
+        "stock": "24.00"
     }
 },
 {
@@ -342,7 +349,8 @@
         "unidad": "UD",
         "precio": "2.40",
         "proveedor": "Suministros Llevant",
-        "clase": "ACC"
+        "clase": "ACC",
+        "stock": "31.00"
     }
 },
 {
@@ -355,7 +363,8 @@
         "unidad": "UD",
         "precio": "0.90",
         "proveedor": "Suministros Llevant",
-        "clase": "ACC"
+        "clase": "ACC",
+        "stock": "38.00"
     }
 },
 {
@@ -368,7 +377,8 @@
         "unidad": "UD",
         "precio": "1.20",
         "proveedor": "Suministros Llevant",
-        "clase": "ACC"
+        "clase": "ACC",
+        "stock": "0.00"
     }
 },
 {
@@ -381,7 +391,8 @@
         "unidad": "UD",
         "precio": "64.00",
         "proveedor": "Suministros Llevant",
-        "clase": "PRI"
+        "clase": "PRI",
+        "stock": "12.00"
     }
 },
 {
@@ -394,7 +405,8 @@
         "unidad": "UD",
         "precio": "118.00",
         "proveedor": "Suministros Llevant",
-        "clase": "PRI"
+        "clase": "PRI",
+        "stock": "19.00"
     }
 },
 {
@@ -407,7 +419,8 @@
         "unidad": "UD",
         "precio": "245.00",
         "proveedor": "Termoclima Balear",
-        "clase": "PRI"
+        "clase": "PRI",
+        "stock": "26.00"
     }
 },
 {
@@ -420,7 +433,8 @@
         "unidad": "UD",
         "precio": "1320.00",
         "proveedor": "Termoclima Balear",
-        "clase": "PRI"
+        "clase": "PRI",
+        "stock": "0.00"
     }
 },
 {
@@ -433,7 +447,8 @@
         "unidad": "UD",
         "precio": "32.00",
         "proveedor": "Termoclima Balear",
-        "clase": "PRI"
+        "clase": "PRI",
+        "stock": "40.00"
     }
 },
 {
@@ -446,7 +461,8 @@
         "unidad": "UD",
         "precio": "46.00",
         "proveedor": "Termoclima Balear",
-        "clase": "PRI"
+        "clase": "PRI",
+        "stock": "7.00"
     }
 },
 {
@@ -459,7 +475,8 @@
         "unidad": "UD",
         "precio": "11.50",
         "proveedor": "Termoclima Balear",
-        "clase": "PRI"
+        "clase": "PRI",
+        "stock": "14.00"
     }
 },
 {
@@ -472,7 +489,8 @@
         "unidad": "UD",
         "precio": "8.90",
         "proveedor": "Termoclima Balear",
-        "clase": "ACC"
+        "clase": "ACC",
+        "stock": "0.00"
     }
 },
 {
@@ -485,7 +503,8 @@
         "unidad": "UD",
         "precio": "690.00",
         "proveedor": "Climatec Illes",
-        "clase": "PRI"
+        "clase": "PRI",
+        "stock": "28.00"
     }
 },
 {
@@ -498,7 +517,8 @@
         "unidad": "UD",
         "precio": "4100.00",
         "proveedor": "Climatec Illes",
-        "clase": "PRI"
+        "clase": "PRI",
+        "stock": "35.00"
     }
 },
 {
@@ -511,7 +531,8 @@
         "unidad": "UD",
         "precio": "19.00",
         "proveedor": "Climatec Illes",
-        "clase": "SOP"
+        "clase": "SOP",
+        "stock": "2.00"
     }
 },
 {
@@ -524,7 +545,8 @@
         "unidad": "UD",
         "precio": "9.50",
         "proveedor": "Climatec Illes",
-        "clase": "SOP"
+        "clase": "SOP",
+        "stock": "0.00"
     }
 },
 {
@@ -537,7 +559,8 @@
         "unidad": "M",
         "precio": "9.80",
         "proveedor": "Climatec Illes",
-        "clase": "PRI"
+        "clase": "PRI",
+        "stock": "16.00"
     }
 },
 {
@@ -550,7 +573,8 @@
         "unidad": "M",
         "precio": "1.10",
         "proveedor": "Climatec Illes",
-        "clase": "PRI"
+        "clase": "PRI",
+        "stock": "23.00"
     }
 },
 {
@@ -563,7 +587,8 @@
         "unidad": "M",
         "precio": "0.95",
         "proveedor": "Electro Ponent",
-        "clase": "PRI"
+        "clase": "PRI",
+        "stock": "30.00"
     }
 },
 {
@@ -576,7 +601,8 @@
         "unidad": "M",
         "precio": "1.45",
         "proveedor": "Electro Ponent",
-        "clase": "PRI"
+        "clase": "PRI",
+        "stock": "0.00"
     }
 },
 {
@@ -589,7 +615,8 @@
         "unidad": "M",
         "precio": "5.30",
         "proveedor": "Electro Ponent",
-        "clase": "PRI"
+        "clase": "PRI",
+        "stock": "4.00"
     }
 },
 {
@@ -602,7 +629,8 @@
         "unidad": "UD",
         "precio": "12.40",
         "proveedor": "Electro Ponent",
-        "clase": "ACC"
+        "clase": "ACC",
+        "stock": "11.00"
     }
 },
 {
@@ -615,7 +643,8 @@
         "unidad": "UD",
         "precio": "38.00",
         "proveedor": "Electro Ponent",
-        "clase": "ACC"
+        "clase": "ACC",
+        "stock": "18.00"
     }
 },
 {
@@ -628,7 +657,8 @@
         "unidad": "UD",
         "precio": "11.80",
         "proveedor": "Electro Ponent",
-        "clase": "ACC"
+        "clase": "ACC",
+        "stock": "0.00"
     }
 },
 {
@@ -641,7 +671,8 @@
         "unidad": "UD",
         "precio": "6.20",
         "proveedor": "Electro Ponent",
-        "clase": "ACC"
+        "clase": "ACC",
+        "stock": "32.00"
     }
 },
 {
@@ -654,7 +685,8 @@
         "unidad": "UD",
         "precio": "145.00",
         "proveedor": "SolarMed Mallorca",
-        "clase": "PRI"
+        "clase": "PRI",
+        "stock": "39.00"
     }
 },
 {
@@ -667,7 +699,8 @@
         "unidad": "UD",
         "precio": "210.00",
         "proveedor": "SolarMed Mallorca",
-        "clase": "SOP"
+        "clase": "SOP",
+        "stock": "6.00"
     }
 },
 {
@@ -680,7 +713,8 @@
         "unidad": "UD",
         "precio": "1250.00",
         "proveedor": "SolarMed Mallorca",
-        "clase": "PRI"
+        "clase": "PRI",
+        "stock": "0.00"
     }
 },
 {
@@ -693,7 +727,8 @@
         "unidad": "UD",
         "precio": "1890.00",
         "proveedor": "SolarMed Mallorca",
-        "clase": "PRI"
+        "clase": "PRI",
+        "stock": "20.00"
     }
 },
 {
@@ -706,7 +741,8 @@
         "unidad": "UD",
         "precio": "89.00",
         "proveedor": "Electro Ponent",
-        "clase": "PRI"
+        "clase": "PRI",
+        "stock": "27.00"
     }
 },
 {
@@ -719,7 +755,8 @@
         "unidad": "UD",
         "precio": "640.00",
         "proveedor": "Aquapool Sud",
-        "clase": "PRI"
+        "clase": "PRI",
+        "stock": "34.00"
     }
 },
 {
@@ -732,7 +769,8 @@
         "unidad": "UD",
         "precio": "7.20",
         "proveedor": "Aquapool Sud",
-        "clase": "PRI"
+        "clase": "PRI",
+        "stock": "0.00"
     }
 },
 {

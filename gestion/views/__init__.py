@@ -7,6 +7,7 @@ from .microsoft import *  # noqa: F401,F403
 from .citas import *  # noqa: F401,F403
 from .albaranes import *  # noqa: F401,F403
 from .catalogo import *  # noqa: F401,F403
+from .almacen import *  # noqa: F401,F403
 from .empleados import *  # noqa: F401,F403
 from .estadisticas import *  # noqa: F401,F403
 from .vehiculos import *  # noqa: F401,F403

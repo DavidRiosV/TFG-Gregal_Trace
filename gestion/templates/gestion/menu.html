@@ -30,6 +30,12 @@
             {% include "gestion/icono.html" with nombre="urgencias" %}
             <span>Urgencias</span>
         </a>
+        {% if perms.gestion.view_material %}
+            <a class="menu__enlace{% if seccion == 'almacen' %} menu__enlace--activo{% endif %}" href="{% url 'almacen' %}"{% if seccion == 'almacen' %} aria-current="page"{% endif %}>
+                {% include "gestion/icono.html" with nombre="almacen" %}
+                <span>Almacén</span>
+            </a>
+        {% endif %}
         {% if not perms.gestion.change_proyecto %}
             <a class="menu__enlace{% if seccion == 'calendario' %} menu__enlace--activo{% endif %}" href="{% url 'calendario' %}"{% if seccion == 'calendario' %} aria-current="page"{% endif %}>
                 {% include "gestion/icono.html" with nombre="cita" %}
