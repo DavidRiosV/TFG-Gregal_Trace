@@ -64,6 +64,21 @@ class PruebasApi(PruebaBase):
         proyecto.refresh_from_db()
         self.assertEqual(proyecto.nombre, 'INT26087 · FV Baterías Sa Sinia 2')
 
+    def test_reconoce_el_trabajo_creado_a_mano_sin_numero(self):
+        hecho_a_mano = Proyecto.objects.create(nombre='INT26050 · Pinzones', cliente='X', tipo='INT')
+        otro = Proyecto.objects.create(nombre='INT26034.02 · Cala Serena', cliente='X', tipo='INT')
+        total = Proyecto.objects.count()
+        respuesta = self.post_json('api_trabajo', {'numero': 'int26050', 'nombre': 'Pinzones', 'cliente': 'Y'})
+        self.assertEqual(respuesta.status_code, 200)
+        hecho_a_mano.refresh_from_db()
+        self.assertEqual(hecho_a_mano.numero, 'INT26050')
+        self.assertEqual(hecho_a_mano.cliente, 'X')  # lo demás no se toca
+        # INT26034 no es INT26034.02: se crea aparte
+        self.assertEqual(self.post_json('api_trabajo', {'numero': 'INT26034', 'nombre': 'Cala Serena'}).status_code, 201)
+        otro.refresh_from_db()
+        self.assertEqual(otro.numero, '')
+        self.assertEqual(Proyecto.objects.count(), total + 1)
+
     def test_no_toca_los_trabajos_creados_a_mano(self):
         self.obra.numero = 'INT26087'
         self.obra.save()

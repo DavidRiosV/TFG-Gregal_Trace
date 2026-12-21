@@ -212,6 +212,10 @@ def asignar_obra(albaran, proyecto):
     return apuntadas
 
 
+# Prefijo del origen de los albaranes antiguos que se suben de una vez desde OneDrive o el correo
+ORIGEN_HISTORICO = 'historico:'
+
+
 def referencia_de(datos):
     # «Saltoki» + «4512» -> «Saltoki 4512»
     return ' '.join(filter(None, [str(datos.get('proveedor') or '').strip(),
@@ -254,6 +258,12 @@ def procesar(albaran, datos, materiales):
     if not albaran.proyecto_id:
         numero = ''.join(str(datos.get('obra') or '').split()).upper()
         albaran.proyecto = Proyecto.objects.filter(numero=numero).first() if numero else None
+    # Albaranes antiguos que se suben de golpe (origen «historico:...»): si no son de un trabajo abierto
+    # no se guardan, para no llenar «Sin obra» con albaranes de obras ya acabadas
+    if not albaran.proyecto_id and albaran.origen.startswith(ORIGEN_HISTORICO):
+        log.info('Descartado %s: no es de ningún trabajo abierto', albaran.origen)
+        borrar(albaran)
+        return None
     return guardar_lineas(albaran, datos, materiales)
 
 

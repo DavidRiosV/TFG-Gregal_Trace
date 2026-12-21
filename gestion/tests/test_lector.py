@@ -172,6 +172,12 @@ class PruebasAlbaranesDeOneDrive(PruebaBase):
         self.assertFalse(Albaran.objects.exists())
         self.assertFalse(Consumo.objects.exists())
 
+    def test_los_antiguos_sin_trabajo_abierto_no_se_guardan(self):
+        self.subir(self.datos(obra='INT20001'), origen='historico:onedrive:1')
+        self.assertFalse(Albaran.objects.exists())
+        self.subir(self.datos(), origen='historico:onedrive:2')
+        self.assertEqual(Albaran.objects.get().proyecto, self.obra)
+
     def test_sin_obra_espera_a_que_oficina_la_asigne(self):
         self.subir(self.datos(obra=''))
         albaran = Albaran.objects.get()

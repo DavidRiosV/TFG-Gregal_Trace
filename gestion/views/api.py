@@ -80,6 +80,15 @@ def api_trabajo(request):
     cliente = str(datos.get('cliente') or '').strip()[:150]
     nombre_completo = f'{numero} · {nombre}'[:150]
     existente = Proyecto.objects.filter(numero=numero).select_related('creado_por').first()
+    if not existente:
+        # Trabajo creado a mano antes de que hubiera campo Número («INT26087 · ...»): se le pone el número
+        # en vez de crear otro igual. «INT26034.02 ...» no vale para INT26034
+        for candidato in Proyecto.objects.filter(numero='', nombre__istartswith=numero):
+            siguiente = candidato.nombre[len(numero):len(numero) + 1]
+            if not siguiente or (not siguiente.isalnum() and siguiente != '.'):
+                candidato.numero = numero
+                candidato.save(update_fields=['numero'])
+                return JsonResponse({'id': candidato.pk, 'creado': False, 'actualizado': True})
     if existente:
         actualizado = False
         if (existente.creado_por and existente.creado_por.username == USUARIO_AUTOMATICO
