@@ -30,8 +30,8 @@
                                             </optgroup>
                                         {% endfor %}
                                     </select>
-                                    <button type="submit" class="boton-tabla">Apuntar</button>
-                                    <button type="submit" class="boton-tabla" formaction="{% url 'linea_albaran_descartar' linea.pk %}" formnovalidate>Descartar</button>
+                                    <button type="submit" class="boton-tabla" aria-label="Apuntar" title="Apuntar">{% include "gestion/icono.html" with nombre="hecho" %}</button>
+                                    <button type="submit" class="boton-tabla boton-tabla--peligro" formaction="{% url 'linea_albaran_descartar' linea.pk %}" formnovalidate aria-label="Descartar" title="Descartar">{% include "gestion/icono.html" with nombre="descartar" %}</button>
                                 </form>
                             {% endif %}
                         </li>
@@ -45,7 +45,7 @@
     {% if albaran.lectura != 'PEN' and perms.gestion.change_albaran %}
         <form method="post" action="{% url 'albaran_leer' albaran.pk %}" class="lectura-albaran__releer">
             {% csrf_token %}
-            <button type="submit" class="boton-tabla">Volver a leer</button>
+            <button type="submit" class="boton-tabla" aria-label="Volver a leer" title="Volver a leer">{% include "gestion/icono.html" with nombre="repetir" %}</button>
         </form>
     {% endif %}
 </li>
