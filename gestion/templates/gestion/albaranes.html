@@ -15,6 +15,50 @@
     <div class="cifra"><span class="cifra__valor">{{ albaranes_mes }}</span><span class="cifra__nombre">Subidos este mes</span></div>
 </div>
 
+{# Albaranes que llegaron de OneDrive y Claude no supo de qué obra son: Oficina elige el trabajo #}
+{% if sin_obra %}
+<section class="panel panel--lista sin-obra" id="sin-obra">
+    <h2 class="panel__titulo">Sin obra <span class="segmento__numero">{{ sin_obra|length }}</span></h2>
+    <p class="sin-obra__ayuda">Han llegado desde OneDrive y no se ha encontrado de qué trabajo son. Ábrelos, elige el trabajo y se apuntará su material.</p>
+    <ul class="albaranes">
+        {% for albaran in sin_obra %}
+            <li class="albaran">
+                <a class="albaran__abrir" href="{% url 'albaran_ver' albaran.pk %}" target="_blank" rel="noopener">
+                    <span class="albaran__icono" aria-hidden="true">{{ albaran.etiqueta }}</span>
+                    <span class="albaran__datos">
+                        <span class="albaran__titulo">{{ albaran.descripcion|default:albaran.nombre_archivo }}</span>
+                        <span class="albaran__meta">{{ albaran.nombre_archivo }} · {{ albaran.fecha|date:"d/m/Y H:i" }}</span>
+                    </span>
+                    <span class="albaran__ver">{% include "gestion/icono.html" with nombre="abrir" %}<span>Ver</span></span>
+                </a>
+                {% if perms.gestion.delete_albaran %}
+                    <form method="post" action="{% url 'albaran_eliminar' albaran.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar albarán" title="Eliminar" onclick="return confirm('Se borrará «{{ albaran.descripcion|default:albaran.nombre_archivo|escapejs }}» de la web (en OneDrive se queda).');">{% include "gestion/icono.html" with nombre="borrar" %}</button>
+                    </form>
+                {% endif %}
+            </li>
+            <li class="lectura-albaran">
+                <form method="post" action="{% url 'albaran_asignar' albaran.pk %}" class="linea-albaran__elegir sin-obra__asignar">
+                    {% csrf_token %}
+                    <select name="proyecto" aria-label="Trabajo de «{{ albaran.descripcion|default:albaran.nombre_archivo }}»" required>
+                        <option value="">¿De qué trabajo es?</option>
+                        {% regroup trabajos_abiertos by get_tipo_display as tipos %}
+                        {% for tipo in tipos %}
+                            <optgroup label="{{ tipo.grouper }}">
+                                {% for trabajo in tipo.list %}<option value="{{ trabajo.pk }}">{{ trabajo.nombre }}{% if trabajo.cliente %} · {{ trabajo.cliente }}{% endif %}</option>{% endfor %}
+                            </optgroup>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="boton-tabla">Asignar</button>
+                </form>
+            </li>
+            {% if albaran.lectura %}{% include "gestion/lineas_albaran.html" %}{% endif %}
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+
 <section class="panel panel--lista">
     <div class="barra-herramientas">
         <form class="buscador" method="get" role="search">

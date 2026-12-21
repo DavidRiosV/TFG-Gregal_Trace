@@ -177,6 +177,18 @@ MICROSOFT_DOMINIO = env('MICROSOFT_DOMINIO', default='instalacionesgregal.com')
 # Aviso por WhatsApp al agendar un trabajo (por ejemplo, el webhook de un flujo de n8n). Vacío: sin avisos
 WHATSAPP_WEBHOOK_URL = env('WHATSAPP_WEBHOOK_URL', default='')
 
+# Entrada para n8n (/api/...): crear los trabajos de Notion y subir los albaranes de OneDrive.
+# n8n manda la clave en la cabecera «Authorization: Bearer <clave>». Vacía: la entrada está cerrada.
+# Una clave larga y aleatoria: python -c "import secrets; print(secrets.token_urlsafe(32))"
+API_TOKEN = env('API_TOKEN', default='')
+
+# Lectura automática de albaranes con Claude (gestion/lector.py). Vacía: los albaranes no se leen.
+# La clave se crea en https://platform.claude.com (API keys)
+ANTHROPIC_API_KEY = env('ANTHROPIC_API_KEY', default='')
+ALBARANES_MODELO = env('ALBARANES_MODELO', default='claude-opus-5-5')
+# Se leen aparte para que quien sube el albarán no espere (en las pruebas, al momento)
+ALBARANES_EN_SEGUNDO_PLANO = True
+
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field
 

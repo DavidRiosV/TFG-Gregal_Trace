@@ -71,6 +71,9 @@ class Proyecto(models.Model):
     ]
 
     nombre = models.CharField(max_length=150)
+    # Número de la intervención en Notion y en la carpeta de OneDrive (INT26087). Con él n8n sabe
+    # a qué trabajo va cada cosa. Vacío en los trabajos creados a mano sin número
+    numero = models.CharField('Número', max_length=20, blank=True, db_index=True)
     # Cliente del trabajo. Texto libre: al escribirlo se sugieren los clientes que ya existen
     cliente = models.CharField(max_length=150, blank=True)
     tipo = models.CharField(max_length=3, choices=TIPOS, default='OBR')
@@ -357,7 +360,10 @@ class Nota(models.Model):
 
 
 def ruta_albaran(albaran, nombre):
-    # Cada albarán se guarda en la carpeta de su proyecto: media/albaranes/proyecto_12/factura.pdf
+    # Cada albarán se guarda en la carpeta de su proyecto: media/albaranes/proyecto_12/factura.pdf.
+    # Los que llegan de OneDrive sin saber aún de qué obra son, en media/albaranes/sin_obra/
+    if not albaran.proyecto_id:
+        return f'albaranes/sin_obra/{nombre}'
     return f'albaranes/proyecto_{albaran.proyecto_id}/{nombre}'
 
 
@@ -376,7 +382,9 @@ FORMATOS_ALBARAN = {
 
 # Albaranes (PDF o foto) y fotos de la obra de un proyecto. Los sube cualquiera; los borra Oficina
 class Albaran(models.Model):
-    proyecto = models.ForeignKey(Proyecto, on_delete=models.CASCADE, related_name='albaranes')
+    # Vacío solo en los que sube n8n desde OneDrive cuando Claude no ha sabido de qué obra son:
+    # esperan en Albaranes > «Sin obra» a que Oficina les asigne el trabajo
+    proyecto = models.ForeignKey(Proyecto, on_delete=models.CASCADE, related_name='albaranes', null=True, blank=True)
     archivo = models.FileField(upload_to=ruta_albaran)
     # Proveedor o número de albarán, para reconocerlo sin abrirlo
     descripcion = models.CharField(max_length=120, blank=True)
@@ -388,6 +396,21 @@ class Albaran(models.Model):
     tipo = models.CharField(max_length=3, choices=TIPOS, default='ALB')
     subido_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='albaranes')
     fecha = models.DateTimeField(auto_now_add=True)
+    # Id del archivo en OneDrive cuando lo sube n8n: así el mismo archivo no se sube dos veces
+    origen = models.CharField(max_length=200, blank=True, db_index=True)
+    # Lectura automática de los albaranes (lector.py): Claude saca las líneas y se apuntan solas
+    LECTURAS = [
+        ('', 'Sin leer'),
+        ('PEN', 'Leyendo'),
+        ('OK', 'Leído'),
+        ('ERR', 'No se ha podido leer'),
+    ]
+    lectura = models.CharField(max_length=3, choices=LECTURAS, blank=True, default='')
+    # Por qué no se ha podido leer (para Oficina)
+    lectura_nota = models.CharField(max_length=300, blank=True)
+    # Proveedor y número del albarán leídos («SALTOKI 4512»): para no apuntar dos veces el mismo albarán
+    # si lo sube un operario y también llega desde OneDrive
+    referencia = models.CharField(max_length=120, blank=True, db_index=True)
 
     class Meta:
         ordering = ['-fecha', '-id']
@@ -424,8 +447,37 @@ class Albaran(models.Model):
             return f'{max(1, round(tamano / 1024))} KB'
         return f'{tamano / (1024 * 1024):.1f} MB'.replace('.', ',')
 
+    def lineas_por_revisar(self):
+        return [linea for linea in self.lineas.all() if linea.estado == 'REV']
+
     def __str__(self):
-        return f"Albarán de {self.proyecto.nombre}"
+        return f"Albarán de {self.proyecto.nombre}" if self.proyecto_id else f"Albarán sin obra ({self.nombre_archivo()})"
+
+
+# Cada línea que se ha leído de un albarán. Si se reconoce el material del catálogo se apunta sola
+# (consumo); si no, se queda «por revisar» hasta que Oficina elige el material o la descarta
+class LineaAlbaran(models.Model):
+    ESTADOS = [
+        ('APU', 'Apuntada'),
+        ('REV', 'Por revisar'),
+        ('DES', 'Descartada'),
+    ]
+    albaran = models.ForeignKey(Albaran, on_delete=models.CASCADE, related_name='lineas')
+    # Lo que pone el albarán, tal cual («TUBO MULTICAPA 20X2 PEX-AL-PEX»)
+    texto = models.CharField(max_length=200)
+    referencia = models.CharField(max_length=60, blank=True)
+    cantidad = models.DecimalField(max_digits=10, decimal_places=2)
+    # Precio por unidad del albarán (sin IVA). Vacío si no lo trae
+    precio = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    material = models.ForeignKey(Material, on_delete=models.SET_NULL, null=True, blank=True, related_name='lineas_albaran')
+    consumo = models.OneToOneField(Consumo, on_delete=models.SET_NULL, null=True, blank=True, related_name='linea_albaran')
+    estado = models.CharField(max_length=3, choices=ESTADOS, default='REV')
+
+    class Meta:
+        ordering = ['id']
+
+    def __str__(self):
+        return f'{self.cantidad} × {self.texto}'
 
 
 class Asignacion(models.Model):

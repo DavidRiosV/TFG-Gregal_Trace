@@ -9,6 +9,7 @@ from django.urls import reverse
 
 from ..economia import anios_de_proyecto, material_por_clase, reparto_presupuesto, resumen
 from ..forms import AlbaranForm, CertificacionForm, CitaForm, ConsumoForm, EconomiaForm, GastoSubcontrataForm, HorasForm, NotaForm
+from ..lector import lanzar_lectura
 from ..models import Certificacion, Consumo, GastoSubcontrata, horas_texto, Material, Nota, precio_hora, Proyecto, Usuario
 from .comun import datos_menu, filtros_material, slug_del_tipo, url_con_filtros
 
@@ -133,7 +134,10 @@ def detalle_proyecto(request, pk):
                 albaran.proyecto = proyecto
                 albaran.subido_por = request.user
                 albaran.save()
-                messages.success(request, f'Albarán «{albaran.descripcion or albaran.nombre_archivo()}» subido.')
+                # Si está activada, Claude lo lee aparte y apunta su material
+                lanzar_lectura(albaran)
+                aviso = ' Se está leyendo para apuntar su material.' if albaran.lectura else ''
+                messages.success(request, f'Albarán «{albaran.descripcion or albaran.nombre_archivo()}» subido.{aviso}')
                 return redirect(reverse('detalle_proyecto', args=[proyecto.pk]) + '#albaranes')
 
         elif enviado == 'horas' and puede_apuntar:
@@ -198,7 +202,10 @@ def detalle_proyecto(request, pk):
         'formulario_cita': formulario_cita,
         'pestana': pestana,
         'notas': proyecto.notas.select_related('autor'),
-        'albaranes': proyecto.albaranes.select_related('subido_por'),
+        'albaranes': proyecto.albaranes.select_related('subido_por').prefetch_related('lineas__material'),
+        # Para elegir el material de las líneas de albarán por revisar (Oficina)
+        'materiales_albaran': (Material.objects.exclude(unidad='H').select_related('categoria').order_by('categoria__orden', 'nombre')
+                               if request.user.has_perm('gestion.change_albaran') else []),
         # Citas: primero las que quedan; luego las pasadas, de la más reciente a la más antigua
         'citas_proximas': proyecto.citas.filter(fecha__gte=date.today()),
         'citas_pasadas': proyecto.citas.filter(fecha__lt=date.today()).order_by('-fecha', '-hora'),

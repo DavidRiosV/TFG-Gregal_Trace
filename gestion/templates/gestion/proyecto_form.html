@@ -18,6 +18,7 @@
             <div class="error-formulario" role="alert">{{ error }}</div>
         {% endfor %}
 
+        {% include "gestion/campo_widget.html" with campo=formulario.numero %}
         {% include "gestion/campo.html" with campo=formulario.nombre %}
         {% include "gestion/campo_widget.html" with campo=formulario.cliente %}
         {# Sugerencias para el campo Cliente: los clientes que ya existen #}

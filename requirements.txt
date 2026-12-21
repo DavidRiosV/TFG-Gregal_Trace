@@ -4,3 +4,5 @@ gunicorn~=23.0
 psycopg[binary]~=3.2
 reportlab~=4.2
 django-axes~=8.0.0
+# Lectura automática de albaranes (API de Claude)
+anthropic~=2.23

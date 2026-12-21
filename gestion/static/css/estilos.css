@@ -2748,3 +2748,27 @@ a.usuario-menu__opcion, a.avatar { text-decoration: none; }
     .pestanas--cinco .pestana span, .pestanas--seis .pestana span { font-size: 10.5px; }
     .pestanas--seis .pestana span { font-size: 9.5px; }
 }
+
+/* ---------- Lectura automática de albaranes: líneas apuntadas y por revisar ---------- */
+.albaranes li.lectura-albaran { border-top: 0; padding: 0 20px 14px 80px; }
+.lectura-albaran__estado { margin: 0; color: var(--texto-suave); font-size: 14px; }
+.lectura-albaran__estado--error { color: var(--rojo); }
+.lectura-albaran__lineas { margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.albaranes .lectura-albaran__lineas li + li { border-top: 1px dashed var(--linea); }
+.linea-albaran { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 0; }
+.linea-albaran__cantidad { min-width: 48px; font-weight: 700; text-align: right; }
+.linea-albaran__texto { flex: 1; min-width: 180px; }
+.linea-albaran__ref { color: var(--texto-suave); }
+.linea-albaran__material { display: block; color: var(--verde-accion); font-size: 13px; }
+.linea-albaran--des { opacity: .55; }
+.linea-albaran__elegir { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; padding-left: 58px; }
+.linea-albaran__elegir select { flex: 1; min-width: 200px; max-width: 100%; min-height: 36px; }
+.lectura-albaran__releer { margin-top: 8px; }
+@media (max-width: 700px) {
+    .albaranes li.lectura-albaran { padding: 0 12px 12px 16px; }
+    .linea-albaran__elegir { padding-left: 0; }
+}
+/* Albaranes sin obra (llegados de OneDrive) */
+.sin-obra { margin-bottom: 20px; }
+.sin-obra__ayuda { margin: 0; padding: 0 20px 12px; color: var(--texto-suave); font-size: 14px; }
+.sin-obra__asignar { padding: 4px 0 0; }

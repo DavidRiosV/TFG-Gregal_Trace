@@ -8,7 +8,8 @@ from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
-from ..models import Albaran, Proyecto
+from ..lector import apuntar, asignar_obra, lanzar_lectura, lectura_activada
+from ..models import Albaran, LineaAlbaran, Material, Proyecto
 from .comun import datos_menu, TIPOS
 
 
@@ -31,11 +32,16 @@ def albaran_eliminar(request, pk):
     albaran = get_object_or_404(Albaran.objects.select_related('proyecto'), pk=pk)
     if request.method == 'POST':
         nombre = albaran.descripcion or albaran.nombre_archivo()
+        # Los apuntes de material que salieron de este albarán se borran con él
+        apuntes = [linea.consumo for linea in albaran.lineas.select_related('consumo') if linea.consumo]
         # Primero el PDF del disco y después la fila de la base de datos
         albaran.archivo.delete(save=False)
         albaran.delete()
-        messages.success(request, f'Albarán «{nombre}» eliminado.')
-    return redirect(reverse('detalle_proyecto', args=[albaran.proyecto.pk]) + '#albaranes')
+        for apunte in apuntes:
+            apunte.delete()
+        texto = f' y sus {len(apuntes)} apuntes de material' if len(apuntes) > 1 else (' y su apunte de material' if apuntes else '')
+        messages.success(request, f'Albarán «{nombre}»{texto} eliminado.')
+    return volver_al_albaran(albaran)
 
 
 @permission_required('gestion.change_albaran')
@@ -67,7 +73,12 @@ def lista_albaranes(request):
         proyectos = proyectos.filter(Q(nombre__icontains=busqueda) | Q(cliente__icontains=busqueda))
 
     hoy = date.today()
+    # Los que llegaron de OneDrive y Claude no supo de qué obra son
+    sin_obra = (Albaran.objects.filter(proyecto__isnull=True).select_related('subido_por')
+                .prefetch_related('lineas__material'))
     return render(request, 'gestion/albaranes.html', {
+        'sin_obra': sin_obra,
+        'trabajos_abiertos': Proyecto.objects.filter(estado='PRO').order_by('tipo', 'nombre') if sin_obra else [],
         'proyectos': proyectos,
         'pestanas': pestanas,
         'tipo_actual': seccion,
@@ -78,3 +89,70 @@ def lista_albaranes(request):
         'nav_tipos': datos_menu(),
         'seccion': 'albaranes',
     })
+
+
+def volver_al_albaran(albaran):
+    # A la ficha de su trabajo o, si aún no tiene obra, a la lista de albaranes sin obra
+    if not albaran.proyecto_id:
+        return redirect(reverse('lista_albaranes') + '#sin-obra')
+    return redirect(reverse('detalle_proyecto', args=[albaran.proyecto_id]) + '#albaranes')
+
+
+@permission_required('gestion.change_albaran')
+def albaran_leer(request, pk):
+    # Vuelve a leer el albarán (si falló o se ha añadido material al catálogo). Las líneas ya apuntadas se quedan
+    albaran = get_object_or_404(Albaran, pk=pk)
+    if request.method == 'POST':
+        if not lectura_activada():
+            messages.error(request, 'La lectura automática de albaranes no está activada.')
+        elif albaran.tipo != 'ALB':
+            messages.error(request, 'Las fotos de la obra no se leen.')
+        else:
+            lanzar_lectura(albaran)
+            messages.success(request, 'Leyendo el albarán. Recarga la página en unos segundos.')
+    return volver_al_albaran(albaran)
+
+
+@permission_required('gestion.change_albaran')
+def linea_albaran_apuntar(request, pk):
+    # Oficina elige el material de una línea que no se había reconocido y se apunta
+    linea = get_object_or_404(LineaAlbaran.objects.select_related('albaran__proyecto'), pk=pk, estado='REV')
+    if request.method == 'POST':
+        material = Material.objects.exclude(unidad='H').filter(pk=request.POST.get('material') or None).first()
+        if not linea.albaran.proyecto_id:
+            messages.error(request, 'Primero di de qué obra es el albarán.')
+        elif not material:
+            messages.error(request, 'Elige el material del catálogo.')
+        else:
+            linea.material = material
+            linea.consumo = apuntar(linea)
+            linea.estado = 'APU'
+            linea.save()
+            messages.success(request, f'Apuntado: {linea.consumo.cantidad_texto()} de {material.nombre}.')
+    return volver_al_albaran(linea.albaran)
+
+
+@permission_required('gestion.change_albaran')
+def linea_albaran_descartar(request, pk):
+    # Una línea que no es material de la obra (portes, algo devuelto...): no se apunta
+    linea = get_object_or_404(LineaAlbaran.objects.select_related('albaran'), pk=pk, estado='REV')
+    if request.method == 'POST':
+        linea.estado = 'DES'
+        linea.save(update_fields=['estado'])
+        messages.success(request, f'Línea «{linea.texto}» descartada.')
+    return volver_al_albaran(linea.albaran)
+
+
+@permission_required('gestion.change_albaran')
+def albaran_asignar(request, pk):
+    # Un albarán que llegó de OneDrive sin obra: Oficina elige el trabajo y se apunta su material
+    albaran = get_object_or_404(Albaran, pk=pk, proyecto__isnull=True)
+    if request.method == 'POST':
+        proyecto = Proyecto.objects.filter(pk=request.POST.get('proyecto') or None).first()
+        if not proyecto:
+            messages.error(request, 'Elige el trabajo.')
+            return volver_al_albaran(albaran)
+        apuntadas = asignar_obra(albaran, proyecto)
+        aviso = f' Se han apuntado {apuntadas} líneas de material.' if apuntadas else ''
+        messages.success(request, f'Albarán asignado a {proyecto.nombre}.{aviso}')
+    return volver_al_albaran(albaran)

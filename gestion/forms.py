@@ -50,8 +50,9 @@ class UrgenciaForm(forms.ModelForm):
 class ProyectoForm(forms.ModelForm):
     class Meta:
         model = Proyecto
-        fields = ['nombre', 'cliente', 'tipo', 'descripcion', 'fecha_inicio', 'fecha_fin', 'estado']
+        fields = ['numero', 'nombre', 'cliente', 'tipo', 'descripcion', 'fecha_inicio', 'fecha_fin', 'estado']
         labels = {
+            'numero': 'Nº de intervención',
             'nombre': 'Nombre o dirección',
             'cliente': 'Cliente',
             'tipo': 'Tipo',
@@ -62,6 +63,7 @@ class ProyectoForm(forms.ModelForm):
         }
         help_texts = {
             'cliente': 'Elige uno de la lista o escribe uno nuevo.',
+            'numero': 'El de Notion y la carpeta de OneDrive (INT26087). Con él se le suben solos los albaranes.',
         }
         widgets = {
             # list= une el campo con el <datalist> de clientes que ya existen (sugerencias al escribir)
@@ -80,6 +82,13 @@ class ProyectoForm(forms.ModelForm):
 
     def clean_cliente(self):
         return limpiar_cliente(self.cleaned_data['cliente'])
+
+    def clean_numero(self):
+        # «int 26087» -> «INT26087». Dos trabajos no pueden tener el mismo número
+        numero = ''.join(self.cleaned_data['numero'].split()).upper()
+        if numero and Proyecto.objects.filter(numero=numero).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError('Ya hay otro trabajo con este número.')
+        return numero
 
     def clean(self):
         super().clean()

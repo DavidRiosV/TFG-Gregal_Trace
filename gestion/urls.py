@@ -8,6 +8,9 @@ urlpatterns = [
     path('accounts/microsoft/', views.microsoft_entrar, name='microsoft_entrar'),
     path('accounts/microsoft/vuelta/', views.microsoft_vuelta, name='microsoft_vuelta'),
     path('buscar/', views.buscar, name='buscar'),
+    # Entrada para n8n (clave API_TOKEN del .env): trabajos desde Notion y albaranes desde OneDrive
+    path('api/trabajo/', views.api_trabajo, name='api_trabajo'),
+    path('api/albaran/', views.api_albaran, name='api_albaran'),
     # App instalable (PWA): el service worker tiene que estar en la raíz para controlar toda la web
     path('sw.js', views.service_worker, name='service_worker'),
     path('sin-conexion/', views.sin_conexion, name='sin_conexion'),
@@ -61,6 +64,11 @@ urlpatterns = [
     path('albaranes/', views.lista_albaranes, name='lista_albaranes'),
     path('albaran/<int:pk>/', views.albaran_ver, name='albaran_ver'),
     path('albaran/<int:pk>/eliminar/', views.albaran_eliminar, name='albaran_eliminar'),
+    # Lectura automática: volver a leer y apuntar o descartar las líneas por revisar
+    path('albaran/<int:pk>/leer/', views.albaran_leer, name='albaran_leer'),
+    path('albaran/<int:pk>/asignar/', views.albaran_asignar, name='albaran_asignar'),
+    path('albaran/linea/<int:pk>/apuntar/', views.linea_albaran_apuntar, name='linea_albaran_apuntar'),
+    path('albaran/linea/<int:pk>/descartar/', views.linea_albaran_descartar, name='linea_albaran_descartar'),
     # Almacén: qué hay y qué no (todos lo ven; Oficina cambia las unidades)
     path('almacen/', views.almacen, name='almacen'),
     path('almacen/<int:pk>/', views.almacen_cambiar, name='almacen_cambiar'),
