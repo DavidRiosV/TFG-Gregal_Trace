@@ -155,6 +155,8 @@ def guardar_lineas(albaran, datos, materiales):
     """Guarda las líneas leídas y apunta las que tienen material (si ya se sabe la obra).
     Devuelve (apuntadas, por_revisar)."""
     por_id = {m.pk: m for m in materiales}
+    # Lo que Oficina guardó en el catálogo desde un albarán lleva el mismo nombre que la línea: se reconoce aunque Claude no lo elija
+    por_nombre = {' '.join(m.nombre.split()).lower(): m for m in materiales}
     apuntadas = por_revisar = 0
     with transaction.atomic():
         # Si se vuelve a leer, se quitan las líneas anteriores que aún no se habían apuntado.
@@ -171,7 +173,7 @@ def guardar_lineas(albaran, datos, materiales):
                 continue
             linea = LineaAlbaran(albaran=albaran, texto=texto, referencia=str(fila.get('referencia') or '').strip()[:60],
                                  cantidad=cantidad, precio=decimal_positivo(fila.get('precio_unitario')),
-                                 material=por_id.get(fila.get('material_id')))
+                                 material=por_id.get(fila.get('material_id')) or por_nombre.get(' '.join(texto.split()).lower()))
             # Sin obra todavía, la línea espera con su material ya elegido hasta que Oficina asigne el trabajo
             if linea.material and albaran.proyecto_id:
                 linea.consumo = apuntar(linea)

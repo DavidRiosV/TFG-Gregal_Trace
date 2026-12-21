@@ -118,6 +118,32 @@ class PruebasLector(PruebaBase):
         self.assertEqual(termo.consumo.precio_unitario, Decimal('180.00'))
         self.assertFalse(Consumo.objects.filter(material__nombre='PORTES').exists())
 
+    def test_guardar_en_el_catalogo_y_reconocerlo_la_proxima_vez(self):
+        datos = self.respuesta(self.linea('VALVULA  ESFERA 1"', 2, precio=7.5))
+        with mock.patch('gestion.lector.preguntar_a_claude', return_value=datos):
+            self.subir()
+        linea = LineaAlbaran.objects.get()
+        # Un operario no puede crear materiales
+        self.client.force_login(self.oficial)
+        self.client.post(reverse('linea_albaran_crear_material', args=[linea.pk]))
+        self.assertFalse(Material.objects.filter(nombre__iexact='VALVULA ESFERA 1"').exists())
+
+        self.client.force_login(self.oficina)
+        self.assertContains(self.client.get(reverse('detalle_proyecto', args=[self.obra.pk])), 'Guardar en el catálogo')
+        self.client.post(reverse('linea_albaran_crear_material', args=[linea.pk]))
+        material = Material.objects.get(nombre='VALVULA ESFERA 1"')
+        self.assertEqual((material.precio, material.categoria_id, material.unidad), (Decimal('7.50'), 'OTR', 'UD'))
+        linea.refresh_from_db()
+        self.assertEqual((linea.estado, linea.material, linea.consumo.cantidad), ('APU', material, Decimal('2')))
+
+        # Otro albarán con la misma línea: se apunta solo aunque Claude no elija el material
+        datos = self.respuesta(self.linea('Valvula esfera 1"', 3, precio=7.2), numero='4513')
+        with mock.patch('gestion.lector.preguntar_a_claude', return_value=datos):
+            self.subir()
+        nueva = LineaAlbaran.objects.exclude(pk=linea.pk).get()
+        self.assertEqual((nueva.estado, nueva.material), ('APU', material))
+        self.assertEqual(Material.objects.filter(nombre__iexact='VALVULA ESFERA 1"').count(), 1)
+
     def test_volver_a_leer_no_duplica_lo_apuntado_y_borrar_quita_sus_apuntes(self):
         datos = self.respuesta(self.linea('TUBO PPR 25', 30, self.tuberia.pk), self.linea('RARO', 1))
         with mock.patch('gestion.lector.preguntar_a_claude', return_value=datos):

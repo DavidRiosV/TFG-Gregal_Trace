@@ -69,6 +69,7 @@ urlpatterns = [
     path('albaran/<int:pk>/asignar/', views.albaran_asignar, name='albaran_asignar'),
     path('albaran/linea/<int:pk>/apuntar/', views.linea_albaran_apuntar, name='linea_albaran_apuntar'),
     path('albaran/linea/<int:pk>/descartar/', views.linea_albaran_descartar, name='linea_albaran_descartar'),
+    path('albaran/linea/<int:pk>/catalogo/', views.linea_albaran_crear_material, name='linea_albaran_crear_material'),
     # Almacén: qué hay y qué no (todos lo ven; Oficina cambia las unidades)
     path('almacen/', views.almacen, name='almacen'),
     path('almacen/<int:pk>/', views.almacen_cambiar, name='almacen_cambiar'),

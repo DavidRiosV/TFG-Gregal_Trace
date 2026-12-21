@@ -9,7 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
 from ..lector import apuntar, asignar_obra, lanzar_lectura, lectura_activada
-from ..models import Albaran, LineaAlbaran, Material, Proyecto
+from ..models import Albaran, Categoria, LineaAlbaran, Material, Proyecto
 from .comun import datos_menu, TIPOS
 
 
@@ -129,6 +129,29 @@ def linea_albaran_apuntar(request, pk):
             linea.estado = 'APU'
             linea.save()
             messages.success(request, f'Apuntado: {linea.consumo.cantidad_texto()} de {material.nombre}.')
+    return volver_al_albaran(linea.albaran)
+
+
+@permission_required(['gestion.change_albaran', 'gestion.add_material'])
+def linea_albaran_crear_material(request, pk):
+    # La línea no está en el catálogo: se crea el material con el nombre y el precio del albarán y se apunta.
+    # Desde ahora, cuando llegue otro albarán con ese material, se reconoce solo
+    linea = get_object_or_404(LineaAlbaran.objects.select_related('albaran__proyecto'), pk=pk, estado='REV')
+    if request.method == 'POST':
+        nombre = ' '.join(linea.texto.split())[:100]
+        material = Material.objects.filter(nombre__iexact=nombre).first()
+        creado = material is None
+        if creado:
+            categoria, _ = Categoria.objects.get_or_create(codigo='OTR', defaults={'nombre': 'Otros'})
+            material = Material.objects.create(nombre=nombre, categoria=categoria, unidad='UD', precio=linea.precio or 0)
+        linea.material = material
+        if linea.albaran.proyecto_id:
+            linea.consumo = apuntar(linea)
+            linea.estado = 'APU'
+        linea.save()
+        texto = f'«{material.nombre}» guardado en el catálogo (familia Otros, {material.precio} €). Revisa su familia y unidad en Materiales.' \
+            if creado else f'«{material.nombre}» ya estaba en el catálogo: se ha usado ese.'
+        messages.success(request, texto)
     return volver_al_albaran(linea.albaran)
 
 

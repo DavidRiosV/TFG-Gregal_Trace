@@ -31,6 +31,7 @@
                                         {% endfor %}
                                     </select>
                                     <button type="submit" class="boton-tabla" aria-label="Apuntar" title="Apuntar">{% include "gestion/icono.html" with nombre="hecho" %}</button>
+                                    {% if perms.gestion.add_material %}<button type="submit" class="boton-tabla" formaction="{% url 'linea_albaran_crear_material' linea.pk %}" formnovalidate aria-label="Guardar en el catálogo y apuntar" title="Guardar en el catálogo y apuntar">{% include "gestion/icono.html" with nombre="mas" %}</button>{% endif %}
                                     <button type="submit" class="boton-tabla boton-tabla--peligro" formaction="{% url 'linea_albaran_descartar' linea.pk %}" formnovalidate aria-label="Descartar" title="Descartar">{% include "gestion/icono.html" with nombre="descartar" %}</button>
                                 </form>
                             {% endif %}
