@@ -178,6 +178,20 @@ class PruebasAlbaranesDeOneDrive(PruebaBase):
         self.subir(self.datos(), origen='historico:onedrive:2')
         self.assertEqual(Albaran.objects.get().proyecto, self.obra)
 
+    def test_factura_antigua_con_numero_de_obra_se_apunta(self):
+        with mock.patch('gestion.lector.preguntar_a_claude', return_value=self.datos(tipo='factura')):
+            respuesta = self.client.post(reverse('api_albaran'), {
+                'origen': 'historico:onedrive:9', 'numero': 'INT26093',
+                'archivo': SimpleUploadedFile('fra.pdf', PDF, content_type='application/pdf'),
+            }, HTTP_AUTHORIZATION='Bearer clave-n8n')
+        self.assertEqual(respuesta.status_code, 201)
+        albaran = Albaran.objects.get()
+        self.assertEqual(albaran.proyecto, self.obra)
+        self.assertEqual(albaran.lineas.get().estado, 'APU')
+        # Sin número de obra, una factura antigua no se guarda
+        self.subir(self.datos(tipo='factura'), origen='historico:onedrive:10')
+        self.assertEqual(Albaran.objects.count(), 1)
+
     def test_sin_obra_espera_a_que_oficina_la_asigne(self):
         self.subir(self.datos(obra=''))
         albaran = Albaran.objects.get()

@@ -233,7 +233,10 @@ def procesar(albaran, datos, materiales):
     albaran.referencia = referencia_de(datos)
 
     # Lo que llega solo desde OneDrive y no es un albarán (facturas, abonos...) no se guarda en la web
-    if automatico and datos.get('tipo_documento') != 'albaran':
+    # Excepción: las facturas antiguas de GASTOS que ya vienen con su obra (llevan el Nº del trabajo dentro)
+    factura_con_obra = (albaran.origen.startswith(ORIGEN_HISTORICO) and albaran.proyecto_id
+                        and datos.get('tipo_documento') == 'factura')
+    if automatico and datos.get('tipo_documento') != 'albaran' and not factura_con_obra:
         log.info('Descartado %s: es %s', albaran.origen, datos.get('tipo_documento'))
         borrar(albaran)
         return None
