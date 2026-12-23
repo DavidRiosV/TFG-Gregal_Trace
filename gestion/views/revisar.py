@@ -54,6 +54,32 @@ def completar(propuestas):
     return propuestas
 
 
+def lineas_listas():
+    # Las que ya tienen material y solo falta apuntarlas en su obra
+    return LineaAlbaran.objects.filter(estado='REV', material__isnull=False, albaran__proyecto__isnull=False)
+
+
+def repetidos_pendientes():
+    return ParRepetido.objects.filter(descartado=False)
+
+
+def avisos_revisar(usuario):
+    """Lo que hay por revisar, para el inicio de Oficina: solo los apartados que tienen algo."""
+    if not usuario.has_perms(PERMISOS):
+        return []
+    propuestas = clasificador.propuestas_pendientes()
+    avisos = [
+        ('dudosos', 'Dudosos', 'Claude no está seguro: elige tú', propuestas.filter(decision='DUD')),
+        ('nuevos', 'Nuevos', 'Con la ficha rellena, a falta de guardarlos', propuestas.filter(decision='NUE')),
+        ('listas', 'Listas para apuntar', 'Ya tienen material y falta apuntarlas en su obra', lineas_listas()),
+        ('repetidos', 'Posibles repetidos', 'Parecen el mismo material con otro nombre', repetidos_pendientes()),
+        ('sin-preparar', 'Sin preparar', 'Líneas de albarán que Claude aún no ha mirado', clasificador.lineas_sin_preparar()),
+    ]
+    avisos = [{'ancla': ancla, 'titulo': titulo, 'detalle': detalle, 'total': consulta.count()}
+              for ancla, titulo, detalle, consulta in avisos]
+    return [aviso for aviso in avisos if aviso['total']]
+
+
 @permission_required(PERMISOS)
 def materiales_por_revisar(request):
     pendientes = clasificador.propuestas_pendientes()
@@ -67,9 +93,9 @@ def materiales_por_revisar(request):
     completar(dudosos.object_list)
     completar(nuevos.object_list)
 
-    # Las que ya tienen material y solo falta apuntarlas, por obra
-    listas = (LineaAlbaran.objects.filter(estado='REV', material__isnull=False, albaran__proyecto__isnull=False)
-              .select_related('material', 'albaran__proyecto').order_by('albaran__proyecto__nombre', 'albaran', 'pk'))
+    # Las listas para apuntar, por obra
+    listas = (lineas_listas().select_related('material', 'albaran__proyecto')
+              .order_by('albaran__proyecto__nombre', 'albaran', 'pk'))
     obras = []
     for linea in ([] if una else listas[:LISTAS_A_LA_VEZ]):
         if not obras or obras[-1]['proyecto'] != linea.albaran.proyecto:
@@ -83,7 +109,7 @@ def materiales_por_revisar(request):
         'nuevos': nuevos,
         'obras': obras,
         'num_listas': listas.count(),
-        'repetidos': [] if una else (ParRepetido.objects.filter(descartado=False)
+        'repetidos': [] if una else (repetidos_pendientes()
                                      .select_related('uno__categoria', 'uno__tipo', 'otro__categoria', 'otro__tipo')),
         'sin_preparar': clasificador.lineas_sin_preparar().count(),
         'claude_activo': clasificador.activado(),

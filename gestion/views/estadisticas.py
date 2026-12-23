@@ -70,7 +70,7 @@ def estadisticas(request):
         'material': sum((p.material for p in proyectos), CERO),
         'mano_obra': sum((p.mano_obra for p in proyectos), CERO),
         'subcontratas': sum((p.en_subcontratas for p in proyectos), CERO),
-        'horas': sum((p.horas for p in proyectos), CERO),
+        'horas': sum((p.horas_trabajadores for p in proyectos), CERO),
         'gastado': sum((p.gastado for p in proyectos), CERO),
         'ingreso': sum((p.ingreso_real for p in proyectos if p.ingreso_real is not None), CERO),
         # El beneficio total solo de los que ya tienen ingreso

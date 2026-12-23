@@ -231,6 +231,24 @@ class PaginaTests(RevisarBase):
         self.assertContains(self.client.get(reverse('detalle_proyecto', args=[self.obra.pk])), 'Dudoso')
         self.assertContains(self.client.get(reverse('index')), self.url)
 
+    def test_el_inicio_avisa_y_lleva_a_cada_apartado(self):
+        ParRepetido.objects.create(uno=self.codo, otro=Material.objects.create(nombre='Codo 25', categoria=self.fon, precio=0))
+        self.albaran(('SIN PREPARAR', 1, 1))
+        LineaAlbaran.objects.create(albaran=self.albaran(), texto='Lista', cantidad=1, precio=1, material=self.codo)
+        respuesta = self.client.get(reverse('index'))
+        self.assertEqual([(a['ancla'], a['total']) for a in respuesta.context['avisos_revisar']],
+                         [('dudosos', 1), ('nuevos', 1), ('listas', 1), ('repetidos', 1), ('sin-preparar', 1)])
+        for ancla in ('dudosos', 'nuevos', 'listas', 'repetidos', 'sin-preparar'):
+            self.assertContains(respuesta, f'href="{self.url}#{ancla}"')
+            self.assertContains(self.client.get(self.url), f'id="{ancla}"')
+
+    def test_el_inicio_no_avisa_si_no_hay_nada_o_no_es_oficina(self):
+        self.client.force_login(self.oficial)
+        self.assertNotContains(self.client.get(reverse('index')), 'Materiales por revisar')
+        self.client.force_login(self.oficina)
+        LineaAlbaran.objects.all().delete()
+        self.assertNotContains(self.client.get(reverse('index')), 'panel__titulo">Materiales por revisar')
+
     def test_aprobar_crea_el_material_y_lo_deja_listo_en_todas_las_obras(self):
         self.client.post(reverse('propuestas_guardar'), self.datos_nueva())
         material = Material.objects.get(nombre='Manguito 32')

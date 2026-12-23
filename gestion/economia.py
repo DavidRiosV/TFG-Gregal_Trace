@@ -3,8 +3,8 @@ Economía de los trabajos (Oficina).
 
 Gastos:
 - Materiales: los apuntes que no son horas (cantidad × precio guardado en el apunte).
-- Trabajadores: los apuntes de horas (horas × precio de la hora guardado en el apunte).
-- Subcontratas: lo pagado a otras empresas (GastoSubcontrata).
+- Trabajadores: los apuntes de horas (horas × precio de la hora guardado en el apunte), menos las de subcontrata.
+- Subcontratas: lo pagado a otras empresas (GastoSubcontrata) más las horas del puesto «Subcontrata».
 Ingresos (lo primero que haya):
 - Las certificaciones de obra que ha apuntado Oficina.
 - Si el trabajo se cobra por horas (subcontratado a Gregal): las horas × su precio por hora.
@@ -29,6 +29,16 @@ DINERO = DecimalField(max_digits=14, decimal_places=2)
 IMPORTE = ExpressionWrapper(F('consumos__cantidad') * F('consumos__precio_unitario'), output_field=DINERO)
 IMPORTE_APUNTE = ExpressionWrapper(F('cantidad') * F('precio_unitario'), output_field=DINERO)
 ES_HORA = Q(consumos__material__unidad='H')
+# Las horas del puesto «Subcontrata» son de otra empresa: van a Subcontratas, no a Trabajadores
+PUESTO_SUBCONTRATA = 'Hora Subcontrata'
+ES_SUBCONTRATA = Q(consumos__material__unidad='H', consumos__material__nombre__istartswith=PUESTO_SUBCONTRATA)
+
+
+def clase_de_gasto(unidad, nombre):
+    """En qué gasto cuenta un apunte según su material: material, personal o subcontratas."""
+    if unidad != 'H':
+        return 'material'
+    return 'subcontratas' if nombre.lower().startswith(PUESTO_SUBCONTRATA.lower()) else 'personal'
 
 
 def suma(expresion, filtro):
@@ -45,12 +55,14 @@ def total_de(modelo):
 
 
 def con_importes(proyectos):
-    """Añade a cada proyecto material, mano_obra, horas, subcontratas y certificado en una consulta."""
+    """Añade a cada proyecto los importes de material, horas, subcontratas y certificado en una consulta."""
     return proyectos.annotate(
         material=suma(IMPORTE, ~ES_HORA),
-        mano_obra=suma(IMPORTE, ES_HORA),
+        importe_horas=suma(IMPORTE, ES_HORA),
         horas=suma('consumos__cantidad', ES_HORA),
-        en_subcontratas=total_de(GastoSubcontrata),
+        importe_horas_subcontrata=suma(IMPORTE, ES_SUBCONTRATA),
+        horas_subcontrata=suma('consumos__cantidad', ES_SUBCONTRATA),
+        gastos_empresas=total_de(GastoSubcontrata),
         certificado=total_de(Certificacion),
     )
 
@@ -61,6 +73,9 @@ def porcentaje(parte, total):
 
 def completar(proyecto):
     """Con los importes ya calculados: gastado, ingreso_real, beneficio, margen y estimaciones."""
+    proyecto.mano_obra = proyecto.importe_horas - proyecto.importe_horas_subcontrata
+    proyecto.horas_trabajadores = proyecto.horas - proyecto.horas_subcontrata
+    proyecto.en_subcontratas = proyecto.gastos_empresas + proyecto.importe_horas_subcontrata
     proyecto.gastado = proyecto.material + proyecto.mano_obra + proyecto.en_subcontratas
     if proyecto.certificado:
         proyecto.ingreso_real = proyecto.certificado
@@ -125,15 +140,19 @@ def mes_a_mes(anio):
 
     apuntes = Consumo.objects.filter(fecha__year=anio).annotate(numero=ExtractMonth('fecha'))
     # (los nombres de las sumas no pueden coincidir con el campo «material» del apunte)
+    de_subcontrata = Q(material__unidad='H', material__nombre__istartswith=PUESTO_SUBCONTRATA)
     for fila in apuntes.values('numero').annotate(
             en_material=Sum(IMPORTE_APUNTE, filter=~Q(material__unidad='H')),
-            en_mano_obra=Sum(IMPORTE_APUNTE, filter=Q(material__unidad='H'))).order_by():
-        meses[fila['numero'] - 1]['material'] = fila['en_material'] or CERO
-        meses[fila['numero'] - 1]['mano_obra'] = fila['en_mano_obra'] or CERO
+            en_horas=Sum(IMPORTE_APUNTE, filter=Q(material__unidad='H')),
+            en_horas_sub=Sum(IMPORTE_APUNTE, filter=de_subcontrata)).order_by():
+        mes = meses[fila['numero'] - 1]
+        mes['material'] = fila['en_material'] or CERO
+        mes['subcontratas'] = fila['en_horas_sub'] or CERO
+        mes['mano_obra'] = (fila['en_horas'] or CERO) - mes['subcontratas']
 
     for fila in (GastoSubcontrata.objects.filter(fecha__year=anio).annotate(numero=ExtractMonth('fecha'))
                  .values('numero').annotate(total=Sum('importe')).order_by()):
-        meses[fila['numero'] - 1]['subcontratas'] = fila['total']
+        meses[fila['numero'] - 1]['subcontratas'] += fila['total']
 
     # Ingresos: certificaciones de cada mes
     for fila in (Certificacion.objects.filter(fecha__year=anio).annotate(numero=ExtractMonth('fecha'))
@@ -201,8 +220,9 @@ def meses_de_proyecto(proyecto):
         return datos.setdefault((fecha.year, fecha.month), dict(vacio))
 
     apuntes = proyecto.consumos.all()
-    for apunte in apuntes.values('fecha', 'material__unidad').annotate(total=Sum(IMPORTE_APUNTE)).order_by():
-        clave = 'personal' if apunte['material__unidad'] == 'H' else 'material'
+    for apunte in (apuntes.values('fecha', 'material__unidad', 'material__nombre')
+                   .annotate(total=Sum(IMPORTE_APUNTE)).order_by()):
+        clave = clase_de_gasto(apunte['material__unidad'], apunte['material__nombre'])
         mes(apunte['fecha'])[clave] += apunte['total'] or CERO
     for gasto in proyecto.subcontratas.all():
         mes(gasto.fecha)['subcontratas'] += gasto.importe
@@ -301,8 +321,10 @@ def dias_de_proyecto(proyecto):
         return dias.setdefault(fecha, dict(vacio))
 
     apuntes = proyecto.consumos.all()
-    for apunte in apuntes.values('fecha', 'material__unidad').annotate(total=Sum(IMPORTE_APUNTE), cantidad=Sum('cantidad')).order_by():
-        dia(apunte['fecha'])['personal' if apunte['material__unidad'] == 'H' else 'material'] += apunte['total'] or CERO
+    for apunte in (apuntes.values('fecha', 'material__unidad', 'material__nombre')
+                   .annotate(total=Sum(IMPORTE_APUNTE), cantidad=Sum('cantidad')).order_by()):
+        clave = clase_de_gasto(apunte['material__unidad'], apunte['material__nombre'])
+        dia(apunte['fecha'])[clave] += apunte['total'] or CERO
         if apunte['material__unidad'] == 'H':
             dia(apunte['fecha'])['horas'] += apunte['cantidad'] or CERO   # para el resumen mensual
     for gasto in proyecto.subcontratas.all():

@@ -389,8 +389,14 @@
 
                     <section class="economia-apuntes__bloque">
                         <h3 class="economia__titulo">Subcontratas</h3>
-                        {% if gastos_subcontrata %}
+                        {% if gastos_subcontrata or economia.horas_subcontrata %}
                             <ul class="filas filas--economia">
+                                {% if economia.horas_subcontrata %}
+                                    {# Las horas del puesto «Subcontrata» ya cuentan aquí; se cambian en Apuntes #}
+                                    <li class="fila fila--economia">
+                                        <span class="fila__principal"><span class="fila__titulo">Horas de subcontrata · {{ economia.importe_horas_subcontrata|floatformat:"2g" }} €</span><span class="fila__meta">{{ economia.horas_subcontrata|floatformat:"-2" }} h apuntadas · ya suman aquí, no las añadas también como gasto</span></span>
+                                    </li>
+                                {% endif %}
                                 {% for g in gastos_subcontrata %}
                                     <li class="fila fila--economia">
                                         <span class="fila__principal"><span class="fila__titulo">{{ g.empresa }} · {{ g.importe|floatformat:"2g" }} €</span><span class="fila__meta">{{ g.fecha|date:"d/m/Y" }}{% if g.concepto %} · {{ g.concepto }}{% endif %}</span></span>

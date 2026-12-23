@@ -105,7 +105,7 @@
                                 <td class="num importe{% if p.margen_estimado is not None and p.margen_estimado < 0 %} importe--negativo{% endif %}" data-etiqueta="Margen estimado">{% if p.margen_estimado is not None %}{{ p.margen_estimado|floatformat:"1" }} %{% if p.avance %}<span class="tabla__detalle">{{ p.avance_pct }} % certificado</span>{% endif %}{% else %}<span class="tabla__nada">—</span>{% endif %}</td>
                             {% else %}
                                 <td class="num" data-etiqueta="Material">{{ p.material|floatformat:"2g" }} €</td>
-                                <td class="num" data-etiqueta="Trabajadores">{{ p.mano_obra|floatformat:"2g" }} €<span class="tabla__detalle">{{ p.horas|floatformat:"-2" }} h</span></td>
+                                <td class="num" data-etiqueta="Trabajadores">{{ p.mano_obra|floatformat:"2g" }} €<span class="tabla__detalle">{{ p.horas_trabajadores|floatformat:"-2" }} h</span></td>
                                 <td class="num" data-etiqueta="Subcontratas">{% if p.en_subcontratas %}{{ p.en_subcontratas|floatformat:"2g" }} €{% else %}<span class="tabla__nada">—</span>{% endif %}</td>
                                 <td class="num" data-etiqueta="Ingreso">{% if p.ingreso_real is not None %}{{ p.ingreso_real|floatformat:"2g" }} €{% else %}<span class="tabla__nada">Sin ingreso</span>{% endif %}</td>
                                 <td class="num importe{% if p.beneficio is not None and p.beneficio < 0 %} importe--negativo{% endif %}" data-etiqueta="Beneficio">{% if p.beneficio is not None %}{{ p.beneficio|floatformat:"2g" }} €{% else %}<span class="tabla__nada">—</span>{% endif %}</td>

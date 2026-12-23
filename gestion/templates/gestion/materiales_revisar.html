@@ -31,7 +31,7 @@
     </div>
 
     {% if sin_preparar or preparando %}
-        <section class="panel revisar__preparar">
+        <section class="panel revisar__preparar" id="sin-preparar">
             <div>
                 <h2 class="panel__titulo">{% if preparando %}Claude está preparando los materiales…{% else %}{{ sin_preparar }} línea{{ sin_preparar|pluralize }} sin preparar{% endif %}</h2>
                 <p class="revisar__ayuda">{% if preparando %}Quedan {{ sin_preparar }} líneas. Recarga la página en un minuto.{% else %}Claude busca si cada una ya está en Materiales con otro nombre y, si no, rellena su ficha. Prueba antes con 20 para ver cómo salen y cuánto cuesta.{% endif %}</p>

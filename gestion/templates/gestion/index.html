@@ -55,6 +55,25 @@
 
 <div class="tablero">
     <div class="tablero__principal">
+        {% if es_oficina and avisos_revisar %}
+            {# ---------- Materiales de los albaranes que esperan una decisión ---------- #}
+            <section class="panel panel--lista avisos-aceite">
+                <div class="panel__cabecera"><h2 class="panel__titulo">Materiales por revisar</h2><a class="panel__enlace" href="{% url 'materiales_por_revisar' %}">Revisar</a></div>
+                <ul class="filas">
+                    {% for aviso in avisos_revisar %}
+                        <li>
+                            <a class="fila" href="{% url 'materiales_por_revisar' %}#{{ aviso.ancla }}">
+                                <span class="fila__principal">
+                                    <span class="fila__titulo">{{ aviso.titulo }}</span>
+                                    <span class="fila__meta">{{ aviso.detalle }}</span>
+                                </span>
+                                <span class="etiqueta {% if aviso.ancla == 'dudosos' %}etiqueta--alerta{% else %}etiqueta--aviso{% endif %}">{{ aviso.total }}</span>
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endif %}
         {% if es_oficina and avisos_aceite %}
             {# ---------- Vehículos a los que les toca el cambio de aceite ---------- #}
             <section class="panel panel--lista avisos-aceite">

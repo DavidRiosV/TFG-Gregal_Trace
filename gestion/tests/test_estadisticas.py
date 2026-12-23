@@ -244,6 +244,43 @@ class IngresoPrevisto(PruebaBase):
         self.assertEqual(datos['beneficio'], [50.0])
 
 
+class HorasDeSubcontrata(PruebaBase):
+    """Las horas del puesto «Subcontrata» son gasto de subcontrata, no de trabajadores (FV Moncada 17)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        from gestion.models import Consumo, GastoSubcontrata, Material
+        hora_sub, _ = Material.objects.get_or_create(
+            nombre='Hora Subcontrata', defaults={'categoria': cls.hora_peon.categoria, 'unidad': 'H', 'precio': Decimal('50')})
+        # 32 h de subcontrata (1.600 €) + 2 h de peón (50 €) + 1.000 € de otra empresa
+        for material, cantidad, precio in ((hora_sub, '32', '50'), (cls.hora_peon, '2', '25')):
+            Consumo.objects.create(proyecto=cls.obra, material=material, trabajador=cls.oficina, fecha=date(2026, 4, 10),
+                                   cantidad=Decimal(cantidad), precio_unitario=Decimal(precio))
+        GastoSubcontrata.objects.create(proyecto=cls.obra, empresa='Energy', importe=Decimal('1000'), fecha=date(2026, 4, 11))
+
+    def test_resumen(self):
+        from gestion.economia import resumen
+        e = resumen(self.obra)
+        self.assertEqual((e.mano_obra, e.en_subcontratas, e.gastado), (Decimal('50'), Decimal('2600'), Decimal('2650')))
+        self.assertEqual((e.horas, e.horas_trabajadores), (Decimal('34'), Decimal('2')))
+
+    def test_mes_a_mes_y_graficos(self):
+        from gestion.economia import anios_de_proyecto, mes_a_mes, meses_de_proyecto
+        abril = mes_a_mes(2026)[3]
+        self.assertEqual((abril['mano_obra'], abril['subcontratas'], abril['gastos']),
+                         (Decimal('50'), Decimal('2600'), Decimal('2650')))
+        meses = meses_de_proyecto(self.obra)
+        self.assertEqual((meses['personal'], meses['subcontratas']), ([50.0], [2600.0]))
+        anio = anios_de_proyecto(self.obra)['anios']['2026']
+        self.assertEqual((anio['personal'][3], anio['subcontratas'][3], anio['horas'][3]), (50.0, 2600.0, 34.0))
+
+    def test_pantallas(self):
+        self.client.force_login(self.oficina)
+        self.assertContains(self.client.get(reverse('detalle_proyecto', args=[self.obra.pk])), 'Horas de subcontrata · 1.600,00')
+        self.assertContains(self.client.get(reverse('estadisticas') + '?anio=2026'), '2.600,00 €')
+
+
 class GraficoDiaADia(CertificacionesYSubcontratas):
     """El gráfico de la ficha: un mes cada vez, con los importes de cada día."""
 
