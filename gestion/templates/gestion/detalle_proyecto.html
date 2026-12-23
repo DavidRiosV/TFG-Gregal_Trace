@@ -58,7 +58,7 @@
                             {# Eliminar: formulario POST y confirmación en JavaScript (diapositivas 80-81) #}
                             <form method="post" action="{% url 'proyecto_eliminar' proyecto.pk %}">
                                 {% csrf_token %}
-                                <button type="submit" class="mas-acciones__opcion mas-acciones__opcion--peligro" onclick="return confirm('Se borrará «{{ proyecto.nombre|escapejs }}» con todos sus apuntes, notas y albaranes. No se puede deshacer.');">{% include "gestion/icono.html" with nombre="borrar" %}Eliminar</button>
+                                <button type="submit" class="mas-acciones__opcion mas-acciones__opcion--peligro" onclick="return confirm('Se borrará «{{ proyecto.nombre|escapejs }}» con todos sus apuntes, observaciones y albaranes. No se puede deshacer.');">{% include "gestion/icono.html" with nombre="borrar" %}Eliminar</button>
                             </form>
                         {% endif %}
                     </div>
@@ -97,7 +97,7 @@
         {% endif %}
         <a class="pestana-proyecto" href="#apuntes" role="tab" data-pestana="apuntes">{% include "gestion/icono.html" with nombre="presupuesto" %}<span>Apuntes</span><span class="pestana-proyecto__numero">{{ consumos|length }}</span></a>
         {% if perms.gestion.view_nota %}
-            <a class="pestana-proyecto" href="#notas" role="tab" data-pestana="notas">{% include "gestion/icono.html" with nombre="nota" %}<span>Notas</span><span class="pestana-proyecto__numero">{{ notas|length }}</span></a>
+            <a class="pestana-proyecto" href="#notas" role="tab" data-pestana="notas">{% include "gestion/icono.html" with nombre="nota" %}<span>Observaciones</span><span class="pestana-proyecto__numero">{{ notas|length }}</span></a>
         {% endif %}
         {% if perms.gestion.view_albaran %}
             <a class="pestana-proyecto" href="#albaranes" role="tab" data-pestana="albaranes">{% include "gestion/icono.html" with nombre="albaran" %}<span>Albaranes y fotos</span><span class="pestana-proyecto__numero">{{ albaranes|length }}</span></a>
@@ -153,7 +153,7 @@
     {% if perms.gestion.view_nota %}
         {# Notas: las escribe cualquiera; cada uno borra las suyas y Oficina, todas #}
         <div class="pestanas-proyecto__panel" id="notas" role="tabpanel">
-            <h2 class="panel__titulo pestanas-proyecto__titulo">Notas</h2>
+            <h2 class="panel__titulo pestanas-proyecto__titulo">Observaciones</h2>
             {% include "gestion/bloque_notas.html" %}
         </div>
     {% endif %}

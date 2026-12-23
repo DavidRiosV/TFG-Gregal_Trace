@@ -173,7 +173,7 @@ def detalle_proyecto(request, pk):
                 nota.proyecto = proyecto
                 nota.autor = request.user
                 nota.save()
-                messages.success(request, 'Nota añadida al proyecto.')
+                messages.success(request, 'Observación añadida al proyecto.')
                 return redirect(reverse('detalle_proyecto', args=[proyecto.pk]) + '#notas')
 
         elif enviado == 'albaran' and request.user.has_perm('gestion.add_albaran'):
@@ -214,7 +214,7 @@ def detalle_proyecto(request, pk):
 
         elif enviado == 'material':
             # Un operario no puede apuntar material aunque envíe el formulario a mano
-            messages.error(request, 'El material lo apunta Oficina. Tú puedes apuntar horas, notas y albaranes.')
+            messages.error(request, 'El material lo apunta Oficina. Tú puedes apuntar horas, observaciones y albaranes.')
             return redirect('detalle_proyecto', pk=proyecto.pk)
 
     consumos = proyecto.consumos.select_related('material', 'trabajador', 'campo').order_by('-fecha', '-id')
@@ -413,9 +413,9 @@ def nota_eliminar(request, pk):
         # Cada uno borra sus notas; Oficina, todas
         if nota.autor == request.user or request.user.has_perm('gestion.change_proyecto'):
             nota.delete()
-            messages.success(request, 'Nota eliminada.')
+            messages.success(request, 'Observación eliminada.')
         else:
-            messages.error(request, 'Solo puedes eliminar tus propias notas.')
+            messages.error(request, 'Solo puedes eliminar tus propias observaciones.')
     return redirect(reverse('detalle_proyecto', args=[nota.proyecto.pk]) + '#notas')
 
 

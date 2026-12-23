@@ -234,8 +234,8 @@ class NotaForm(forms.ModelForm):
     class Meta:
         model = Nota
         fields = ['texto']
-        labels = {'texto': 'Nueva nota'}
-        error_messages = {'texto': {'required': 'La nota está vacía.'}}
+        labels = {'texto': 'Nueva observación'}
+        error_messages = {'texto': {'required': 'La observación está vacía.'}}
         widgets = {
             'texto': forms.Textarea(attrs={'rows': 3, 'maxlength': 2000,
                                            'placeholder': 'Algo que deba saber el resto: acceso, llaves, lo que falta...'}),

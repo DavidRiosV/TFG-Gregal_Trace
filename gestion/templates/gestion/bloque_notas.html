@@ -8,7 +8,7 @@
         {% for error in formulario_nota.texto.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
         <div class="nota-nueva__pie">
             <span class="ayuda-campo">La verá todo el equipo, con tu nombre y la hora.</span>
-            <button type="submit" class="boton">{% include "gestion/icono.html" with nombre="mas" %}Añadir nota</button>
+            <button type="submit" class="boton">{% include "gestion/icono.html" with nombre="mas" %}Añadir observación</button>
         </div>
     </form>
 {% endif %}
@@ -26,11 +26,11 @@
             {% if nota.autor == user or perms.gestion.change_proyecto %}
                 <form method="post" action="{% url 'nota_eliminar' nota.pk %}">
                     {% csrf_token %}
-                    <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar nota" title="Eliminar" onclick="return confirm('¿Eliminar esta nota?');">{% include "gestion/icono.html" with nombre="borrar" %}</button>
+                    <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar observación" title="Eliminar" onclick="return confirm('¿Eliminar esta observación?');">{% include "gestion/icono.html" with nombre="borrar" %}</button>
                 </form>
             {% endif %}
         </li>
     {% empty %}
-        <li class="vacio vacio--corto"><p>Todavía no hay notas.</p></li>
+        <li class="vacio vacio--corto"><p>Todavía no hay observaciones.</p></li>
     {% endfor %}
 </ul>
