@@ -47,6 +47,14 @@ class CatalogoDeHoras(PruebaBase):
         self.assertTrue(type(self.hora_peon).objects.filter(pk=self.hora_peon.pk).exists())
 
 
+class MenuDeOficina(PruebaBase):
+    def test_precios_horas_solo_se_abre_desde_materiales(self):
+        self.client.force_login(self.oficina)
+        # Ni en el menú de ordenador ni en el del móvil (los dos van en todas las páginas)
+        self.assertNotContains(self.client.get(reverse('index')), reverse('precios_horas'))
+        self.assertContains(self.client.get(reverse('lista_materiales')), f'href="{reverse("precios_horas")}"', count=1)
+
+
 class PaginasDeTodos(PruebaBase):
     def test_inicio_y_proyecto(self):
         for usuario in (self.oficina, self.oficial, self.peon):

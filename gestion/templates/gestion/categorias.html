@@ -22,8 +22,8 @@
 
     <section class="panel panel--lista">
         <div class="tabla-contenedor">
-            <table class="tabla">
-                <thead><tr><th scope="col">Familia</th><th scope="col">Código</th><th scope="col" class="num">Tipos</th><th scope="col" class="num">Materiales</th><th scope="col" class="num"><span class="solo-lector">Acciones</span></th></tr></thead>
+            <table class="tabla tabla--fija tabla--familias">
+                <thead><tr><th scope="col">Familia</th><th scope="col" class="col-codigo">Código</th><th scope="col" class="num col-numero">Tipos</th><th scope="col" class="num col-numero">Materiales</th><th scope="col" class="num col-acciones"><span class="solo-lector">Acciones</span></th></tr></thead>
                 <tbody>
                     {% for categoria in categorias %}
                         <tr>

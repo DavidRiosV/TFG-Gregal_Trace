@@ -25,8 +25,8 @@
             {% include "gestion/familias.html" with con_todas=True %}
         </div>
         <div class="tabla-contenedor">
-            <table class="tabla">
-                <thead><tr><th scope="col">Tipo</th><th scope="col">Familia</th><th scope="col" class="num">Materiales</th><th scope="col" class="num"><span class="solo-lector">Acciones</span></th></tr></thead>
+            <table class="tabla tabla--fija tabla--tipos">
+                <thead><tr><th scope="col">Tipo</th><th scope="col" class="col-familia">Familia</th><th scope="col" class="num col-numero">Materiales</th><th scope="col" class="num col-acciones"><span class="solo-lector">Acciones</span></th></tr></thead>
                 <tbody>
                     {% for tipo in tipos %}
                         <tr>

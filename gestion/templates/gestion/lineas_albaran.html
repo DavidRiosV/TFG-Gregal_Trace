@@ -9,33 +9,7 @@
             {% if lineas %}
                 <ul class="lectura-albaran__lineas">
                     {% for linea in lineas %}
-                        <li class="linea-albaran linea-albaran--{{ linea.estado|lower }}">
-                            <span class="linea-albaran__cantidad">{{ linea.cantidad|floatformat:"-2" }}</span>
-                            <span class="linea-albaran__texto">
-                                {{ linea.texto }}{% if linea.referencia %} <span class="linea-albaran__ref">({{ linea.referencia }})</span>{% endif %}
-                                {% if linea.material and linea.estado == 'APU' %}<span class="linea-albaran__material">→ {{ linea.material.nombre }}</span>
-                                {% elif linea.material and linea.estado == 'REV' %}<span class="linea-albaran__material">→ {{ linea.material.nombre }} (se apunta al asignar la obra)</span>{% endif %}
-                                {% if linea.precio %}<span class="linea-albaran__ref">· {{ linea.precio|floatformat:2 }} €/ud</span>{% endif %}
-                            </span>
-                            <span class="etiqueta{% if linea.estado == 'REV' %} etiqueta--aviso{% endif %}">{{ linea.get_estado_display }}</span>
-                            {% if linea.estado == 'REV' and albaran.proyecto_id and perms.gestion.change_albaran %}
-                                <form method="post" action="{% url 'linea_albaran_apuntar' linea.pk %}" class="linea-albaran__elegir">
-                                    {% csrf_token %}
-                                    <select name="material" aria-label="Material del catálogo para «{{ linea.texto }}»" required>
-                                        <option value="">Elige el material…</option>
-                                        {% regroup materiales_albaran by categoria.nombre as familias %}
-                                        {% for familia in familias %}
-                                            <optgroup label="{{ familia.grouper }}">
-                                                {% for material in familia.list %}<option value="{{ material.pk }}">{{ material.nombre }}</option>{% endfor %}
-                                            </optgroup>
-                                        {% endfor %}
-                                    </select>
-                                    <button type="submit" class="boton-tabla" aria-label="Apuntar" title="Apuntar">{% include "gestion/icono.html" with nombre="hecho" %}</button>
-                                    {% if perms.gestion.add_material %}<button type="submit" class="boton-tabla" formaction="{% url 'linea_albaran_crear_material' linea.pk %}" formnovalidate aria-label="Guardar en el catálogo y apuntar" title="Guardar en el catálogo y apuntar">{% include "gestion/icono.html" with nombre="mas" %}</button>{% endif %}
-                                    <button type="submit" class="boton-tabla boton-tabla--peligro" formaction="{% url 'linea_albaran_descartar' linea.pk %}" formnovalidate aria-label="Descartar" title="Descartar">{% include "gestion/icono.html" with nombre="descartar" %}</button>
-                                </form>
-                            {% endif %}
-                        </li>
+                        {% include "gestion/linea_albaran.html" %}
                     {% endfor %}
                 </ul>
             {% else %}

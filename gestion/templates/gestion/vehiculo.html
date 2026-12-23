@@ -95,8 +95,8 @@
 
         {% if lecturas %}
             <div class="tabla-contenedor">
-                <table class="tabla tabla--km">
-                    <thead><tr><th scope="col">Fecha</th><th scope="col" class="num">Kilómetros</th><th scope="col" class="num">Recorrido</th><th scope="col">Apuntado por</th>{% if perms.gestion.change_kilometraje or perms.gestion.delete_kilometraje %}<th scope="col" class="num"><span class="solo-lector">Acciones</span></th>{% endif %}</tr></thead>
+                <table class="tabla tabla--fija tabla--km">
+                    <thead><tr><th scope="col">Fecha</th><th scope="col" class="num col-km">Kilómetros</th><th scope="col" class="num col-km">Recorrido</th><th scope="col" class="col-persona">Apuntado por</th>{% if perms.gestion.change_kilometraje or perms.gestion.delete_kilometraje %}<th scope="col" class="num col-acciones"><span class="solo-lector">Acciones</span></th>{% endif %}</tr></thead>
                     <tbody>
                         {% for lectura in lecturas %}
                             <tr>

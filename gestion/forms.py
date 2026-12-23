@@ -406,6 +406,28 @@ class MaterialForm(forms.ModelForm):
         return self.cleaned_data
 
 
+class MaterialAlbaranForm(forms.ModelForm):
+    """Guardar en Materiales una línea de un albarán: solo nombre, familia y precio por unidad.
+    Lo demás (tipo, unidad, proveedor...) se completa después en Materiales si hace falta."""
+    class Meta:
+        model = Material
+        fields = ['nombre', 'categoria', 'precio']
+        error_messages = {
+            'nombre': {'required': 'Escribe el nombre.', 'unique': 'Ya hay un material con ese nombre.'},
+            'categoria': {'required': 'Elige la familia.'},
+            'precio': {'required': 'Escribe el precio por unidad.'},
+        }
+
+    def clean_nombre(self):
+        return limpiar_texto(self.cleaned_data['nombre'])
+
+    def clean_precio(self):
+        precio = self.cleaned_data['precio']
+        if precio < 0:
+            raise forms.ValidationError('El precio no puede ser negativo.')
+        return precio
+
+
 class CategoriaForm(forms.ModelForm):
     """Familias del catálogo. El código de 3 letras lo pone la vista al crearla."""
     class Meta:

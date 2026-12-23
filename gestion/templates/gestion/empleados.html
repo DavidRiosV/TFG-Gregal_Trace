@@ -37,21 +37,21 @@
 
     {% if empleados %}
         <div class="tabla-contenedor">
-            <table class="tabla tabla--empleados">
+            <table class="tabla tabla--fija tabla--empleados{% if vista == 'obra' %} tabla--empleados-obra{% endif %}">
                 <thead>
                     <tr>
-                        <th scope="col">Nombre</th>
-                        <th scope="col">Rol</th>
+                        <th scope="col" class="col-nombre">Nombre</th>
+                        <th scope="col" class="col-rol">Rol</th>
                         {% if vista == 'obra' %}<th scope="col">Hoy</th>{% endif %}
-                        <th scope="col">Correo</th>
+                        <th scope="col" class="col-correo">Correo</th>
                         {% if vista == 'obra' %}
-                            <th scope="col" class="num">Horas apuntadas</th>
-                            <th scope="col">Último apunte</th>
+                            <th scope="col" class="num col-horas">Horas apuntadas</th>
+                            <th scope="col" class="col-ultimo">Último apunte</th>
                         {% else %}
-                            <th scope="col">Último acceso</th>
+                            <th scope="col" class="col-ultimo">Último acceso</th>
                         {% endif %}
-                        <th scope="col">Estado</th>
-                        <th scope="col" class="num"><span class="solo-lector">Acciones</span></th>
+                        <th scope="col" class="col-estado">Estado</th>
+                        <th scope="col" class="num col-acciones"><span class="solo-lector">Acciones</span></th>
                     </tr>
                 </thead>
                 <tbody>

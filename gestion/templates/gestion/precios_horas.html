@@ -5,7 +5,8 @@
 {% block contenido %}
 {% url 'index' as url_inicio %}
 <header class="pagina">
-    {% include "gestion/migas.html" with miga_actual="Precios horas" %}
+    {% url 'lista_materiales' as url_materiales %}
+    {% include "gestion/migas.html" with miga_url=url_materiales miga_texto="Materiales" miga_actual="Precios horas" %}
     <h1 class="pagina__titulo">Precios de las horas</h1>
 </header>
 
@@ -115,13 +116,13 @@
     <h2 class="panel__titulo panel__titulo--con-margen">Precios fijados <span class="panel__contador">{{ tarifas|length }}</span></h2>
     {% if tarifas %}
         <div class="tabla-contenedor">
-            <table class="tabla">
+            <table class="tabla tabla--fija tabla--tarifas">
                 <thead>
                     <tr>
                         <th scope="col">Puesto</th>
-                        <th scope="col">Campo</th>
-                        <th scope="col" class="num">Precio por hora</th>
-                        <th scope="col" class="num"><span class="solo-lector">Acciones</span></th>
+                        <th scope="col" class="col-campo">Campo</th>
+                        <th scope="col" class="num col-precio">Precio por hora</th>
+                        <th scope="col" class="num col-acciones"><span class="solo-lector">Acciones</span></th>
                     </tr>
                 </thead>
                 <tbody>

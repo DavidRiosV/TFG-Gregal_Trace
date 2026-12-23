@@ -50,16 +50,16 @@
 
     {% if materiales %}
         <div class="tabla-contenedor">
-            <table class="tabla tabla--compacta">
+            <table class="tabla tabla--compacta tabla--fija tabla--materiales">
                 <thead>
                     <tr>
                         {# Pulsar una cabecera ordena por esa columna #}
                         <th scope="col"><a class="ordenar{% if orden_actual == 'nombre' %} ordenar--activo{% endif %}" href="{{ url_orden_nombre }}">Nombre<span class="ordenar__flecha" aria-hidden="true">↑</span></a></th>
-                        <th scope="col"><a class="ordenar{% if orden_actual == 'familia' %} ordenar--activo{% endif %}" href="{{ url_orden_familia }}">Tipo y familia<span class="ordenar__flecha" aria-hidden="true">↑</span></a></th>
-                        <th scope="col">Proveedor</th>
-                        <th scope="col">Clase</th>
-                        <th scope="col" class="num"><a class="ordenar{% if orden_actual == 'precio' or orden_actual == '-precio' %} ordenar--activo{% endif %}" href="{{ url_orden_precio }}" title="Pulsa otra vez para invertir el orden">Precio<span class="ordenar__flecha" aria-hidden="true">{% if orden_actual == '-precio' %}↓{% else %}↑{% endif %}</span></a></th>
-                        <th scope="col" class="num"><span class="solo-lector">Acciones</span></th>
+                        <th scope="col" class="col-tipo"><a class="ordenar{% if orden_actual == 'familia' %} ordenar--activo{% endif %}" href="{{ url_orden_familia }}">Tipo y familia<span class="ordenar__flecha" aria-hidden="true">↑</span></a></th>
+                        <th scope="col" class="col-proveedor">Proveedor</th>
+                        <th scope="col" class="col-clase">Clase</th>
+                        <th scope="col" class="num col-precio"><a class="ordenar{% if orden_actual == 'precio' or orden_actual == '-precio' %} ordenar--activo{% endif %}" href="{{ url_orden_precio }}" title="Pulsa otra vez para invertir el orden">Precio<span class="ordenar__flecha" aria-hidden="true">{% if orden_actual == '-precio' %}↓{% else %}↑{% endif %}</span></a></th>
+                        <th scope="col" class="num col-acciones"><span class="solo-lector">Acciones</span></th>
                     </tr>
                 </thead>
                 <tbody>

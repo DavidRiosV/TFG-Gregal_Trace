@@ -1,0 +1,25 @@
+{% comment %} Una línea leída de un albarán. Va aparte porque, al apuntarla, guardarla en Materiales o descartarla,
+   el servidor devuelve solo esta línea y lineas_albaran.js la cambia sin recargar la página {% endcomment %}
+<li class="linea-albaran linea-albaran--{{ linea.estado|lower }}" id="linea-albaran-{{ linea.pk|stringformat:'d' }}">
+    <span class="linea-albaran__cantidad">{{ linea.cantidad|floatformat:"-2" }}</span>
+    <span class="linea-albaran__texto">
+        {{ linea.texto }}{% if linea.referencia %} <span class="linea-albaran__ref">({{ linea.referencia }})</span>{% endif %}
+        {% if linea.precio %}<span class="linea-albaran__ref">· {{ linea.precio|floatformat:2 }} €/ud</span>{% endif %}
+        {% if linea.material and linea.estado == 'APU' %}<span class="linea-albaran__material">→ {{ linea.material.nombre }}</span>
+        {% elif linea.material and linea.estado == 'REV' %}<span class="linea-albaran__material">{% if albaran.proyecto_id %}En Materiales: {{ linea.material.nombre }}{% else %}→ {{ linea.material.nombre }} (se apunta al asignar la obra){% endif %}</span>{% endif %}
+    </span>
+    <span class="etiqueta{% if linea.estado == 'REV' %} etiqueta--aviso{% endif %}">{{ linea.get_estado_display }}</span>
+    {% if linea.estado == 'REV' and albaran.proyecto_id and perms.gestion.change_albaran %}
+        <form method="post" action="{% url 'linea_albaran_apuntar' linea.pk %}" class="linea-albaran__elegir" data-linea-albaran>
+            {% csrf_token %}
+            {# El catálogo está una sola vez en bloque_albaranes.html; lineas_albaran.js lo pone aquí al abrir la lista #}
+            <select name="material" data-catalogo aria-label="Material del catálogo para «{{ linea.texto }}»" required>
+                <option value="">Elige el material…</option>
+                {% if linea.material %}<option value="{{ linea.material.pk }}" selected>{{ linea.material.nombre }}</option>{% endif %}
+            </select>
+            <button type="submit" class="boton-tabla" aria-label="Apuntar en este trabajo" title="Apuntar en este trabajo">{% include "gestion/icono.html" with nombre="hecho" %}</button>
+            {% if perms.gestion.add_material and not linea.material %}<button type="submit" class="boton-tabla" formaction="{% url 'linea_albaran_crear_material' linea.pk %}" formnovalidate data-nuevo-material data-nombre="{{ linea.texto }}" data-precio="{{ linea.precio|default_if_none:''|stringformat:'s' }}" aria-label="Añadir a Materiales" title="Añadir a Materiales">{% include "gestion/icono.html" with nombre="mas" %}</button>{% endif %}
+            <button type="submit" class="boton-tabla boton-tabla--peligro" formaction="{% url 'linea_albaran_descartar' linea.pk %}" formnovalidate aria-label="Descartar" title="Descartar">{% include "gestion/icono.html" with nombre="descartar" %}</button>
+        </form>
+    {% endif %}
+</li>

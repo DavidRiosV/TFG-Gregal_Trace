@@ -118,6 +118,16 @@ class PruebasLector(PruebaBase):
         self.assertEqual(termo.consumo.precio_unitario, Decimal('180.00'))
         self.assertFalse(Consumo.objects.filter(material__nombre='PORTES').exists())
 
+    def test_el_catalogo_sale_una_sola_vez_aunque_haya_varias_lineas(self):
+        datos = self.respuesta(self.linea('TERMO 80L', 1), self.linea('PORTES', 1), self.linea('CODO RARO', 3))
+        with mock.patch('gestion.lector.preguntar_a_claude', return_value=datos):
+            self.subir()
+        self.client.force_login(self.oficina)
+        respuesta = self.client.get(reverse('detalle_proyecto', args=[self.obra.pk]))
+        self.assertContains(respuesta, 'data-catalogo', count=3)
+        self.assertContains(respuesta, f'<option value="{self.termo.pk}">', count=1)
+        self.assertContains(respuesta, 'js/lineas_albaran.js')
+
     def test_guardar_en_el_catalogo_y_reconocerlo_la_proxima_vez(self):
         datos = self.respuesta(self.linea('VALVULA  ESFERA 1"', 2, precio=7.5))
         with mock.patch('gestion.lector.preguntar_a_claude', return_value=datos):
@@ -129,12 +139,15 @@ class PruebasLector(PruebaBase):
         self.assertFalse(Material.objects.filter(nombre__iexact='VALVULA ESFERA 1"').exists())
 
         self.client.force_login(self.oficina)
-        self.assertContains(self.client.get(reverse('detalle_proyecto', args=[self.obra.pk])), 'Guardar en el catálogo')
+        self.assertContains(self.client.get(reverse('detalle_proyecto', args=[self.obra.pk])), 'Añadir a Materiales')
         self.client.post(reverse('linea_albaran_crear_material', args=[linea.pk]))
         material = Material.objects.get(nombre='VALVULA ESFERA 1"')
         self.assertEqual((material.precio, material.categoria_id, material.unidad), (Decimal('7.50'), 'OTR', 'UD'))
+        # Solo el material: la cantidad del albarán no va ni al almacén ni a la obra
+        self.assertEqual(material.stock, 0)
+        self.assertFalse(Consumo.objects.exists())
         linea.refresh_from_db()
-        self.assertEqual((linea.estado, linea.material, linea.consumo.cantidad), ('APU', material, Decimal('2')))
+        self.assertEqual((linea.estado, linea.material, linea.consumo), ('REV', material, None))
 
         # Otro albarán con la misma línea: se apunta solo aunque Claude no elija el material
         datos = self.respuesta(self.linea('Valvula esfera 1"', 3, precio=7.2), numero='4513')
@@ -143,6 +156,46 @@ class PruebasLector(PruebaBase):
         nueva = LineaAlbaran.objects.exclude(pk=linea.pk).get()
         self.assertEqual((nueva.estado, nueva.material), ('APU', material))
         self.assertEqual(Material.objects.filter(nombre__iexact='VALVULA ESFERA 1"').count(), 1)
+
+    def pedir(self, vista, linea, **datos):
+        # Como lo pide lineas_albaran.js
+        return self.client.post(reverse(vista, args=[linea.pk]), datos, headers={'X-Requested-With': 'fetch'})
+
+    def test_guardar_en_materiales_sin_recargar(self):
+        datos = self.respuesta(self.linea('CODO 90 LATON', 100, precio=1.5), self.linea('Codo 90  laton', 20, precio=1.6),
+                               self.linea('PORTES', 1))
+        with mock.patch('gestion.lector.preguntar_a_claude', return_value=datos):
+            self.subir()
+        codo, repetido, portes = LineaAlbaran.objects.all()
+        familia = self.tuberia.categoria
+
+        # Un operario no puede
+        self.client.force_login(self.oficial)
+        self.assertEqual(self.pedir('linea_albaran_crear_material', codo, nombre='X', categoria=familia.pk, precio='1').status_code, 302)
+        self.assertFalse(Material.objects.filter(nombre='X').exists())
+
+        self.client.force_login(self.oficina)
+        # Sin familia no se guarda y dice por qué
+        respuesta = self.pedir('linea_albaran_crear_material', codo, nombre='Codo latón 90', categoria='', precio='1.5').json()
+        self.assertEqual((respuesta['ok'], respuesta['mensaje']), (False, 'Elige la familia.'))
+
+        respuesta = self.pedir('linea_albaran_crear_material', codo, nombre='Codo latón 90', categoria=familia.pk, precio='1.50').json()
+        material = Material.objects.get(nombre='Codo latón 90')
+        self.assertEqual((material.categoria, material.precio, material.stock), (familia, Decimal('1.50'), 0))
+        self.assertEqual(respuesta['material'], {'id': material.pk, 'nombre': 'Codo latón 90', 'familia': familia.nombre})
+        # La línea repetida se queda con el mismo material, sin crear otro
+        self.assertEqual([linea['id'] for linea in respuesta['lineas']], [codo.pk, repetido.pk])
+        repetido.refresh_from_db()
+        self.assertEqual((repetido.material, repetido.estado), (material, 'REV'))
+        self.assertFalse(Consumo.objects.exists())
+
+        # Apuntar y descartar tampoco recargan
+        respuesta = self.pedir('linea_albaran_apuntar', codo, material=material.pk).json()
+        self.assertTrue(respuesta['apuntado'])
+        self.assertIn('linea-albaran--apu', respuesta['lineas'][0]['html'])
+        self.assertEqual(Consumo.objects.get().cantidad, Decimal('100'))
+        self.assertFalse(self.pedir('linea_albaran_apuntar', repetido, material='').json()['ok'])
+        self.assertIn('linea-albaran--des', self.pedir('linea_albaran_descartar', portes).json()['lineas'][0]['html'])
 
     def test_volver_a_leer_no_duplica_lo_apuntado_y_borrar_quita_sus_apuntes(self):
         datos = self.respuesta(self.linea('TUBO PPR 25', 30, self.tuberia.pk), self.linea('RARO', 1))

@@ -1,15 +1,15 @@
 {# Tabla de apuntes del proyecto (material y horas), con quién apuntó cada uno #}
 {% if consumos %}
     <div class="tabla-contenedor">
-        <table class="tabla">
+        <table class="tabla tabla--fija tabla--apuntes">
             <thead>
                 <tr>
-                    <th scope="col">Fecha</th>
+                    <th scope="col" class="col-fecha">Fecha</th>
                     <th scope="col">Material</th>
-                    <th scope="col" class="num">Cantidad</th>
-                    <th scope="col">Añadido por</th>
-                    {% if es_oficina %}<th scope="col" class="num">Importe</th>{% endif %}
-                    {% if proyecto.estado == 'PRO' %}<th scope="col" class="num"><span class="solo-lector">Acciones</span></th>{% endif %}
+                    <th scope="col" class="num col-cantidad">Cantidad</th>
+                    <th scope="col" class="col-persona">Añadido por</th>
+                    {% if es_oficina %}<th scope="col" class="num col-importe">Importe</th>{% endif %}
+                    {% if proyecto.estado == 'PRO' %}<th scope="col" class="num col-acciones"><span class="solo-lector">Acciones</span></th>{% endif %}
                 </tr>
             </thead>
             <tbody>

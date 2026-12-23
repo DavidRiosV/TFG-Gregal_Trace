@@ -1,3 +1,4 @@
+{% load static %}
 {# Subir albarán o foto (cualquiera) y lista (borrar: solo Oficina) #}
 {% if perms.gestion.add_albaran %}
     {# enctype multipart/form-data: obligatorio para enviar archivos (Formularios, diapositiva 4) #}
@@ -27,6 +28,35 @@
             <button type="submit" class="boton">{% include "gestion/icono.html" with nombre="subir" %}Subir albarán</button>
         </div>
     </form>
+{% endif %}
+{% if materiales_albaran %}
+    {% comment %} El catálogo para las líneas por revisar, una sola vez. Antes iba entero dentro de cada línea
+       y con muchas líneas la página pesaba varios megas {% endcomment %}
+    <template id="catalogo-materiales">
+        {% regroup materiales_albaran by categoria.nombre as familias %}
+        {% for familia in familias %}
+            <optgroup label="{{ familia.grouper }}">
+                {% for material in familia.list %}<option value="{{ material.pk }}">{{ material.nombre }}</option>{% endfor %}
+            </optgroup>
+        {% endfor %}
+    </template>
+    {% if perms.gestion.add_material %}
+        {# Lo que se abre con «+»: qué se guarda en Materiales. Sin la cantidad del albarán: solo el material y su precio por unidad #}
+        <template id="nuevo-material-albaran">
+            <form method="post" class="linea-albaran__elegir" style="align-items: flex-end" data-linea-albaran data-guardar-material>
+                {% csrf_token %}
+                <label class="campo" style="flex: 1 1 100%"><span class="campo__titulo">Nombre</span><span class="entrada"><input type="text" name="nombre" maxlength="100" required></span></label>
+                <label class="campo" style="flex: 2 1 200px"><span class="campo__titulo">Familia</span><span class="entrada"><select name="categoria" required>
+                    <option value="">Elige la familia…</option>
+                    {% for codigo, nombre in categorias %}<option value="{{ codigo }}">{{ nombre }}</option>{% endfor %}
+                </select></span></label>
+                <label class="campo" style="flex: 1 1 140px"><span class="campo__titulo">Precio por unidad (€)</span><span class="entrada"><input type="number" name="precio" min="0" step="0.01" inputmode="decimal" required></span></label>
+                <button type="submit" class="boton boton--pequeno">Añadir a Materiales</button>
+                <button type="button" class="boton boton--secundario boton--pequeno" data-cancelar>Cancelar</button>
+            </form>
+        </template>
+    {% endif %}
+    <script src="{% static 'js/lineas_albaran.js' %}?v=2" defer></script>
 {% endif %}
 <ul class="albaranes">
     {% for albaran in albaranes %}

@@ -52,13 +52,10 @@
         {% if perms.gestion.change_material or perms.gestion.view_usuario or perms.gestion.change_albaran or perms.gestion.change_cita or perms.gestion.view_vehiculo %}
             <p class="menu__grupo">Gestión</p>
             {% if perms.gestion.change_material %}
-                <a class="menu__enlace{% if seccion == 'materiales' %} menu__enlace--activo{% endif %}" href="{% url 'lista_materiales' %}"{% if seccion == 'materiales' %} aria-current="page"{% endif %}>
+                {# Precios horas no tiene enlace propio: se entra desde Materiales #}
+                <a class="menu__enlace{% if seccion == 'materiales' or seccion == 'precios_horas' %} menu__enlace--activo{% endif %}" href="{% url 'lista_materiales' %}"{% if seccion == 'materiales' %} aria-current="page"{% endif %}>
                     {% include "gestion/icono.html" with nombre="materiales" %}
                     <span>Materiales</span>
-                </a>
-                <a class="menu__enlace{% if seccion == 'precios_horas' %} menu__enlace--activo{% endif %}" href="{% url 'precios_horas' %}"{% if seccion == 'precios_horas' %} aria-current="page"{% endif %}>
-                    {% include "gestion/icono.html" with nombre="reloj" %}
-                    <span>Precios horas</span>
                 </a>
             {% endif %}
             {% if perms.gestion.change_cita %}

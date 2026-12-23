@@ -2791,3 +2791,93 @@ a.usuario-menu__opcion, a.avatar { text-decoration: none; }
 .cola .etiqueta { margin-left: 0; }
 .cola__botones { display: flex; gap: 8px; width: 100%; }
 .horas-franja a { white-space: nowrap; }
+
+/* ---------- Tablas con las columnas fijas ----------
+   Sin esto el navegador reparte el ancho según el texto de cada lista, y al cambiar de filtro
+   las columnas saltan de sitio. Con table-layout: fixed manda la cabecera: las columnas con
+   ancho se quedan siempre igual y la que no lo tiene (el nombre) ocupa el resto. */
+/* Hueco de la barra de desplazamiento siempre reservado: una lista corta no mueve la página */
+html { scrollbar-gutter: stable; }
+@media (min-width: 761px) {
+    .tabla--fija { table-layout: fixed; min-width: 640px; }
+    .tabla--fija td { overflow-wrap: anywhere; }
+    .tabla--fija td.tabla__acciones { text-align: right; }
+    .tabla--fija thead th.num { white-space: normal; }
+    .tabla--fija .col-acciones { width: 120px; }
+
+    .tabla--almacen .col-tipo { width: 30%; }
+    .tabla--almacen .col-stock { width: 140px; }
+    .tabla--almacen .col-cambiar { width: 180px; }
+
+    .tabla--materiales { min-width: 760px; }
+    .tabla--materiales .col-tipo { width: 18%; }
+    .tabla--materiales .col-proveedor { width: 14%; }
+    .tabla--materiales .col-clase { width: 156px; }
+    .tabla--materiales .col-precio { width: 116px; }
+
+    .tabla--tipos { min-width: 450px; }
+    .tabla--tipos .col-familia { width: 30%; }
+    .tabla--familias { min-width: 500px; }
+    .tabla--familias .col-codigo { width: 86px; }
+    .tabla--tipos .col-numero, .tabla--familias .col-numero { width: 112px; }
+    .tabla--familias .col-codigo + .col-numero { width: 74px; }
+
+    .tabla--apuntes { min-width: 760px; }
+    .tabla--apuntes .col-fecha { width: 122px; }
+    .tabla--apuntes .col-cantidad { width: 112px; }
+    .tabla--apuntes .col-persona { width: 19%; }
+    .tabla--apuntes .col-importe { width: 124px; }
+    .tabla--apuntes .col-acciones { width: 168px; }
+
+    .tabla--citas { min-width: 680px; }
+    .tabla--citas .col-fecha { width: 208px; }
+    .tabla--citas .col-hora { width: 92px; }
+    .tabla--citas .col-motivo { width: 23%; }
+
+    .tabla--empleados { min-width: 800px; }
+    .tabla--empleados-obra { min-width: 940px; }
+    .tabla--empleados .col-nombre { width: 180px; }
+    .tabla--empleados .col-rol { width: 136px; }
+    .tabla--empleados .col-ultimo { width: 160px; }
+    .tabla--empleados .col-estado { width: 100px; }
+    .tabla--empleados .col-acciones { width: 150px; }
+    .tabla--empleados-obra .col-rol { width: 92px; }
+    .tabla--empleados-obra .col-correo { width: 15%; }
+    .tabla--empleados-obra .col-horas { width: 104px; }
+    .tabla--empleados-obra .col-ultimo { width: 112px; }
+
+    /* Las de importes llevan menos relleno para que quepan todas las cifras */
+    .tabla--meses, .tabla--estadisticas { min-width: 860px; }
+    .tabla--meses .num, .tabla--estadisticas .num { padding-right: 8px; padding-left: 8px; }
+    .tabla--meses .num:last-child, .tabla--estadisticas .num:last-child { padding-right: 24px; }
+    .tabla--meses th.num { width: 14%; }
+    .tabla--estadisticas thead th.num { width: 13.4%; }
+    .tabla--estadisticas-presupuestos thead th.num { width: 18.5%; }
+
+    .tabla--pedidos { min-width: 430px; }
+    .tabla--pedidos .col-pedidos { width: 92px; }
+    .tabla--pedidos .col-importe { width: 120px; }
+    .tabla--pedidos .col-porcentaje { width: 100px; }
+
+    .tabla--tarifas .col-campo { width: 28%; }
+    .tabla--tarifas .col-precio { width: 160px; }
+
+    .tabla--km .col-km { width: 120px; }
+    .tabla--km .col-persona { width: 28%; }
+
+    .tabla--resumen-mensual { min-width: 910px; }
+    .tabla--resumen-mensual .num { padding-right: 6px; padding-left: 6px; }
+    .tabla--resumen-mensual .num:last-child { padding-right: 24px; }
+    .tabla--resumen-mensual th:first-child { width: 112px; }
+    .tabla--resumen-mensual thead th:nth-child(4), .tabla--resumen-mensual thead th:nth-child(5) { width: 114px; } /* Trabajadores y Subcontratas */
+    .tabla--resumen-mensual thead th:nth-child(7) { width: 72px; } /* Horas */
+
+    /* Listas de trabajos: el estado mide siempre lo mismo y la cita de al lado queda en columna */
+    .fila .estado { min-width: 106px; justify-content: center; }
+}
+@media (max-width: 760px) {
+    /* En el móvil, las tarjetas con sus dos mitades iguales: el segundo dato empieza siempre en el mismo sitio */
+    .tabla--materiales tr, .tabla--apuntes tr, .tabla--empleados tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tabla--empleados td { overflow-wrap: anywhere; }
+    .tabla--empleados td:has(> a[href^="mailto:"]) { grid-column: 1 / -1; }
+}

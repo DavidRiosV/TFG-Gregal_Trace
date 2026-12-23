@@ -41,13 +41,13 @@
 
     {% if materiales %}
         <div class="tabla-contenedor">
-            <table class="tabla tabla--compacta tabla--almacen">
+            <table class="tabla tabla--compacta tabla--fija tabla--almacen">
                 <thead>
                     <tr>
                         <th scope="col">Material</th>
-                        <th scope="col">Tipo y familia</th>
-                        <th scope="col" class="num">En almacén</th>
-                        {% if perms.gestion.change_material %}<th scope="col" class="num">Cambiar unidades</th>{% endif %}
+                        <th scope="col" class="col-tipo">Tipo y familia</th>
+                        <th scope="col" class="num col-stock">En almacén</th>
+                        {% if perms.gestion.change_material %}<th scope="col" class="num col-cambiar">Cambiar unidades</th>{% endif %}
                     </tr>
                 </thead>
                 <tbody>

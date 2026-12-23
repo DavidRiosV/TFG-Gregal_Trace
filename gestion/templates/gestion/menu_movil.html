@@ -36,8 +36,7 @@
         <div class="pestana-grupo__panel">
             <p class="pestana-grupo__titulo">Gestión</p>
             {% if perms.gestion.change_material %}
-                <a class="pestana-grupo__enlace{% if seccion == 'materiales' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'lista_materiales' %}">{% include "gestion/icono.html" with nombre="materiales" %}<span>Materiales</span></a>
-                <a class="pestana-grupo__enlace{% if seccion == 'precios_horas' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'precios_horas' %}">{% include "gestion/icono.html" with nombre="reloj" %}<span>Precios horas</span></a>
+                <a class="pestana-grupo__enlace{% if seccion == 'materiales' or seccion == 'precios_horas' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'lista_materiales' %}">{% include "gestion/icono.html" with nombre="materiales" %}<span>Materiales</span></a>
             {% endif %}
             {% if perms.gestion.change_cita %}
                 <a class="pestana-grupo__enlace{% if seccion == 'citas' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'lista_citas' %}">{% include "gestion/icono.html" with nombre="agenda" %}<span>Citas</span></a>

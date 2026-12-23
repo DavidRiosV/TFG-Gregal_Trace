@@ -38,7 +38,7 @@
     <details class="grafico__tabla">
         <summary>Ver los datos en tabla</summary>
         <div class="tabla-contenedor">
-            <table class="tabla">
+            <table class="tabla tabla--fija tabla--meses">
                 <thead><tr><th scope="col">Mes</th><th scope="col" class="num">Material</th><th scope="col" class="num">Trabajadores</th><th scope="col" class="num">Subcontratas</th><th scope="col" class="num">Gastos</th><th scope="col" class="num">Ingresos</th><th scope="col" class="num">Beneficio</th></tr></thead>
                 <tbody>
                     {% for mes in meses %}
@@ -75,7 +75,7 @@
 
     {% if proyectos %}
         <div class="tabla-contenedor">
-            <table class="tabla tabla--estadisticas">
+            <table class="tabla tabla--fija tabla--estadisticas{% if vista == 'presupuestos' %} tabla--estadisticas-presupuestos{% endif %}">
                 <thead>
                     <tr>
                         <th scope="col">Trabajo</th>
