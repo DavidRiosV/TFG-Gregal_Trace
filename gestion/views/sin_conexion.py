@@ -10,7 +10,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
 from ..forms import HorasForm
-from ..models import CampoHora, EnvioMovil, Material, Proyecto
+from ..models import CampoHora, EnvioMovil, Proyecto, puestos_de_horas
 from .apuntes import guardar_horas, puesto_del_rol
 
 __all__ = ['horas_datos', 'horas_enviar']
@@ -33,7 +33,7 @@ def horas_datos(request):
         return JsonResponse({'motivo': 'No puedes apuntar horas.'}, status=403)
 
     puesto_fijo = puesto_del_rol(request.user)
-    puestos = [puesto_fijo] if puesto_fijo else Material.objects.filter(unidad='H').order_by('nombre')
+    puestos = [puesto_fijo] if puesto_fijo else puestos_de_horas()
     trabajos = Proyecto.objects.filter(estado='PRO').order_by('nombre')
     return JsonResponse({
         'usuario': {'id': request.user.pk, 'nombre': request.user.first_name or request.user.username},

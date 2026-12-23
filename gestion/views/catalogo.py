@@ -8,7 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
 from ..forms import CampoHoraForm, CategoriaForm, MaterialForm, PuestoForm, TarifaForm, TipoForm
-from ..models import buscar_materiales, CampoHora, Categoria, Material, sin_tildes, TarifaHora, Tipo
+from ..models import buscar_materiales, CampoHora, Categoria, Material, puestos_de_horas, PUESTO_SUBCONTRATA, sin_tildes, TarifaHora, Tipo
 from .comun import datos_menu, filtros_material, proveedores_existentes
 
 
@@ -320,7 +320,7 @@ def url_precios(puesto=None, campo=None):
 
 @permission_required('gestion.change_material')
 def precios_horas(request):
-    puestos = Material.objects.filter(unidad='H').annotate(num_apuntes=Count('consumos')).order_by('nombre')
+    puestos = puestos_de_horas().annotate(num_apuntes=Count('consumos'))
     campos = CampoHora.objects.annotate(num_apuntes=Count('consumos'))
     puesto = elegido(puestos, request.GET, 'puesto')
     campo = elegido(campos, request.GET, 'campo')
@@ -378,7 +378,7 @@ def precios_horas(request):
             puesto = puesto or elegido(puestos, request.POST, 'puesto')
             campo = campo or elegido(campos, request.POST, 'campo')
 
-    tarifas = TarifaHora.objects.select_related('puesto', 'campo')
+    tarifas = TarifaHora.objects.exclude(puesto__nombre__istartswith=PUESTO_SUBCONTRATA).select_related('puesto', 'campo')
     return render(request, 'gestion/precios_horas.html', {
         'puestos': puestos,
         'campos': campos,

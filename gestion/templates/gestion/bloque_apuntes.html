@@ -23,12 +23,12 @@
                         {% if proyecto.estado == 'PRO' %}
                             <td class="tabla__acciones">
                                 {# Oficina toca todos los apuntes; un operario, solo los suyos de horas #}
-                                {% if es_oficina or consumo.material.unidad == 'H' %}
+                                {% if not consumo.material.es_subcontrata %}{% if es_oficina or consumo.material.unidad == 'H' %}
                                     <form method="post" action="{% url 'consumo_repetir' consumo.pk %}">
                                         {% csrf_token %}
                                         <button type="submit" class="boton-tabla" aria-label="Repetir con fecha de hoy" title="Repetir hoy">{% include "gestion/icono.html" with nombre="repetir" %}</button>
                                     </form>
-                                {% endif %}
+                                {% endif %}{% endif %}
                                 {% if es_oficina or consumo.trabajador == user and consumo.material.unidad == 'H' %}
                                     <a class="boton-tabla" href="{% url 'consumo_editar' consumo.pk %}" aria-label="Editar apunte" title="Editar">{% include "gestion/icono.html" with nombre="editar" %}</a>
                                     <form method="post" action="{% url 'consumo_eliminar' consumo.pk %}">

@@ -3,7 +3,7 @@ import os
 from django import forms
 from django.contrib.auth.password_validation import validate_password
 
-from .models import Asignacion, Certificacion, GastoSubcontrata, Kilometraje, NotaVehiculo, RevisionVehiculo, Vehiculo, Albaran, CampoHora, Categoria, Cita, Consumo, Material, Nota, Proyecto, Tipo, Usuario, FORMATOS_ALBARAN, buscar_materiales, sin_tildes
+from .models import Asignacion, Certificacion, GastoSubcontrata, Kilometraje, NotaVehiculo, RevisionVehiculo, Vehiculo, Albaran, CampoHora, Categoria, Cita, Consumo, Material, Nota, Proyecto, Tipo, Usuario, FORMATOS_ALBARAN, buscar_materiales, puestos_de_horas, PUESTO_SUBCONTRATA, sin_tildes
 from .tipos import CERTIFICACIONES
 
 
@@ -144,7 +144,7 @@ class ApunteForm(forms.ModelForm):
 
 
 class HorasForm(ApunteForm):
-    """Apuntar horas de trabajo: puesto (Oficial, Pareja, Peón, Subcontrata...), campo
+    """Apuntar horas de trabajo: puesto (Oficial, Pareja, Peón...), campo
     (Electricidad, Fontanería...) y cuánto tiempo. El precio sale de la combinación puesto + campo."""
 
     class Meta(ApunteForm.Meta):
@@ -160,17 +160,22 @@ class HorasForm(ApunteForm):
             args = (datos,) + args[1:]
         super().__init__(*args, **kwargs)
         self.puesto_fijo = puesto_fijo
-        horas = Material.objects.filter(unidad='H').order_by('nombre')
+        horas = puestos_de_horas()
+        if self.instance.pk and self.instance.material.es_subcontrata():
+            # Un apunte antiguo de subcontrata por horas se puede seguir corrigiendo
+            horas = Material.objects.filter(unidad='H').order_by('nombre')
         if puesto_fijo:
             horas = horas.filter(pk=puesto_fijo.pk)
             self.initial['material'] = puesto_fijo.pk
         # Botones de opción en vez de desplegable, sin la opción vacía «---------»
         self.fields['material'].widget = forms.RadioSelect()
         self.fields['material'].empty_label = None
-        # En los botones sale «Oficial», «Pareja», «Peón» y «Subcontrata» en vez de «Hora Oficial (Hora)»
+        # En los botones sale «Oficial», «Pareja» y «Peón» en vez de «Hora Oficial (Hora)»
         self.fields['material'].label_from_instance = lambda material: material.nombre_puesto()
         self.fields['material'].queryset = horas
         self.fields['material'].label = 'Puesto'
+        self.fields['material'].error_messages['invalid_choice'] = (
+            'Este puesto no se puede apuntar por horas. Las subcontratas se añaden en la ficha del trabajo, con su importe.')
         if puesto_fijo:
             # El puesto va oculto: la plantilla solo lo enseña como texto
             self.fields['material'].widget = forms.HiddenInput()
@@ -493,6 +498,8 @@ class PuestoForm(forms.Form):
         nombre = nombre_limpio(self.cleaned_data['nombre']).removeprefix('Hora ').strip()
         if not nombre:
             raise forms.ValidationError('Escribe el nombre del puesto.')
+        if f'Hora {nombre}'.lower().startswith(PUESTO_SUBCONTRATA.lower()):
+            raise forms.ValidationError('Las subcontratas no van por horas: se añaden en la ficha del trabajo, con su importe.')
         if Material.objects.filter(nombre__iexact=f'Hora {nombre}').exists():
             raise forms.ValidationError('Ya existe ese puesto.')
         return nombre

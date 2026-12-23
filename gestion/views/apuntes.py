@@ -358,6 +358,8 @@ def consumo_repetir(request, pk):
     if request.method == 'POST':
         if proyecto.estado == 'TER':
             messages.error(request, 'Este proyecto está terminado y ya no admite apuntes.')
+        elif original.material.es_subcontrata():
+            messages.error(request, 'Las subcontratas ya no se apuntan por horas: añádelas en Economía, con su importe.')
         elif original.material.unidad != 'H' and not request.user.has_perm('gestion.change_proyecto'):
             messages.error(request, 'El material lo apunta Oficina. Tú puedes repetir apuntes de horas.')
         else:

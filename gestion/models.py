@@ -171,6 +171,11 @@ class Tipo(models.Model):
     def __str__(self):
         return f"{self.nombre} ({self.categoria})"
 
+# Puesto con el que antes se apuntaban las subcontratas por horas. Ya no se puede elegir (se añaden por importe
+# en la ficha), pero las horas que ya estaban apuntadas se conservan y siguen contando como subcontrata
+PUESTO_SUBCONTRATA = 'Hora Subcontrata'
+
+
 #Modelo para los materiales
 class Material(models.Model):
     #En que se mide cada material
@@ -207,6 +212,9 @@ class Material(models.Model):
     def nombre_puesto(self):
         """En las horas, el puesto sin la palabra «Hora»: «Hora Oficial» -> «Oficial»."""
         return self.nombre.removeprefix('Hora ').strip()
+
+    def es_subcontrata(self):
+        return self.unidad == 'H' and self.nombre.lower().startswith(PUESTO_SUBCONTRATA.lower())
 
     def hay_en_almacen(self):
         return self.stock > 0
@@ -247,6 +255,11 @@ class TarifaHora(models.Model):
 
     def __str__(self):
         return f'{self.puesto.nombre} · {self.campo.nombre}: {self.precio} €/h'
+
+
+def puestos_de_horas():
+    """Los puestos con los que se pueden apuntar horas (Oficial, Peón...): todos menos «Subcontrata»."""
+    return Material.objects.filter(unidad='H').exclude(nombre__istartswith=PUESTO_SUBCONTRATA).order_by('nombre')
 
 
 def precio_hora(puesto, campo):

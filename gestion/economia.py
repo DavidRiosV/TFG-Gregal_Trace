@@ -19,7 +19,7 @@ from decimal import Decimal
 from django.db.models import DecimalField, ExpressionWrapper, F, OuterRef, Q, Subquery, Sum, Value
 from django.db.models.functions import Coalesce, ExtractMonth
 
-from .models import Certificacion, Consumo, GastoSubcontrata, Proyecto
+from .models import Certificacion, Consumo, GastoSubcontrata, Proyecto, PUESTO_SUBCONTRATA
 
 CERO = Decimal('0.00')
 MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
@@ -30,7 +30,6 @@ IMPORTE = ExpressionWrapper(F('consumos__cantidad') * F('consumos__precio_unitar
 IMPORTE_APUNTE = ExpressionWrapper(F('cantidad') * F('precio_unitario'), output_field=DINERO)
 ES_HORA = Q(consumos__material__unidad='H')
 # Las horas del puesto «Subcontrata» son de otra empresa: van a Subcontratas, no a Trabajadores
-PUESTO_SUBCONTRATA = 'Hora Subcontrata'
 ES_SUBCONTRATA = Q(consumos__material__unidad='H', consumos__material__nombre__istartswith=PUESTO_SUBCONTRATA)
 
 
