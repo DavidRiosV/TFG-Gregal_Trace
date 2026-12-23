@@ -137,7 +137,7 @@ def detalle_proyecto(request, pk):
                 return redirect(reverse('detalle_proyecto', args=[proyecto.pk]) + '#citas')
 
         elif enviado == 'economia' and request.user.has_perm('gestion.change_material'):
-            # Presupuesto, ingreso y subcontrata (Oficina)
+            # Presupuesto e ingreso (Oficina)
             pestana = 'economia'
             formulario_economia = EconomiaForm(request.POST, instance=proyecto)
             if formulario_economia.is_valid():

@@ -678,36 +678,30 @@ class AsignacionForm(forms.ModelForm):
 
 
 # ---------------------------------------------------------------------------
-# Economía de un trabajo (Oficina): presupuesto acordado, ingreso y si está subcontratado por horas
+# Economía de un trabajo (Oficina): presupuesto acordado e ingreso
 # ---------------------------------------------------------------------------
 class EconomiaForm(forms.ModelForm):
     class Meta:
         model = Proyecto
-        fields = ['presupuesto', 'ingreso', 'subcontratada', 'precio_hora_subcontrata']
+        fields = ['presupuesto', 'ingreso']
         labels = {
             'presupuesto': 'Presupuesto acordado (€)',
             'ingreso': 'Ingreso (€)',
-            'subcontratada': 'Trabajo subcontratado por horas',
-            'precio_hora_subcontrata': 'Precio por hora (€/h)',
         }
         help_texts = {
-            'ingreso': 'Lo facturado o cobrado. Si está subcontratado por horas se calcula solo.',
-            'precio_hora_subcontrata': 'Lo que se cobra por cada hora apuntada en este trabajo.',
+            'ingreso': 'Lo facturado o cobrado.',
         }
         widgets = {
             'presupuesto': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'inputmode': 'decimal'}),
             'ingreso': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'inputmode': 'decimal'}),
-            'precio_hora_subcontrata': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'inputmode': 'decimal'}),
         }
 
     def clean(self):
         super().clean()
-        for campo in ('presupuesto', 'ingreso', 'precio_hora_subcontrata'):
+        for campo in ('presupuesto', 'ingreso'):
             valor = self.cleaned_data.get(campo)
             if valor is not None and valor < 0:
                 self.add_error(campo, 'No puede ser negativo.')
-        if self.cleaned_data.get('subcontratada') and not self.cleaned_data.get('precio_hora_subcontrata'):
-            self.add_error('precio_hora_subcontrata', 'Si está subcontratado por horas, indica el precio por hora.')
         return self.cleaned_data
 
 

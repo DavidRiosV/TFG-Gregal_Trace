@@ -85,19 +85,24 @@ class PaginaEstadisticas(PruebaBase):
     def test_guardar_la_economia_en_la_ficha(self):
         self.client.force_login(self.oficina)
         url = reverse('detalle_proyecto', args=[self.obra.pk])
-        self.client.post(url, {'apunte': 'economia', 'presupuesto': '1200', 'ingreso': '',
-                               'subcontratada': 'on', 'precio_hora_subcontrata': '42.50'})
+        self.client.post(url, {'apunte': 'economia', 'presupuesto': '1200', 'ingreso': '900'})
+        self.obra.refresh_from_db()
+        self.assertEqual(self.obra.presupuesto, Decimal('1200'))
+        self.assertEqual(self.obra.ingreso, Decimal('900'))
+
+    def test_cobrar_por_horas_ya_no_se_ofrece_pero_se_conserva(self):
+        self.client.force_login(self.oficina)
+        url = reverse('detalle_proyecto', args=[self.obra.pk])
+        ficha = self.client.get(url)
+        self.assertNotContains(ficha, 'name="subcontratada"')
+        self.assertNotContains(ficha, 'name="precio_hora_subcontrata"')
+        # Un trabajo que ya lo tuviera no pierde el dato al guardar el presupuesto
+        Proyecto.objects.filter(pk=self.obra.pk).update(subcontratada=True, precio_hora_subcontrata=Decimal('45'))
+        self.client.post(url, {'apunte': 'economia', 'presupuesto': '1200', 'ingreso': ''})
         self.obra.refresh_from_db()
         self.assertEqual(self.obra.presupuesto, Decimal('1200'))
         self.assertTrue(self.obra.subcontratada)
-        self.assertEqual(self.obra.precio_hora_subcontrata, Decimal('42.50'))
-
-    def test_subcontratada_sin_precio_no_se_guarda(self):
-        self.client.force_login(self.oficina)
-        respuesta = self.client.post(reverse('detalle_proyecto', args=[self.obra.pk]),
-                                     {'apunte': 'economia', 'subcontratada': 'on', 'precio_hora_subcontrata': ''})
-        self.assertContains(respuesta, 'indica el precio por hora')
-        self.assertFalse(Proyecto.objects.get(pk=self.obra.pk).subcontratada)
+        self.assertEqual(self.obra.precio_hora_subcontrata, Decimal('45'))
 
     def test_el_operario_no_ve_la_economia(self):
         self.client.force_login(self.oficial)

@@ -92,7 +92,8 @@ class Proyecto(models.Model):
     # Economía del trabajo (solo Oficina). Lo gastado no se guarda: sale de los apuntes de material y horas
     presupuesto = models.DecimalField('Presupuesto acordado', max_digits=10, decimal_places=2, null=True, blank=True)
     ingreso = models.DecimalField('Ingreso', max_digits=10, decimal_places=2, null=True, blank=True)
-    # Trabajo subcontratado a Gregal por horas: lo que se ingresa son las horas apuntadas por el precio por hora
+    # Trabajo subcontratado a Gregal por horas: lo que se ingresa son las horas apuntadas por el precio por hora.
+    # Ya no se puede marcar en la ficha; se conserva para los trabajos que lo tuvieran
     subcontratada = models.BooleanField('Subcontratada por horas', default=False)
     precio_hora_subcontrata = models.DecimalField('Precio por hora', max_digits=8, decimal_places=2, null=True, blank=True)
 

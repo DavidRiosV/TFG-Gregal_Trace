@@ -429,7 +429,7 @@
                 </div>
 
                 {# ---------- Presupuesto e ingreso fijo ---------- #}
-                <h3 class="economia__titulo">Presupuesto y forma de cobro</h3>
+                <h3 class="economia__titulo">Presupuesto e ingreso</h3>
                 <form method="post" class="formulario economia__formulario" novalidate>
                     {% csrf_token %}
                     <input type="hidden" name="apunte" value="economia">
@@ -437,8 +437,6 @@
                         {% include "gestion/campo_widget.html" with campo=formulario_economia.presupuesto %}
                         {% include "gestion/campo_widget.html" with campo=formulario_economia.ingreso %}
                     </div>
-                    <label class="casilla">{{ formulario_economia.subcontratada }} {{ formulario_economia.subcontratada.label }}</label>
-                    {% include "gestion/campo_widget.html" with campo=formulario_economia.precio_hora_subcontrata %}
                     <button type="submit" class="boton">Guardar</button>
                 </form>
             </div>
