@@ -1,0 +1,22 @@
+{% extends "gestion/principal.html" %}
+
+{% block titulo %}{{ titulo }} · {{ proyecto.nombre }} · Gregal Trace{% endblock %}
+
+{% block contenido %}
+<header class="pagina">
+    {% include "gestion/migas.html" with miga_url=url_volver miga_texto=proyecto.nombre miga_actual=titulo %}
+    <h1 class="pagina__titulo">{{ titulo }}</h1>
+    <p class="pagina__texto">{{ proyecto.nombre }}{% if proyecto.cliente %} · {{ proyecto.cliente }}{% endif %}</p>
+</header>
+
+<section class="panel panel--formulario">
+    <form method="post" class="formulario" novalidate>
+        {% csrf_token %}
+        {% for campo in formulario %}{% include "gestion/campo_widget.html" %}{% endfor %}
+        <div class="formulario__botones">
+            <button type="submit" class="boton">Guardar cambios</button>
+            <a class="boton boton--secundario" href="{{ url_volver }}">Cancelar</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

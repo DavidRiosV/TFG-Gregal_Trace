@@ -53,6 +53,7 @@ urlpatterns = [
     path('presupuestos/', views.presupuestos, name='presupuestos'),
     path('mi-contrasena/', views.cambiar_contrasena, name='cambiar_contrasena'),
     path('estadisticas/pedidos/', views.estadisticas_pedidos, name='estadisticas_pedidos'),
+    path('economia/<str:modelo>/<int:pk>/editar/', views.economia_editar, name='economia_editar'),
     path('economia/<str:modelo>/<int:pk>/eliminar/', views.economia_eliminar, name='economia_eliminar'),
     # Vehículos: kilometraje, revisiones (taller e ITV) y anotaciones
     path('vehiculos/', views.lista_vehiculos, name='lista_vehiculos'),

@@ -365,6 +365,7 @@
                                 {% for c in certificaciones %}
                                     <li class="fila fila--economia">
                                         <span class="fila__principal"><span class="fila__titulo">{{ c.importe|floatformat:"2g" }} €</span><span class="fila__meta">{{ c.fecha|date:"d/m/Y" }}{% if c.concepto %} · {{ c.concepto }}{% endif %}</span></span>
+                                        <a class="boton-tabla" href="{% url 'economia_editar' 'certificacion' c.pk %}" aria-label="Editar {{ cobros.singular|lower }}" title="Editar">{% include "gestion/icono.html" with nombre="editar" %}</a>
                                         <form method="post" action="{% url 'economia_eliminar' 'certificacion' c.pk %}">{% csrf_token %}<button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Borrar {{ cobros.singular|lower }}" onclick="return confirm('¿Borrar {{ cobros.la }} de {{ c.importe|floatformat:2|escapejs }} €?')">{% include "gestion/icono.html" with nombre="borrar" %}</button></form>
                                     </li>
                                 {% endfor %}
@@ -400,6 +401,7 @@
                                 {% for g in gastos_subcontrata %}
                                     <li class="fila fila--economia">
                                         <span class="fila__principal"><span class="fila__titulo">{{ g.empresa }} · {{ g.importe|floatformat:"2g" }} €</span><span class="fila__meta">{{ g.fecha|date:"d/m/Y" }}{% if g.concepto %} · {{ g.concepto }}{% endif %}</span></span>
+                                        <a class="boton-tabla" href="{% url 'economia_editar' 'subcontrata' g.pk %}" aria-label="Editar gasto de subcontrata" title="Editar">{% include "gestion/icono.html" with nombre="editar" %}</a>
                                         <form method="post" action="{% url 'economia_eliminar' 'subcontrata' g.pk %}">{% csrf_token %}<button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Borrar gasto de subcontrata" onclick="return confirm('¿Borrar el gasto de {{ g.empresa|escapejs }}?')">{% include "gestion/icono.html" with nombre="borrar" %}</button></form>
                                     </li>
                                 {% endfor %}
