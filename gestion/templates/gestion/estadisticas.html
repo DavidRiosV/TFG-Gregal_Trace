@@ -102,7 +102,7 @@
                                 <td class="num" data-etiqueta="Presupuesto">{% if p.presupuesto is not None %}{{ p.presupuesto|floatformat:"2g" }} €{% else %}<span class="tabla__nada">Sin presupuesto</span>{% endif %}</td>
                                 <td class="num" data-etiqueta="Gastado">{{ p.gastado|floatformat:"2g" }} €</td>
                                 <td class="num importe{% if p.beneficio_previsto is not None and p.beneficio_previsto < 0 %} importe--negativo{% endif %}" data-etiqueta="Beneficio">{% if p.beneficio_previsto is not None %}{{ p.beneficio_previsto|floatformat:"2g" }} €<span class="tabla__detalle">presupuesto − gastado</span>{% else %}<span class="tabla__nada">—</span>{% endif %}</td>
-                                <td class="num importe{% if p.margen_estimado is not None and p.margen_estimado < 0 %} importe--negativo{% endif %}" data-etiqueta="Margen estimado">{% if p.margen_estimado is not None %}{{ p.margen_estimado|floatformat:"1" }} %{% if p.avance %}<span class="tabla__detalle">{{ p.avance_pct }} % certificado</span>{% endif %}{% else %}<span class="tabla__nada">—</span>{% endif %}</td>
+                                <td class="num importe{% if p.margen_estimado is not None and p.margen_estimado < 0 %} importe--negativo{% endif %}" data-etiqueta="Margen estimado">{% if p.margen_estimado is not None %}{{ p.margen_estimado|floatformat:"1" }} %{% if p.avance %}<span class="tabla__detalle">{{ p.avance_pct }} % {{ p.cobros.cobrado|lower }}</span>{% endif %}{% else %}<span class="tabla__nada">—</span>{% endif %}</td>
                             {% else %}
                                 <td class="num" data-etiqueta="Material">{{ p.material|floatformat:"2g" }} €</td>
                                 <td class="num" data-etiqueta="Trabajadores">{{ p.mano_obra|floatformat:"2g" }} €<span class="tabla__detalle">{{ p.horas_trabajadores|floatformat:"-2" }} h</span></td>
@@ -143,5 +143,5 @@
 {% block scripts %}
     {# Chart.js: librería de gráficos. Se carga solo en esta página #}
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-    <script src="{% static 'js/estadisticas.js' %}?v=5"></script>
+    <script src="{% static 'js/estadisticas.js' %}?v=6"></script>
 {% endblock %}

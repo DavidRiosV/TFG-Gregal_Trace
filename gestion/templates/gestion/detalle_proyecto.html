@@ -205,10 +205,10 @@
             <div class="panel__cuerpo">
                 {# ---------- Cifras del trabajo ---------- #}
                 <div class="indicadores indicadores--economia">
-                    <div class="indicador"><span class="indicador__nombre">Ingresos</span><span class="indicador__valor">{% if economia.ingreso_real is not None %}{{ economia.ingreso_real|floatformat:"0g" }} €{% else %}—{% endif %}</span><span class="indicador__detalle">{% if economia.certificado %}Certificado{% elif proyecto.subcontratada and proyecto.precio_hora_subcontrata %}{{ economia.horas|floatformat:"-2" }} h × {{ proyecto.precio_hora_subcontrata|floatformat:"2g" }} €/h{% elif economia.ingreso_real is None %}Sin certificaciones todavía{% else %}Ingreso indicado{% endif %}</span></div>
+                    <div class="indicador"><span class="indicador__nombre">Ingresos</span><span class="indicador__valor">{% if economia.ingreso_real is not None %}{{ economia.ingreso_real|floatformat:"0g" }} €{% else %}—{% endif %}</span><span class="indicador__detalle">{% if economia.certificado %}{{ cobros.cobrado }}{% elif proyecto.subcontratada and proyecto.precio_hora_subcontrata %}{{ economia.horas|floatformat:"-2" }} h × {{ proyecto.precio_hora_subcontrata|floatformat:"2g" }} €/h{% elif economia.ingreso_real is None %}Sin {{ cobros.plural|lower }} todavía{% else %}Ingreso indicado{% endif %}</span></div>
                     <div class="indicador"><span class="indicador__nombre">Gastos</span><span class="indicador__valor">{{ economia.gastado|floatformat:"0g" }} €</span><span class="indicador__detalle">Mat. {{ economia.material|floatformat:"0g" }} · trab. {{ economia.mano_obra|floatformat:"0g" }} · subc. {{ economia.en_subcontratas|floatformat:"0g" }}</span></div>
                     <div class="indicador{% if economia.beneficio is not None %}{% if economia.beneficio < 0 %} indicador--perdida{% else %} indicador--ganancia{% endif %}{% endif %}"><span class="indicador__nombre">Beneficio</span><span class="indicador__valor">{% if economia.beneficio is not None %}{{ economia.beneficio|floatformat:"0g" }} €{% else %}—{% endif %}</span><span class="indicador__detalle">{% if economia.margen is not None %}Margen {{ economia.margen|floatformat:"1" }} %{% else %}Cuando haya ingresos{% endif %}</span></div>
-                    <div class="indicador{% if economia.margen_estimado is not None and economia.margen_estimado < 0 %} indicador--perdida{% endif %}"><span class="indicador__nombre">Margen estimado</span><span class="indicador__valor">{% if economia.margen_estimado is not None %}{{ economia.margen_estimado|floatformat:"1" }} %{% else %}—{% endif %}</span><span class="indicador__detalle">{% if economia.coste_estimado is not None %}{% if proyecto.esta_terminado %}Trabajo terminado{% else %}Coste final ≈ {{ economia.coste_estimado|floatformat:"0g" }} € ({{ economia.avance_pct }} % certificado){% endif %}{% elif proyecto.presupuesto %}Hace falta alguna certificación{% else %}Hace falta el presupuesto{% endif %}</span></div>
+                    <div class="indicador{% if economia.margen_estimado is not None and economia.margen_estimado < 0 %} indicador--perdida{% endif %}"><span class="indicador__nombre">Margen estimado</span><span class="indicador__valor">{% if economia.margen_estimado is not None %}{{ economia.margen_estimado|floatformat:"1" }} %{% else %}—{% endif %}</span><span class="indicador__detalle">{% if economia.coste_estimado is not None %}{% if proyecto.esta_terminado %}Trabajo terminado{% else %}Coste final ≈ {{ economia.coste_estimado|floatformat:"0g" }} € ({{ economia.avance_pct }} % {{ cobros.cobrado|lower }}){% endif %}{% elif proyecto.presupuesto %}Hace falta {{ cobros.alguna }}{% else %}Hace falta el presupuesto{% endif %}</span></div>
                 </div>
 
                 {% if uso_presupuesto %}
@@ -354,26 +354,26 @@
                     </div>
                 </div>
                 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
-                <script src="{% static 'js/grafico_trabajo.js' %}?v=10" defer></script>
+                <script src="{% static 'js/grafico_trabajo.js' %}?v=11" defer></script>
 
-                {# ---------- Certificaciones (ingresos) y subcontratas (gastos) ---------- #}
+                {# ---------- Certificaciones, anticipos o cuotas (ingresos) y subcontratas (gastos) ---------- #}
                 <div class="economia-apuntes">
                     <section class="economia-apuntes__bloque">
-                        <h3 class="economia__titulo">Certificaciones</h3>
+                        <h3 class="economia__titulo">{{ cobros.plural }}</h3>
                         {% if certificaciones %}
                             <ul class="filas filas--economia">
                                 {% for c in certificaciones %}
                                     <li class="fila fila--economia">
                                         <span class="fila__principal"><span class="fila__titulo">{{ c.importe|floatformat:"2g" }} €</span><span class="fila__meta">{{ c.fecha|date:"d/m/Y" }}{% if c.concepto %} · {{ c.concepto }}{% endif %}</span></span>
-                                        <form method="post" action="{% url 'economia_eliminar' 'certificacion' c.pk %}">{% csrf_token %}<button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Borrar certificación" onclick="return confirm('¿Borrar la certificación de {{ c.importe|floatformat:2|escapejs }} €?')">{% include "gestion/icono.html" with nombre="borrar" %}</button></form>
+                                        <form method="post" action="{% url 'economia_eliminar' 'certificacion' c.pk %}">{% csrf_token %}<button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Borrar {{ cobros.singular|lower }}" onclick="return confirm('¿Borrar {{ cobros.la }} de {{ c.importe|floatformat:2|escapejs }} €?')">{% include "gestion/icono.html" with nombre="borrar" %}</button></form>
                                     </li>
                                 {% endfor %}
                             </ul>
                         {% else %}
-                            <p class="vacio">Sin certificaciones.</p>
+                            <p class="vacio">Sin {{ cobros.plural|lower }}.</p>
                         {% endif %}
                         <details class="economia-apuntes__nuevo"{% if formulario_certificacion.errors %} open{% endif %}>
-                            <summary>Añadir certificación</summary>
+                            <summary>Añadir {{ cobros.singular|lower }}</summary>
                             <form method="post" class="formulario" novalidate>
                                 {% csrf_token %}
                                 <input type="hidden" name="apunte" value="certificacion">

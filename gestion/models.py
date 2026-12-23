@@ -6,6 +6,8 @@ from django.contrib.auth.models import AbstractUser
 from django.conf import settings
 from django.utils import timezone
 
+from .tipos import cobros_de
+
 class Usuario(AbstractUser):
     """Usuario que inicia sesión (Sesiones, diapositiva 9).
     Nombre, apellidos, email y contraseña ya vienen de AbstractUser."""
@@ -96,6 +98,11 @@ class Proyecto(models.Model):
 
     def esta_terminado(self):
         return self.estado == 'TER'
+
+    def cobros(self):
+        """Cómo se llaman aquí los cobros: certificaciones, anticipos o cuotas.
+        Una urgencia usa los nombres del tipo en el que se convertirá."""
+        return cobros_de(self.tipo_destino if self.tipo == 'URG' else self.tipo)
 
     def __str__(self):
         return f"{self.nombre} ({self.get_tipo_display()})"
@@ -252,7 +259,7 @@ def precio_hora(puesto, campo):
     return puesto.precio
 
 class Certificacion(models.Model):
-    """Certificación de obra: lo que se le factura al cliente por el trabajo hecho en un periodo
+    """Certificación de obra (en intervenciones, «anticipo»; en mantenimientos, «cuota»): lo que se le factura al cliente por el trabajo hecho en un periodo
     (normalmente cada mes). Son los ingresos del trabajo mes a mes."""
     proyecto = models.ForeignKey(Proyecto, on_delete=models.CASCADE, related_name='certificaciones')
     fecha = models.DateField('Fecha', default=timezone.now)

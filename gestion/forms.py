@@ -4,6 +4,7 @@ from django import forms
 from django.contrib.auth.password_validation import validate_password
 
 from .models import Asignacion, Certificacion, GastoSubcontrata, Kilometraje, NotaVehiculo, RevisionVehiculo, Vehiculo, Albaran, CampoHora, Categoria, Cita, Consumo, Material, Nota, Proyecto, Tipo, Usuario, FORMATOS_ALBARAN, buscar_materiales, sin_tildes
+from .tipos import CERTIFICACIONES
 
 
 def limpiar_texto(texto):
@@ -824,8 +825,12 @@ class CertificacionForm(forms.ModelForm):
         widgets = {
             'fecha': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
             'importe': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'inputmode': 'decimal'}),
-            'concepto': forms.TextInput(attrs={'placeholder': 'Ej.: Certificación nº 3'}),
         }
+
+    def __init__(self, *args, cobros=CERTIFICACIONES, **kwargs):
+        # cobros: cómo se llaman en este trabajo (certificación, anticipo o cuota)
+        super().__init__(*args, **kwargs)
+        self.fields['concepto'].widget.attrs['placeholder'] = f"Ej.: {cobros['singular']} nº 3"
 
     def clean_importe(self):
         importe = self.cleaned_data['importe']

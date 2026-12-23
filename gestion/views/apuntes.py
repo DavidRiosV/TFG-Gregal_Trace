@@ -75,7 +75,8 @@ def detalle_proyecto(request, pk):
     formulario_albaran = AlbaranForm()
     formulario_cita = CitaForm()
     formulario_economia = EconomiaForm(instance=proyecto)
-    formulario_certificacion = CertificacionForm()
+    cobros = proyecto.cobros()   # certificaciones, anticipos o cuotas, según el tipo
+    formulario_certificacion = CertificacionForm(cobros=cobros)
     formulario_subcontrata = GastoSubcontrataForm()
     # Pestaña que se abre al cargar: Horas si puede apuntar; si no, Apuntes.
     # Si un formulario vuelve con errores, se abre su pestaña
@@ -106,10 +107,10 @@ def detalle_proyecto(request, pk):
                 return redirect(reverse('detalle_proyecto', args=[proyecto.pk]) + '#economia')
 
         elif enviado in ('certificacion', 'subcontrata') and request.user.has_perm('gestion.change_material'):
-            # Certificación de obra (ingreso) o gasto de una subcontrata (Oficina)
+            # Certificación, anticipo o cuota (ingreso) o gasto de una subcontrata (Oficina)
             pestana = 'economia'
             if enviado == 'certificacion':
-                formulario = formulario_certificacion = CertificacionForm(request.POST)
+                formulario = formulario_certificacion = CertificacionForm(request.POST, cobros=cobros)
             else:
                 formulario = formulario_subcontrata = GastoSubcontrataForm(request.POST)
             if formulario.is_valid():
@@ -117,7 +118,7 @@ def detalle_proyecto(request, pk):
                 dato.proyecto = proyecto
                 if enviado == 'certificacion':
                     dato.creada_por = request.user
-                    texto = 'Certificación'
+                    texto = cobros['singular']
                 else:
                     dato.creado_por = request.user
                     texto = f'Gasto de {dato.empresa}'
@@ -195,6 +196,7 @@ def detalle_proyecto(request, pk):
 
     contexto = {
         'proyecto': proyecto,
+        'cobros': cobros,
         'consumos': consumos,
         'horas': horas,
         'horas_texto': horas_texto(horas),
@@ -238,6 +240,8 @@ def detalle_proyecto(request, pk):
                                            'diferencia': abs(proyecto.presupuesto - economia.gastado)}
         # Gráficos de la pestaña: mes a mes y el material por grupos
         contexto['grafico_meses'] = anios_de_proyecto(proyecto)
+        if contexto['grafico_meses']:
+            contexto['grafico_meses']['nombre_cobrado'] = cobros['cobrado']
         materiales = material_por_clase(proyecto)
         contexto['material_grupos'] = materiales
         contexto['grafico_material'] = {'nombres': [g['nombre'] for g in materiales['grupos']],
@@ -263,8 +267,8 @@ def detalle_proyecto(request, pk):
             ingreso = economia.ingreso_real
             contexto['avance'] = [
                 barra('Presupuesto ejecutado (gastado)', economia.gastado),
-                barra('Certificado' if economia.certificado else 'Ingresado', ingreso, 'Aún sin ingresos' if ingreso is None else ''),
-                barra('Pendiente de certificar' if economia.certificado else 'Pendiente de cobrar',
+                barra(cobros['cobrado'] if economia.certificado else 'Ingresado', ingreso, 'Aún sin ingresos' if ingreso is None else ''),
+                barra(cobros['pendiente'] if economia.certificado else 'Pendiente de cobrar',
                       max(proyecto.presupuesto - (ingreso or 0), 0)),
                 barra('Beneficio hasta ahora', economia.beneficio, 'Cuando haya ingresos' if economia.beneficio is None else ''),
             ]
@@ -390,7 +394,7 @@ def nota_eliminar(request, pk):
 
 @permission_required('gestion.change_material')
 def economia_eliminar(request, modelo, pk):
-    """Borra una certificación o un gasto de subcontrata (Oficina). Solo por POST."""
+    """Borra una certificación (anticipo, cuota) o un gasto de subcontrata (Oficina). Solo por POST."""
     clase = {'certificacion': Certificacion, 'subcontrata': GastoSubcontrata}.get(modelo)
     if clase is None:
         return redirect('index')

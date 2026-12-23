@@ -71,7 +71,7 @@
     var cajaAnio = caja.querySelector("[data-anio-economico]");
     if (!fuente || !cajaAnio) { return; }
     var todo = JSON.parse(fuente.textContent);
-    var nombreIngresos = todo.con_certificaciones ? "Certificado" : "Ingresos";
+    var nombreIngresos = todo.con_certificaciones ? todo.nombre_cobrado : "Ingresos";
     var anios = Object.keys(todo.anios).sort();
     var indice = anios.length - 1;          // se empieza por el último año con movimiento
     var graficos = {};

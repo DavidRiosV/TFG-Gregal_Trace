@@ -342,3 +342,45 @@ class MasGraficasDelTrabajo(CertificacionesYSubcontratas):
         self.assertEqual(avance['Beneficio hasta ahora'], 10)               # 200 de 2.000 €
         self.assertContains(respuesta, 'Evolución económica mensual')
         self.assertContains(respuesta, 'Resumen mensual')
+
+
+class NombresDeLosCobros(PruebaBase):
+    """Certificaciones en obras, anticipos en intervenciones y cuotas en mantenimientos: lo mismo con otro nombre."""
+    NOMBRES = {'OBR': ('Certificaciones', 'Certificación'), 'INT': ('Anticipos', 'Anticipo'), 'MAN': ('Cuotas', 'Cuota')}
+
+    def ficha(self, **datos):
+        self.client.force_login(self.oficina)
+        proyecto = Proyecto.objects.create(nombre='Prueba de nombres', presupuesto=Decimal('1000'), **datos)
+        return proyecto, reverse('detalle_proyecto', args=[proyecto.pk])
+
+    def comprobar(self, tipo, url):
+        texto = self.client.get(url).content.decode()
+        for otro, (plural, singular) in self.NOMBRES.items():
+            with self.subTest(tipo=tipo, nombre=plural):
+                titulo = f'<h3 class="economia__titulo">{plural}</h3>'
+                (self.assertIn if otro == tipo else self.assertNotIn)(titulo, texto)
+                boton = f'<summary>Añadir {singular.lower()}</summary>'
+                (self.assertIn if otro == tipo else self.assertNotIn)(boton, texto)
+
+    def test_cada_tipo_con_su_nombre_y_el_mismo_calculo(self):
+        for tipo, (_, singular) in self.NOMBRES.items():
+            proyecto, url = self.ficha(tipo=tipo)
+            self.comprobar(tipo, url)
+            respuesta = self.client.post(url, {'apunte': 'certificacion', 'fecha': '2026-05-31', 'importe': '300'}, follow=True)
+            self.assertContains(respuesta, f'{singular} de 300,00 €')
+            self.comprobar(tipo, url)
+            e = resumen(proyecto)
+            self.assertEqual((e.ingreso_real, e.avance_pct), (Decimal('300'), 30))
+
+    def test_solo_las_obras_hablan_de_certificar(self):
+        for tipo in ('INT', 'MAN'):
+            proyecto, url = self.ficha(tipo=tipo)
+            self.client.post(url, {'apunte': 'certificacion', 'fecha': '2026-05-31', 'importe': '300'})
+            for pagina in (url, reverse('estadisticas') + '?anio=2026&vista=presupuestos'):
+                visible = self.client.get(pagina).content.decode().replace('value="certificacion"', '')
+                visible = visible.replace('economia/certificacion/', '').replace('con_certificaciones', '').replace('"certificaciones"', '')
+                self.assertNotIn('ertifica', visible)
+
+    def test_la_urgencia_usa_los_nombres_de_su_destino(self):
+        _, url = self.ficha(tipo='URG', tipo_destino='MAN')
+        self.comprobar('MAN', url)
