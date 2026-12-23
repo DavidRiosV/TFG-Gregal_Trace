@@ -29,7 +29,10 @@ NUEVOS_POR_PAGINA = 50
 LISTAS_A_LA_VEZ = 400
 
 
-def volver(ancla=''):
+def volver(ancla='', request=None):
+    # Los botones de Claude también están en su panel: se vuelve a donde se ha pulsado
+    if request and request.POST.get('volver') == 'panel':
+        return redirect(reverse('panel') + '#tareas')
     return redirect(reverse('materiales_por_revisar') + ancla)
 
 
@@ -138,7 +141,7 @@ def preparar_materiales(request):
         messages.success(request, 'Claude está preparando los materiales. Recarga la página en un minuto.')
     else:
         messages.info(request, 'Claude ya los está preparando. Recarga la página en un minuto.')
-    return volver()
+    return volver(request=request)
 
 
 @permission_required(PERMISOS)
@@ -238,7 +241,7 @@ def buscar_repetidos(request):
         messages.success(request, 'Claude está buscando materiales repetidos. Recarga la página en un par de minutos.')
     else:
         messages.info(request, 'Claude ya los está buscando. Recarga la página en un par de minutos.')
-    return volver('#repetidos')
+    return volver('#repetidos', request)
 
 
 @permission_required(['gestion.change_material', 'gestion.delete_material'])

@@ -186,6 +186,9 @@ API_TOKEN = env('API_TOKEN', default='')
 # La clave se crea en https://platform.claude.com (API keys)
 ANTHROPIC_API_KEY = env('ANTHROPIC_API_KEY', default='')
 ALBARANES_MODELO = env('ALBARANES_MODELO', default='claude-opus-5-5')
+# Clave de administrador de Anthropic (sk-ant-admin...), solo para enseñar en el panel el gasto real de la Consola.
+# Vacía: el panel enseña lo que apunta la propia aplicación. Se crea en https://platform.claude.com/keys/admin-keys
+ANTHROPIC_ADMIN_KEY = env('ANTHROPIC_ADMIN_KEY', default='')
 # Preparar la ficha de los materiales que no están en el catálogo (gestion/clasificador.py). Usa la misma clave
 MATERIALES_CON_CLAUDE = env.bool('MATERIALES_CON_CLAUDE', default=True)
 # Se leen aparte para que quien sube el albarán no espere (en las pruebas, al momento)

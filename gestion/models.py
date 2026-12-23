@@ -631,6 +631,28 @@ class TrabajoClaude(models.Model):
         return f'{self.get_tipo_display()} ({self.get_estado_display()})'
 
 
+class UsoClaude(models.Model):
+    """Cada pregunta que la aplicación le hace a Claude, para saber en qué se va el gasto (gestion/uso_claude.py)."""
+    FUNCIONES = [
+        ('LEE', 'Leer albaranes'),
+        ('PRE', 'Preparar materiales'),
+        ('REP', 'Buscar repetidos'),
+    ]
+    fecha = models.DateTimeField(default=timezone.now, db_index=True)
+    funcion = models.CharField(max_length=3, choices=FUNCIONES)
+    modelo = models.CharField(max_length=60)
+    tokens_entrada = models.PositiveIntegerField(default=0)
+    tokens_salida = models.PositiveIntegerField(default=0)
+    # Dólares. Vacío: no se sabe el precio de ese modelo
+    coste = models.DecimalField(max_digits=8, decimal_places=4, null=True, blank=True)
+
+    class Meta:
+        ordering = ['-fecha', '-pk']
+
+    def __str__(self):
+        return f'{self.get_funcion_display()} ({self.fecha:%d/%m/%Y})'
+
+
 class Asignacion(models.Model):
     """Agenda de empleados: dónde trabaja un oficial o un peón un día (todo el día, por la mañana
     o por la tarde). La pone Oficina y el empleado la ve en su inicio («Mi semana»)."""

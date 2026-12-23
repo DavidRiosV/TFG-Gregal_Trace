@@ -23,6 +23,7 @@ from django.db import close_old_connections, transaction
 from . import clasificador
 from .clasificador import apuntar, catalogo_texto
 from .models import Albaran, LineaAlbaran, Proyecto
+from .uso_claude import registrar
 
 log = logging.getLogger(__name__)
 
@@ -129,6 +130,7 @@ def preguntar_a_claude(albaran, materiales, trabajos=(), cliente=None):
         messages=[{'role': 'user', 'content': [bloque_archivo(albaran), {'type': 'text', 'text': pregunta}]}],
         output_config={'effort': 'medium', 'format': {'type': 'json_schema', 'schema': ESQUEMA}},
     )
+    registrar('LEE', respuesta)
     if respuesta.stop_reason == 'refusal':
         raise NoSePuedeLeer('Claude no ha querido leer este archivo.')
     if respuesta.stop_reason == 'max_tokens':

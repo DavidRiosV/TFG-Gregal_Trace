@@ -60,7 +60,7 @@
     </details>
 
     <details class="pestana-grupo">
-        <summary class="pestana{% if seccion == 'calendario' or seccion == 'estadisticas' or seccion == 'presupuestos' %} pestana--activa{% endif %}">
+        <summary class="pestana{% if seccion == 'calendario' or seccion == 'estadisticas' or seccion == 'presupuestos' or seccion == 'panel' %} pestana--activa{% endif %}">
             {% include "gestion/icono.html" with nombre="cita" %}<span>Herramientas</span>
         </summary>
         <div class="pestana-grupo__panel">
@@ -70,6 +70,9 @@
                 <a class="pestana-grupo__enlace{% if seccion == 'estadisticas' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'estadisticas' %}">{% include "gestion/icono.html" with nombre="grafica" %}<span>Balance</span></a>
             {% endif %}
             <a class="pestana-grupo__enlace{% if seccion == 'presupuestos' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'presupuestos' %}">{% include "gestion/icono.html" with nombre="presupuesto" %}<span>Presupuestos</span></a>
+            {% if user.is_superuser %}
+                <a class="pestana-grupo__enlace{% if seccion == 'panel' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'panel' %}">{% include "gestion/icono.html" with nombre="chispa" %}<span>Claude</span></a>
+            {% endif %}
         </div>
     </details>
 </nav>

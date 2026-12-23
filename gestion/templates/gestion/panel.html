@@ -1,0 +1,92 @@
+{% extends "gestion/principal.html" %}
+{% load static %}
+
+{% block titulo %}Claude · Gregal Trace{% endblock %}
+
+{% block contenido %}
+<header class="pagina">
+    {% include "gestion/migas.html" with miga_actual="Claude" %}
+    <div class="pagina__fila">
+        <h1 class="pagina__titulo">Claude</h1>
+        <div class="calendario-nav">
+            <a class="boton-tabla" href="?mes={{ mes_anterior|date:'Y-m' }}" aria-label="Mes anterior" title="Mes anterior">{% include "gestion/icono.html" with nombre="volver" %}</a>
+            <span class="calendario-nav__rango">{{ mes|date:"F Y"|capfirst }}</span>
+            {% if mes_siguiente %}<a class="boton-tabla" href="?mes={{ mes_siguiente|date:'Y-m' }}" aria-label="Mes siguiente" title="Mes siguiente">{% include "gestion/icono.html" with nombre="siguiente" %}</a>{% endif %}
+        </div>
+    </div>
+</header>
+
+{# ---------- Lo que se ha gastado ---------- #}
+<div class="indicadores">
+    <div class="indicador"><span class="indicador__nombre">Gastado en {{ mes|date:"F" }}</span><span class="indicador__valor">{{ total|floatformat:"2g" }} $</span></div>
+    {% if es_actual %}<div class="indicador"><span class="indicador__nombre">Hoy</span><span class="indicador__valor">{{ total_hoy|floatformat:"2g" }} $</span></div>{% endif %}
+    {% for funcion in funciones %}
+        <div class="indicador"><span class="indicador__nombre">{{ funcion.nombre }}</span><span class="indicador__valor">{{ funcion.coste|floatformat:"2g" }} $</span><span class="indicador__detalle">{{ funcion.veces }} {{ funcion.veces|pluralize:"pregunta,preguntas" }} a Claude</span></div>
+    {% endfor %}
+</div>
+
+<section class="panel">
+    <h2 class="panel__titulo">Gasto de cada día</h2>
+    {% if aviso %}<p class="panel-claude__nota panel-claude__nota--error">{{ aviso }}</p>{% endif %}
+    {% if filas %}
+        <div class="grafico"><canvas id="grafico-gasto" aria-label="Gráfico de barras del gasto diario en Claude en {{ mes|date:'F Y' }}" role="img"></canvas></div>
+        <details class="grafico__tabla">
+            <summary>Ver los datos en tabla</summary>
+            <div class="tabla-contenedor">
+                <table class="tabla tabla--fija">
+                    <thead><tr><th scope="col">Día</th><th scope="col">En qué</th><th scope="col" class="num">Total</th></tr></thead>
+                    <tbody>{% for fila in filas %}<tr><td>{{ fila.fecha|date:"d/m/Y" }}</td><td>{% for nombre, importe in fila.partes %}{{ nombre }}: {{ importe|floatformat:"2g" }} ${% if not forloop.last %} · {% endif %}{% endfor %}</td><td class="num">{{ fila.total|floatformat:"2g" }} $</td></tr>{% endfor %}</tbody>
+                </table>
+            </div>
+        </details>
+        {{ grafico|json_script:"datos-gasto" }}
+    {% else %}
+        <div class="vacio"><p>No hay gasto apuntado en {{ mes|date:"F" }}.</p></div>
+    {% endif %}
+    <p class="panel-claude__nota">
+        {% if de_anthropic %}Total y gráfico: datos de Anthropic, los mismos de la Consola. Pueden tardar unas horas en llegar y sus días van en hora UTC. El reparto por tareas lo calcula la aplicación{% if primer_apunte %} desde el {{ primer_apunte|date:"d/m/Y" }}{% endif %}.
+        {% else %}Lo calcula la aplicación con los precios de Anthropic{% if primer_apunte %}, desde el {{ primer_apunte|date:"d/m/Y" }}{% endif %}. Lo gastado antes solo está en la Consola.{% endif %}
+        <a href="https://platform.claude.com/spending/cost" target="_blank" rel="noopener">Abrir la Consola</a>
+    </p>
+</section>
+
+{# ---------- Lo que hace en la web ---------- #}
+<section class="panel panel--lista" id="tareas">
+    <div class="panel__cabecera"><h2 class="panel__titulo">Lo que hace Claude</h2><a class="panel__enlace" href="{% url 'materiales_por_revisar' %}">Materiales por revisar</a></div>
+    <ul class="filas">
+        {% for funcion in funciones %}
+            <li class="panel-claude__tarea">
+                <span class="fila__principal">
+                    <span class="fila__titulo">{{ funcion.nombre }}</span>
+                    <span class="fila__meta">{{ funcion.detalle }}{% if funcion.ultima %} Última vez: {{ funcion.ultima|date:"d/m H:i" }}.{% endif %}</span>
+                </span>
+                {% if funcion.codigo == 'LEE' %}
+                    {% if not lectura_activa %}<span class="etiqueta">Apagado</span>
+                    {% elif num_sin_leer %}
+                        <form method="post" action="{% url 'panel_leer_albaranes' %}">{% csrf_token %}<button type="submit" class="boton boton--pequeno">Leer {{ num_sin_leer }} que {{ num_sin_leer|pluralize:"falló,fallaron" }}</button></form>
+                    {% else %}<span class="etiqueta">Todo leído</span>{% endif %}
+                {% elif not claude_activo %}<span class="etiqueta">Apagado</span>
+                {% elif funcion.codigo == 'PRE' %}
+                    {% if preparando %}<span class="etiqueta etiqueta--aviso">En marcha</span>
+                    {% elif sin_preparar %}
+                        <form method="post" action="{% url 'preparar_materiales' %}" class="revisar__botones">{% csrf_token %}<input type="hidden" name="volver" value="panel">
+                            <button type="submit" class="boton boton--secundario boton--pequeno" name="limite" value="20">Probar con 20</button>
+                            <button type="submit" class="boton boton--pequeno">Preparar {{ sin_preparar }}</button>
+                        </form>
+                    {% else %}<span class="etiqueta">Todo preparado</span>{% endif %}
+                {% else %}
+                    {% if buscando %}<span class="etiqueta etiqueta--aviso">En marcha</span>
+                    {% else %}<form method="post" action="{% url 'buscar_repetidos' %}">{% csrf_token %}<input type="hidden" name="volver" value="panel"><button type="submit" class="boton boton--pequeno">Buscar repetidos</button></form>{% endif %}
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endblock %}
+
+{% block scripts %}
+{% if filas %}
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="{% static 'js/panel.js' %}?v=1"></script>
+{% endif %}
+{% endblock %}

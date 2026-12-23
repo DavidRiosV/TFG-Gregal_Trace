@@ -81,6 +81,8 @@ urlpatterns = [
     # Catálogo (Oficina): materiales, familias y tipos
     path('materiales/', views.lista_materiales, name='lista_materiales'),
     # Materiales que salen en los albaranes y no están en el catálogo, y repetidos del catálogo
+    path('panel/', views.panel, name='panel'),
+    path('panel/leer-albaranes/', views.panel_leer_albaranes, name='panel_leer_albaranes'),
     path('materiales/por-revisar/', views.materiales_por_revisar, name='materiales_por_revisar'),
     path('materiales/por-revisar/preparar/', views.preparar_materiales, name='preparar_materiales'),
     path('materiales/por-revisar/guardar/', views.propuestas_guardar, name='propuestas_guardar'),

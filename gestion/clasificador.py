@@ -22,6 +22,7 @@ from django.utils import timezone
 
 from .models import (Categoria, Consumo, LineaAlbaran, Material, NombreAlbaran, ParRepetido, PropuestaMaterial, Tipo,
                      TrabajoClaude, clave_albaran)
+from .uso_claude import registrar
 
 log = logging.getLogger(__name__)
 
@@ -29,13 +30,6 @@ log = logging.getLogger(__name__)
 POR_PREGUNTA = 20
 # Un trabajo que lleva más de esto se da por perdido (se reinició el servidor a medias)
 TIEMPO_MAXIMO = timedelta(minutes=45)
-# Dólares por millón de tokens: entrada, salida, leer de la caché y guardar en la caché
-PRECIOS = {
-    'claude-opus-5-5': ('4', '20', '0.20', '5'),
-    'claude-opus-5-6': ('4', '20', '0.20', '5'),
-    'claude-sonnet-5-5': ('2', '10', '0.10', '2.5'),
-    'claude-sonnet-5-6': ('2', '10', '0.10', '2.5'),
-}
 
 INSTRUCCIONES = """Eres el encargado del catálogo de materiales de Instalaciones Gregal (fontanería, electricidad, \
 climatización y fotovoltaica). Te paso líneas de albaranes de proveedores que no se han reconocido. Los proveedores \
@@ -182,18 +176,8 @@ def apuntar(linea):
 
 # --- La pregunta a Claude ---
 
-def coste(modelo, uso):
-    """Dólares que ha costado una respuesta, o None si no se sabe el precio del modelo."""
-    if modelo not in PRECIOS:
-        return None
-    entrada, salida, leer, guardar = (Decimal(p) for p in PRECIOS[modelo])
-    total = ((uso.input_tokens or 0) * entrada + (uso.output_tokens or 0) * salida
-             + (uso.cache_read_input_tokens or 0) * leer + (uso.cache_creation_input_tokens or 0) * guardar)
-    return (total / 1_000_000).quantize(Decimal('0.0001'))
-
-
-def preguntar(instrucciones, texto_catalogo, pregunta, esquema, cliente=None):
-    """Devuelve (respuesta en JSON, coste en dólares)."""
+def preguntar(funcion, instrucciones, texto_catalogo, pregunta, esquema, cliente=None):
+    """Devuelve (respuesta en JSON, coste en dólares). La función es para saber en qué se va el gasto."""
     import anthropic
 
     cliente = cliente or anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY)
@@ -209,6 +193,7 @@ def preguntar(instrucciones, texto_catalogo, pregunta, esquema, cliente=None):
         messages=[{'role': 'user', 'content': pregunta}],
         output_config={'effort': 'medium', 'format': {'type': 'json_schema', 'schema': esquema}},
     )
+    gasto = registrar(funcion, respuesta)
     if respuesta.stop_reason != 'end_turn':
         raise SinRespuesta(f'Claude ha parado por «{respuesta.stop_reason}»')
     texto = next((b.text for b in respuesta.content if b.type == 'text'), '')
@@ -216,7 +201,7 @@ def preguntar(instrucciones, texto_catalogo, pregunta, esquema, cliente=None):
         datos = json.loads(texto)
     except ValueError:
         raise SinRespuesta('La respuesta de Claude no es JSON')
-    return datos, coste(settings.ALBARANES_MODELO, respuesta.usage)
+    return datos, gasto
 
 
 # --- Preparar las líneas sin material ---
@@ -275,7 +260,7 @@ def preparar(lineas, apuntar_seguras=False, limite=None, trabajo=None):
                     + '\n\nLíneas (n | texto | referencia | cantidad | precio por unidad | albarán):\n'
                     + '\n'.join(f'{n} | {g[-1].texto} | {g[-1].referencia} | {g[-1].cantidad} | {g[-1].precio or ""} | {g[-1].albaran.referencia}'
                                 for n, (clave, g) in enumerate(tanda, 1)))
-        datos, gasto = preguntar(INSTRUCCIONES, texto_catalogo, pregunta, ESQUEMA)
+        datos, gasto = preguntar('PRE', INSTRUCCIONES, texto_catalogo, pregunta, ESQUEMA)
         fichas = {f.get('n'): f for f in datos.get('lineas', [])}
         hechas = {}   # n de esta tanda -> material o propuesta con la que se ha quedado
         for n, (clave, grupo) in enumerate(tanda, 1):
@@ -396,7 +381,7 @@ def no_es(linea):
 
 def buscar_repetidos(trabajo):
     materiales = {m.pk: m for m in catalogo()}
-    datos, gasto = preguntar(INSTRUCCIONES_REPETIDOS, catalogo_texto(materiales.values()),
+    datos, gasto = preguntar('REP', INSTRUCCIONES_REPETIDOS, catalogo_texto(materiales.values()),
                              'Busca los materiales repetidos de este catálogo.', ESQUEMA_REPETIDOS)
     for grupo in datos.get('grupos', []):
         ids = sorted({pk for pk in grupo.get('ids', []) if pk in materiales})

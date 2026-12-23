@@ -1,7 +1,6 @@
 """Materiales por revisar: lo que sale en un albarán y no está en el catálogo.
 No se llama a la API de verdad: se sustituye la respuesta de Claude."""
 from decimal import Decimal
-from types import SimpleNamespace
 from unittest import mock
 
 from django.core.files.base import ContentFile
@@ -396,13 +395,6 @@ class AvisoTests(RevisarBase):
         self.assertEqual(self.pedir({'avisados': datos['ids']}).json(), {'avisados': 1})
         self.assertEqual(self.pedir().json()['dudosos'], 0)
         self.assertEqual(self.pedir({'avisados': 'x'}).status_code, 400)
-
-
-class CosteTests(SimpleTestCase):
-    def test_coste_con_cache(self):
-        uso = SimpleNamespace(input_tokens=1000, output_tokens=2000, cache_read_input_tokens=10000, cache_creation_input_tokens=0)
-        self.assertEqual(clasificador.coste('claude-opus-5-5', uso), Decimal('0.0460'))
-        self.assertIsNone(clasificador.coste('otro-modelo', uso))
 
 
 class NombreAlbaranTests(RevisarBase):
