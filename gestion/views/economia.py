@@ -1,11 +1,11 @@
-"""Editar los apuntes económicos de un trabajo: certificaciones (anticipos, cuotas) y gastos de subcontrata."""
+"""Editar los apuntes económicos de un trabajo: certificaciones (anticipos, cuotas), ingresos y gastos de subcontrata."""
 from django.contrib import messages
 from django.contrib.auth.decorators import permission_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
-from ..forms import CertificacionForm, GastoSubcontrataForm
-from ..models import Certificacion, GastoSubcontrata
+from ..forms import CertificacionForm, GastoSubcontrataForm, IngresoForm
+from ..models import Certificacion, GastoSubcontrata, Ingreso
 from .comun import datos_menu, slug_del_tipo
 
 __all__ = ['economia_editar']
@@ -19,6 +19,10 @@ def economia_editar(request, modelo, pk):
         cobros = dato.proyecto.cobros()   # certificación, anticipo o cuota, según el tipo de trabajo
         nombre = cobros['singular']
         formulario = CertificacionForm(request.POST or None, instance=dato, cobros=cobros)
+    elif modelo == 'ingreso':
+        dato = get_object_or_404(Ingreso.objects.select_related('proyecto'), pk=pk)
+        nombre = 'Ingreso'
+        formulario = IngresoForm(request.POST or None, instance=dato)
     elif modelo == 'subcontrata':
         dato = get_object_or_404(GastoSubcontrata.objects.select_related('proyecto'), pk=pk)
         nombre = 'Gasto de subcontrata'

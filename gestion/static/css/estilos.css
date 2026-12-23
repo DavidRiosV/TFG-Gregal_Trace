@@ -1347,6 +1347,7 @@ img { display: block; max-width: 100%; }
     border-bottom: 1px solid var(--linea);
     background: #FAFCF8;
     overflow-x: auto;
+    overflow-y: hidden;   /* si no, sale una barra vertical por el píxel que montan las pestañas sobre la línea */
 }
 
 .pestana-proyecto {

@@ -91,6 +91,7 @@ class Proyecto(models.Model):
 
     # Economía del trabajo (solo Oficina). Lo gastado no se guarda: sale de los apuntes de material y horas
     presupuesto = models.DecimalField('Presupuesto acordado', max_digits=10, decimal_places=2, null=True, blank=True)
+    # Ya no se usa: los ingresos van en su lista, con fecha (modelo Ingreso). La migración 0020 pasó allí lo que había
     ingreso = models.DecimalField('Ingreso', max_digits=10, decimal_places=2, null=True, blank=True)
     # Trabajo subcontratado a Gregal por horas: lo que se ingresa son las horas apuntadas por el precio por hora.
     # Ya no se puede marcar en la ficha; se conserva para los trabajos que lo tuvieran
@@ -285,6 +286,23 @@ class Certificacion(models.Model):
     class Meta:
         ordering = ['-fecha', '-pk']
         verbose_name_plural = 'certificaciones'
+
+    def __str__(self):
+        return f'{self.proyecto.nombre} · {self.fecha:%d/%m/%Y} · {self.importe} €'
+
+
+class Ingreso(models.Model):
+    """Lo que se cobra de un trabajo sin certificaciones (anticipos, cuotas), con su fecha.
+    Si el trabajo tiene certificaciones, cuentan ellas y estos ingresos no se suman."""
+    proyecto = models.ForeignKey(Proyecto, on_delete=models.CASCADE, related_name='ingresos')
+    fecha = models.DateField('Fecha', default=timezone.now)
+    concepto = models.CharField('Concepto', max_length=120, blank=True)
+    importe = models.DecimalField('Importe (€)', max_digits=10, decimal_places=2)
+    creado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+')
+
+    class Meta:
+        ordering = ['-fecha', '-pk']
 
     def __str__(self):
         return f'{self.proyecto.nombre} · {self.fecha:%d/%m/%Y} · {self.importe} €'

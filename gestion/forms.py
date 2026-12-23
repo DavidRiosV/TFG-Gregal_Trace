@@ -3,7 +3,7 @@ import os
 from django import forms
 from django.contrib.auth.password_validation import validate_password
 
-from .models import Asignacion, Certificacion, GastoSubcontrata, Kilometraje, NotaVehiculo, RevisionVehiculo, Vehiculo, Albaran, CampoHora, Categoria, Cita, Consumo, Material, Nota, Proyecto, Tipo, Usuario, FORMATOS_ALBARAN, buscar_materiales, puestos_de_horas, PUESTO_SUBCONTRATA, sin_tildes
+from .models import Asignacion, Certificacion, GastoSubcontrata, Ingreso, Kilometraje, NotaVehiculo, RevisionVehiculo, Vehiculo, Albaran, CampoHora, Categoria, Cita, Consumo, Material, Nota, Proyecto, Tipo, Usuario, FORMATOS_ALBARAN, buscar_materiales, puestos_de_horas, PUESTO_SUBCONTRATA, sin_tildes
 from .tipos import CERTIFICACIONES
 
 
@@ -678,31 +678,22 @@ class AsignacionForm(forms.ModelForm):
 
 
 # ---------------------------------------------------------------------------
-# Economía de un trabajo (Oficina): presupuesto acordado e ingreso
+# Presupuesto acordado de un trabajo (Oficina). Los ingresos y las subcontratas van en su lista, con fecha
 # ---------------------------------------------------------------------------
 class EconomiaForm(forms.ModelForm):
     class Meta:
         model = Proyecto
-        fields = ['presupuesto', 'ingreso']
-        labels = {
-            'presupuesto': 'Presupuesto acordado (€)',
-            'ingreso': 'Ingreso (€)',
-        }
-        help_texts = {
-            'ingreso': 'Lo facturado o cobrado.',
-        }
+        fields = ['presupuesto']
+        labels = {'presupuesto': 'Presupuesto acordado (€)'}
         widgets = {
             'presupuesto': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'inputmode': 'decimal'}),
-            'ingreso': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'inputmode': 'decimal'}),
         }
 
-    def clean(self):
-        super().clean()
-        for campo in ('presupuesto', 'ingreso'):
-            valor = self.cleaned_data.get(campo)
-            if valor is not None and valor < 0:
-                self.add_error(campo, 'No puede ser negativo.')
-        return self.cleaned_data
+    def clean_presupuesto(self):
+        presupuesto = self.cleaned_data['presupuesto']
+        if presupuesto is not None and presupuesto < 0:
+            raise forms.ValidationError('No puede ser negativo.')
+        return presupuesto
 
 
 # ---------------------------------------------------------------------------
@@ -843,6 +834,23 @@ class CertificacionForm(forms.ModelForm):
         # cobros: cómo se llaman en este trabajo (certificación, anticipo o cuota)
         super().__init__(*args, **kwargs)
         self.fields['concepto'].widget.attrs['placeholder'] = f"Ej.: {cobros['singular']} nº 3"
+
+    def clean_importe(self):
+        importe = self.cleaned_data['importe']
+        if importe is not None and importe <= 0:
+            raise forms.ValidationError('El importe tiene que ser mayor que 0.')
+        return importe
+
+
+class IngresoForm(forms.ModelForm):
+    class Meta:
+        model = Ingreso
+        fields = ['fecha', 'importe', 'concepto']
+        widgets = {
+            'fecha': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+            'importe': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'inputmode': 'decimal'}),
+            'concepto': forms.TextInput(attrs={'placeholder': 'Ej.: Factura final'}),
+        }
 
     def clean_importe(self):
         importe = self.cleaned_data['importe']

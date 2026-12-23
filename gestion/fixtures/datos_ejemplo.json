@@ -1221,7 +1221,7 @@
             "oficina"
         ],
         "presupuesto": "13590.00",
-        "ingreso": "13590.00",
+        "ingreso": null,
         "subcontratada": false,
         "precio_hora_subcontrata": null
     }
@@ -1242,7 +1242,7 @@
             "oficina"
         ],
         "presupuesto": "11650.00",
-        "ingreso": "11650.00",
+        "ingreso": null,
         "subcontratada": false,
         "precio_hora_subcontrata": null
     }
@@ -1263,7 +1263,7 @@
             "oficina"
         ],
         "presupuesto": "24840.00",
-        "ingreso": "24840.00",
+        "ingreso": null,
         "subcontratada": false,
         "precio_hora_subcontrata": null
     }
@@ -1284,7 +1284,7 @@
             "oficina"
         ],
         "presupuesto": "17040.00",
-        "ingreso": "17040.00",
+        "ingreso": null,
         "subcontratada": false,
         "precio_hora_subcontrata": null
     }
@@ -1389,7 +1389,7 @@
             "oficina"
         ],
         "presupuesto": "225.00",
-        "ingreso": "225.00",
+        "ingreso": null,
         "subcontratada": false,
         "precio_hora_subcontrata": null
     }
@@ -1410,7 +1410,7 @@
             "oficina"
         ],
         "presupuesto": "325.00",
-        "ingreso": "325.00",
+        "ingreso": null,
         "subcontratada": false,
         "precio_hora_subcontrata": null
     }
@@ -1431,7 +1431,7 @@
             "oficina"
         ],
         "presupuesto": "505.00",
-        "ingreso": "505.00",
+        "ingreso": null,
         "subcontratada": false,
         "precio_hora_subcontrata": null
     }
@@ -1452,7 +1452,7 @@
             "oficina"
         ],
         "presupuesto": "420.00",
-        "ingreso": "420.00",
+        "ingreso": null,
         "subcontratada": false,
         "precio_hora_subcontrata": null
     }
@@ -1557,7 +1557,7 @@
             "oficina"
         ],
         "presupuesto": "150.00",
-        "ingreso": "150.00",
+        "ingreso": null,
         "subcontratada": false,
         "precio_hora_subcontrata": null
     }
@@ -1578,7 +1578,7 @@
             "oficina"
         ],
         "presupuesto": "130.00",
-        "ingreso": "130.00",
+        "ingreso": null,
         "subcontratada": false,
         "precio_hora_subcontrata": null
     }
@@ -1599,7 +1599,7 @@
             "oficina"
         ],
         "presupuesto": "295.00",
-        "ingreso": "295.00",
+        "ingreso": null,
         "subcontratada": false,
         "precio_hora_subcontrata": null
     }
@@ -1620,7 +1620,7 @@
             "oficina"
         ],
         "presupuesto": "240.00",
-        "ingreso": "240.00",
+        "ingreso": null,
         "subcontratada": false,
         "precio_hora_subcontrata": null
     }
@@ -11597,5 +11597,137 @@
             "subido_por": 1,
             "fecha": "2026-12-10T17:05:00"
         }
+    },
+  {
+    "model": "gestion.ingreso",
+    "pk": 1,
+    "fields": {
+      "proyecto": 5,
+      "fecha": "2026-08-22",
+      "concepto": "Factura final",
+      "importe": "13590.00",
+      "creado_por": 1
     }
+  },
+  {
+    "model": "gestion.ingreso",
+    "pk": 2,
+    "fields": {
+      "proyecto": 6,
+      "fecha": "2026-09-21",
+      "concepto": "Factura final",
+      "importe": "11650.00",
+      "creado_por": 1
+    }
+  },
+  {
+    "model": "gestion.ingreso",
+    "pk": 3,
+    "fields": {
+      "proyecto": 7,
+      "fecha": "2026-10-25",
+      "concepto": "Factura final",
+      "importe": "24840.00",
+      "creado_por": 1
+    }
+  },
+  {
+    "model": "gestion.ingreso",
+    "pk": 4,
+    "fields": {
+      "proyecto": 8,
+      "fecha": "2026-07-23",
+      "concepto": "Factura final",
+      "importe": "17040.00",
+      "creado_por": 1
+    }
+  },
+  {
+    "model": "gestion.ingreso",
+    "pk": 5,
+    "fields": {
+      "proyecto": 13,
+      "fecha": "2026-10-19",
+      "concepto": "Factura final",
+      "importe": "225.00",
+      "creado_por": 1
+    }
+  },
+  {
+    "model": "gestion.ingreso",
+    "pk": 6,
+    "fields": {
+      "proyecto": 14,
+      "fecha": "2026-10-03",
+      "concepto": "Factura final",
+      "importe": "325.00",
+      "creado_por": 1
+    }
+  },
+  {
+    "model": "gestion.ingreso",
+    "pk": 7,
+    "fields": {
+      "proyecto": 15,
+      "fecha": "2026-07-23",
+      "concepto": "Factura final",
+      "importe": "505.00",
+      "creado_por": 1
+    }
+  },
+  {
+    "model": "gestion.ingreso",
+    "pk": 8,
+    "fields": {
+      "proyecto": 16,
+      "fecha": "2026-11-04",
+      "concepto": "Factura final",
+      "importe": "420.00",
+      "creado_por": 1
+    }
+  },
+  {
+    "model": "gestion.ingreso",
+    "pk": 9,
+    "fields": {
+      "proyecto": 21,
+      "fecha": "2026-11-15",
+      "concepto": "Factura final",
+      "importe": "150.00",
+      "creado_por": 1
+    }
+  },
+  {
+    "model": "gestion.ingreso",
+    "pk": 10,
+    "fields": {
+      "proyecto": 22,
+      "fecha": "2026-06-20",
+      "concepto": "Factura final",
+      "importe": "130.00",
+      "creado_por": 1
+    }
+  },
+  {
+    "model": "gestion.ingreso",
+    "pk": 11,
+    "fields": {
+      "proyecto": 23,
+      "fecha": "2026-10-12",
+      "concepto": "Factura final",
+      "importe": "295.00",
+      "creado_por": 1
+    }
+  },
+  {
+    "model": "gestion.ingreso",
+    "pk": 12,
+    "fields": {
+      "proyecto": 24,
+      "fecha": "2026-11-08",
+      "concepto": "Factura final",
+      "importe": "240.00",
+      "creado_por": 1
+    }
+  }
 ]

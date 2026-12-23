@@ -5,7 +5,7 @@ from decimal import Decimal
 from django.urls import reverse
 
 from gestion.economia import mes_a_mes, resumen
-from gestion.models import Consumo, Proyecto
+from gestion.models import Consumo, Ingreso, Proyecto
 
 from .base import PruebaBase
 
@@ -21,7 +21,7 @@ class Economia(PruebaBase):
                                cantidad=Decimal('4'), precio_unitario=Decimal('30.00'), fecha=date(2026, 4, 2))
 
     def test_material_mano_de_obra_y_beneficio(self):
-        self.obra.ingreso = Decimal('500')
+        Ingreso.objects.create(proyecto=self.obra, importe=Decimal('500'))
         self.obra.presupuesto = Decimal('450')
         self.obra.save()
         e = resumen(self.obra)
@@ -35,7 +35,7 @@ class Economia(PruebaBase):
     def test_subcontratada_cobra_las_horas(self):
         self.obra.subcontratada = True
         self.obra.precio_hora_subcontrata = Decimal('45')
-        self.obra.ingreso = Decimal('9999')    # no cuenta: manda el precio por hora
+        Ingreso.objects.create(proyecto=self.obra, importe=Decimal('9999'))    # no cuenta: manda el precio por hora
         self.obra.save()
         e = resumen(self.obra)
         self.assertEqual(e.ingreso_real, Decimal('180'))      # 4 h × 45 €/h
@@ -50,15 +50,15 @@ class Economia(PruebaBase):
         self.assertEqual(e.beneficio_previsto, Decimal('46.00'))
 
     def test_mes_a_mes(self):
-        self.obra.ingreso = Decimal('500')
+        Ingreso.objects.create(proyecto=self.obra, importe=Decimal('200'), fecha=date(2026, 3, 20))
+        Ingreso.objects.create(proyecto=self.obra, importe=Decimal('300'), fecha=date(2026, 6, 30))
         self.obra.fecha_fin = date(2026, 6, 30)
         self.obra.save()
         meses = mes_a_mes(2026)
         self.assertEqual(meses[2]['material'], Decimal('34.00'))      # marzo
         self.assertEqual(meses[3]['mano_obra'], Decimal('120.00'))    # abril
-        # Precio cerrado repartido según lo hecho: 34 de 154 € en marzo y 120 en abril
-        self.assertEqual(meses[2]['ingresos'], Decimal('110.39'))
-        self.assertEqual(meses[3]['ingresos'], Decimal('389.61'))
+        # Cada ingreso, en el mes de su fecha
+        self.assertEqual([m['ingresos'] for m in meses[2:6]], [Decimal('200'), 0, 0, Decimal('300')])
         self.assertEqual(sum(m['gastos'] for m in meses), Decimal('154.00'))
 
 
@@ -85,10 +85,9 @@ class PaginaEstadisticas(PruebaBase):
     def test_guardar_la_economia_en_la_ficha(self):
         self.client.force_login(self.oficina)
         url = reverse('detalle_proyecto', args=[self.obra.pk])
-        self.client.post(url, {'apunte': 'economia', 'presupuesto': '1200', 'ingreso': '900'})
+        self.client.post(url, {'apunte': 'economia', 'presupuesto': '1200'})
         self.obra.refresh_from_db()
         self.assertEqual(self.obra.presupuesto, Decimal('1200'))
-        self.assertEqual(self.obra.ingreso, Decimal('900'))
 
     def test_cobrar_por_horas_ya_no_se_ofrece_pero_se_conserva(self):
         self.client.force_login(self.oficina)
@@ -98,7 +97,7 @@ class PaginaEstadisticas(PruebaBase):
         self.assertNotContains(ficha, 'name="precio_hora_subcontrata"')
         # Un trabajo que ya lo tuviera no pierde el dato al guardar el presupuesto
         Proyecto.objects.filter(pk=self.obra.pk).update(subcontratada=True, precio_hora_subcontrata=Decimal('45'))
-        self.client.post(url, {'apunte': 'economia', 'presupuesto': '1200', 'ingreso': ''})
+        self.client.post(url, {'apunte': 'economia', 'presupuesto': '1200'})
         self.obra.refresh_from_db()
         self.assertEqual(self.obra.presupuesto, Decimal('1200'))
         self.assertTrue(self.obra.subcontratada)
@@ -118,7 +117,8 @@ class GraficosDeUnTrabajo(Economia):
     def preparar(self):
         self.obra.fecha_inicio = date(2026, 3, 1)
         self.obra.fecha_fin = date(2026, 5, 20)
-        self.obra.ingreso = Decimal('500')
+        Ingreso.objects.create(proyecto=self.obra, importe=Decimal('110'), fecha=date(2026, 3, 31))
+        Ingreso.objects.create(proyecto=self.obra, importe=Decimal('390'), fecha=date(2026, 4, 30))
         self.obra.presupuesto = Decimal('300')
         self.obra.save()
 
@@ -129,8 +129,8 @@ class GraficosDeUnTrabajo(Economia):
         self.assertEqual(datos['meses'], ['Mar 26', 'Abr 26'])   # mayo no tiene movimiento
         self.assertEqual(datos['material'], [34.0, 0.0])
         self.assertEqual(datos['personal'], [0.0, 120.0])
-        self.assertEqual(datos['ingresos'], [110.39, 389.61])   # repartido según lo hecho cada mes
-        self.assertEqual(datos['beneficio'], [76.39, 269.61])
+        self.assertEqual(datos['ingresos'], [110.0, 390.0])   # cada uno en su fecha
+        self.assertEqual(datos['beneficio'], [76.0, 270.0])
         self.assertEqual(datos['acumulado'], [34.0, 154.0])
         self.assertEqual(datos['presupuesto'], 300.0)
 
