@@ -81,7 +81,7 @@
     {% if perms.gestion.change_material %}
         <div class="indicador">
             <span class="indicador__nombre">Coste total</span>
-            <span class="indicador__valor">{{ coste_total|floatformat:"2g" }} €</span>
+            <span class="indicador__valor">{{ economia.gastado|floatformat:"2g" }} €</span>
         </div>
     {% endif %}
 </div>

@@ -222,13 +222,8 @@ def detalle_proyecto(request, pk):
         'seccion': slug_volver or 'urgencias',
     }
     contexto.update(filtros)
-    # El coste solo lo ve Oficina (los operarios no ven precios)
-    if es_oficina:
-        coste_total = 0
-        for consumo in consumos:
-            coste_total += consumo.total()
-        contexto['coste_total'] = coste_total
-    # Pestaña Economía: gastado (material + mano de obra), ingreso, presupuesto y beneficio
+    # Pestaña Economía y «Coste total» de arriba: gastado (material, trabajadores y subcontratas), ingreso,
+    # presupuesto y beneficio. Solo Oficina (los operarios no ven precios)
     if request.user.has_perm('gestion.change_material'):
         contexto['economia'] = resumen(proyecto)
         # Cuánto se lleva gastado del presupuesto inicial (barra encima del gráfico)

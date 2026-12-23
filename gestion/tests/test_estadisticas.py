@@ -384,3 +384,25 @@ class NombresDeLosCobros(PruebaBase):
     def test_la_urgencia_usa_los_nombres_de_su_destino(self):
         _, url = self.ficha(tipo='URG', tipo_destino='MAN')
         self.comprobar('MAN', url)
+
+
+class CosteTotalDeLaFicha(PruebaBase):
+    """El «Coste total» de arriba es lo mismo que «Gastos» en Economía: también las subcontratas."""
+    def coste(self, trabajo):
+        self.client.force_login(self.oficina)
+        texto = self.client.get(reverse('detalle_proyecto', args=[trabajo.pk])).content.decode()
+        return texto.split('Coste total</span>')[1].split('</span>')[0].split('>')[1].strip()
+
+    def test_cuenta_las_subcontratas_que_no_van_por_horas(self):
+        from gestion.models import GastoSubcontrata
+        self.assertEqual(self.coste(self.obra), '0,00 €')
+        GastoSubcontrata.objects.create(proyecto=self.obra, empresa='Pladur', importe=Decimal('1600'))
+        self.assertEqual(self.coste(self.obra), '1.600,00 €')
+        # Y se suma al material y las horas apuntadas
+        Consumo.objects.create(proyecto=self.obra, material=self.tuberia, trabajador=self.oficina,
+                               cantidad=Decimal('10'), precio_unitario=Decimal('3.40'))
+        self.assertEqual(self.coste(self.obra), '1.634,00 €')
+
+    def test_el_operario_no_ve_el_coste(self):
+        self.client.force_login(self.oficial)
+        self.assertNotContains(self.client.get(reverse('detalle_proyecto', args=[self.obra.pk])), 'Coste total')
