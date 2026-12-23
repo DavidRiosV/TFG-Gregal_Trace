@@ -106,7 +106,7 @@
             <a class="pestana-proyecto" href="#citas" role="tab" data-pestana="citas">{% include "gestion/icono.html" with nombre="cita" %}<span>Citas</span><span class="pestana-proyecto__numero">{{ citas_proximas|length }}</span></a>
         {% endif %}
         {% if economia %}
-            <a class="pestana-proyecto" href="#economia" role="tab" data-pestana="economia">{% include "gestion/icono.html" with nombre="euro" %}<span>Economía</span></a>
+            <a class="pestana-proyecto" href="#economia" role="tab" data-pestana="economia">{% include "gestion/icono.html" with nombre="euro" %}<span>Balance</span></a>
         {% endif %}
     </div>
 
@@ -199,9 +199,9 @@
     {% endif %}
 
     {% if economia %}
-        {# Economía (Oficina): lo gastado sale de los apuntes; presupuesto, ingreso y subcontrata se escriben aquí #}
+        {# Balance (Oficina): lo gastado sale de los apuntes; presupuesto, ingreso y subcontrata se escriben aquí #}
         <div class="pestanas-proyecto__panel" id="economia" role="tabpanel">
-            <h2 class="panel__titulo pestanas-proyecto__titulo">Economía</h2>
+            <h2 class="panel__titulo pestanas-proyecto__titulo">Balance</h2>
             <div class="panel__cuerpo">
                 {# ---------- Cifras del trabajo ---------- #}
                 <div class="indicadores indicadores--economia">

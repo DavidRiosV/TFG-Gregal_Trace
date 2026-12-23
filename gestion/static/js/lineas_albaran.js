@@ -131,7 +131,7 @@
             .finally(function () { delete formulario.dataset.enviando; });
     });
 
-    // Si se ha apuntado material, las otras pestañas (Apuntes, Economía) se han quedado antiguas: al abrirlas se recarga
+    // Si se ha apuntado material, las otras pestañas (Apuntes, Balance) se han quedado antiguas: al abrirlas se recarga
     document.addEventListener("click", function (evento) {
         var pestana = evento.target.closest("[data-pestana]");
         if (hayApuntes && pestana && pestana.dataset.pestana !== "albaranes") { location.reload(); }

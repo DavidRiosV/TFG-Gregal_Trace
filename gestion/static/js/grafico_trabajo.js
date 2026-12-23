@@ -1,4 +1,4 @@
-// Gráficos de la pestaña «Economía» de un trabajo (Chart.js).
+// Gráficos de la pestaña «Balance» de un trabajo (Chart.js).
 // Los datos los calcula Django (economia.py) y los escribe en la página con json_script.
 //
 // Página «Año» (la primera): cifras del año, ingresos y gastos acumulados, evolución mensual,

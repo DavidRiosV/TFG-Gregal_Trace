@@ -99,7 +99,7 @@ class PaginaEstadisticas(PruebaBase):
 
 
 class GraficosDeUnTrabajo(Economia):
-    """Los dos gráficos de la pestaña Economía: mes a mes y material por grupo."""
+    """Los dos gráficos de la pestaña Balance: mes a mes y material por grupo."""
 
     def preparar(self):
         self.obra.fecha_inicio = date(2026, 3, 1)
@@ -387,7 +387,7 @@ class NombresDeLosCobros(PruebaBase):
 
 
 class CosteTotalDeLaFicha(PruebaBase):
-    """El «Coste total» de arriba es lo mismo que «Gastos» en Economía: también las subcontratas."""
+    """El «Coste total» de arriba es lo mismo que «Gastos» en Balance: también las subcontratas."""
     def coste(self, trabajo):
         self.client.force_login(self.oficina)
         texto = self.client.get(reverse('detalle_proyecto', args=[trabajo.pk])).content.decode()
@@ -406,3 +406,12 @@ class CosteTotalDeLaFicha(PruebaBase):
     def test_el_operario_no_ve_el_coste(self):
         self.client.force_login(self.oficial)
         self.assertNotContains(self.client.get(reverse('detalle_proyecto', args=[self.obra.pk])), 'Coste total')
+
+
+class SeLlamaBalance(PruebaBase):
+    def test_en_la_ficha_y_en_estadisticas(self):
+        self.client.force_login(self.oficina)
+        for url in (reverse('detalle_proyecto', args=[self.obra.pk]), reverse('estadisticas')):
+            respuesta = self.client.get(url)
+            self.assertContains(respuesta, 'Balance')
+            self.assertNotContains(respuesta, 'Economía')
