@@ -9,7 +9,7 @@ from django.urls import reverse
 
 from ..economia import anios_de_proyecto, material_por_clase, reparto_presupuesto, resumen
 from ..forms import AlbaranForm, CertificacionForm, CitaForm, ConsumoForm, EconomiaForm, GastoSubcontrataForm, HorasForm, NotaForm
-from ..lector import lanzar_lectura
+from ..lector import lanzar_lecturas
 from ..models import Certificacion, Consumo, GastoSubcontrata, horas_texto, Material, Nota, precio_hora, Proyecto, Usuario
 from .comun import datos_menu, filtros_material, slug_del_tipo, url_con_filtros
 
@@ -49,6 +49,45 @@ def guardar_horas(formulario, proyecto, usuario):
     consumo.precio_unitario = precio_hora(consumo.material, consumo.campo)
     consumo.save()
     return consumo
+
+
+def subir_albaranes(request, proyecto):
+    """Guarda los archivos enviados (uno o varios) como albaranes o fotos del proyecto. Cada uno se valida con su
+    propio AlbaranForm: los que están bien se guardan y de los demás se dice por qué no.
+    Devuelve (formulario para volver a enseñar si no se ha guardado ninguno, albaranes guardados)."""
+    # Los archivos llegan en request.FILES (formulario con enctype multipart/form-data)
+    archivos = request.FILES.getlist('archivo')
+    if len(archivos) > AlbaranForm.MAXIMO_ARCHIVOS:
+        formulario = AlbaranForm(request.POST, request.FILES)
+        formulario.add_error('archivo', f'Has elegido {len(archivos)} archivos. Sube como mucho {AlbaranForm.MAXIMO_ARCHIVOS} de una vez.')
+        return formulario, []
+
+    formularios = [AlbaranForm(request.POST, {'archivo': archivo}) for archivo in archivos]
+    validos = [f for f in formularios if f.is_valid()]
+    invalidos = [f for f in formularios if not f.is_valid()]
+    if len(formularios) > 1:
+        for formulario in invalidos:
+            motivo = ' '.join(error for errores in formulario.errors.values() for error in errores)
+            messages.error(request, f"No se ha subido «{formulario.files['archivo'].name}»: {motivo}")
+    if not validos:
+        return (invalidos[0] if invalidos else AlbaranForm(request.POST, request.FILES)), []
+
+    subidos = []
+    for formulario in validos:
+        albaran = formulario.save(commit=False)
+        albaran.proyecto = proyecto
+        albaran.subido_por = request.user
+        albaran.save()
+        subidos.append(albaran)
+    # Si está activada, Claude los lee aparte y apunta su material
+    lanzar_lecturas(subidos)
+    if len(subidos) == 1:
+        aviso = ' Se está leyendo para apuntar su material.' if subidos[0].lectura else ''
+        messages.success(request, f'Albarán «{subidos[0].descripcion or subidos[0].nombre_archivo()}» subido.{aviso}')
+    else:
+        aviso = ' Se están leyendo para apuntar su material.' if subidos[0].lectura else ''
+        messages.success(request, f'{len(subidos)} archivos subidos.{aviso}')
+    return None, subidos
 
 
 @permission_required('gestion.view_proyecto')
@@ -139,17 +178,8 @@ def detalle_proyecto(request, pk):
 
         elif enviado == 'albaran' and request.user.has_perm('gestion.add_albaran'):
             pestana = 'albaranes'
-            # El archivo llega en request.FILES (formulario con enctype multipart/form-data)
-            formulario_albaran = AlbaranForm(request.POST, request.FILES)
-            if formulario_albaran.is_valid():
-                albaran = formulario_albaran.save(commit=False)
-                albaran.proyecto = proyecto
-                albaran.subido_por = request.user
-                albaran.save()
-                # Si está activada, Claude lo lee aparte y apunta su material
-                lanzar_lectura(albaran)
-                aviso = ' Se está leyendo para apuntar su material.' if albaran.lectura else ''
-                messages.success(request, f'Albarán «{albaran.descripcion or albaran.nombre_archivo()}» subido.{aviso}')
+            formulario_albaran, subidos = subir_albaranes(request, proyecto)
+            if subidos:
                 return redirect(reverse('detalle_proyecto', args=[proyecto.pk]) + '#albaranes')
 
         elif enviado == 'horas' and puede_apuntar:

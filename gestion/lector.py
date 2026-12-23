@@ -296,24 +296,34 @@ def preparar_materiales(albaran):
         log.exception('No se han podido preparar los materiales del albarán %s', albaran.pk)
 
 
-def _leer_en_segundo_plano(pk):
+def _leer_en_segundo_plano(pks):
     close_old_connections()
     try:
-        albaran = Albaran.objects.select_related('proyecto', 'subido_por').filter(pk=pk).first()
-        if albaran:
-            leer_albaran(albaran)
+        for pk in pks:
+            albaran = Albaran.objects.select_related('proyecto', 'subido_por').filter(pk=pk).first()
+            if albaran:
+                leer_albaran(albaran)
     finally:
         close_old_connections()
 
 
-def lanzar_lectura(albaran):
-    """Después de subir un albarán: lo marca «leyendo» y lo lee aparte, para que quien lo sube no espere.
+def lanzar_lecturas(albaranes):
+    """Después de subir uno o varios albaranes: los marca «leyendo» y los lee aparte, para que quien los sube no
+    espere. Uno detrás de otro: así, si dos son el mismo, el segundo se detecta como repetido.
     Las fotos de la obra no se leen."""
-    if albaran.tipo != 'ALB' or not lectura_activada():
+    albaranes = [a for a in albaranes if a.tipo == 'ALB']
+    if not albaranes or not lectura_activada():
         return
-    Albaran.objects.filter(pk=albaran.pk).update(lectura='PEN', lectura_nota='')
-    albaran.lectura = 'PEN'
+    pks = [a.pk for a in albaranes]
+    Albaran.objects.filter(pk__in=pks).update(lectura='PEN', lectura_nota='')
+    for albaran in albaranes:
+        albaran.lectura = 'PEN'
     if settings.ALBARANES_EN_SEGUNDO_PLANO:
-        transaction.on_commit(lambda: threading.Thread(target=_leer_en_segundo_plano, args=(albaran.pk,), daemon=True).start())
+        transaction.on_commit(lambda: threading.Thread(target=_leer_en_segundo_plano, args=(pks,), daemon=True).start())
     else:
-        leer_albaran(albaran)
+        for albaran in albaranes:
+            leer_albaran(albaran)
+
+
+def lanzar_lectura(albaran):
+    lanzar_lecturas([albaran])

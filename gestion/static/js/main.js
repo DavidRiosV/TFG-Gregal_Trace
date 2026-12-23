@@ -200,17 +200,31 @@ document.querySelectorAll("[data-pestanas]").forEach(function (bloque) {
     });
 });
 
-// Subir albarán: muestra el nombre del PDF elegido y deja soltarlo arrastrándolo encima
+// Subir albaranes: muestra los archivos elegidos (uno o varios) y deja soltarlos arrastrándolos encima
 document.querySelectorAll("[data-zona-pdf]").forEach(function (zona) {
     var entrada = zona.querySelector("input[type=file]");
     var texto = zona.querySelector("[data-zona-pdf-nombre]");
     var textoInicial = texto.textContent;
+    var demasiado = false;
 
     function mostrar() {
-        var archivo = entrada.files[0];
-        texto.textContent = archivo ? archivo.name : textoInicial;
-        zona.classList.toggle("zona-pdf--elegido", Boolean(archivo));
+        var archivos = Array.prototype.slice.call(entrada.files);
+        var megas = archivos.reduce(function (suma, a) { return suma + a.size; }, 0) / 1048576;
+        // Cloudflare no deja pasar envíos de más de 100 MB: se avisa antes de intentarlo
+        demasiado = archivos.length > 20 || megas > 95;
+        if (demasiado) {
+            texto.textContent = "Máximo 20 archivos y 95 MB";
+        } else if (archivos.length > 1) {
+            texto.textContent = archivos.length + " archivos: " + archivos.map(function (a) { return a.name; }).join(", ");
+        } else {
+            texto.textContent = archivos.length ? archivos[0].name : textoInicial;
+        }
+        zona.classList.toggle("zona-pdf--elegido", archivos.length > 0);
+        zona.classList.toggle("zona-pdf--error", demasiado);
     }
+    entrada.form.addEventListener("submit", function (evento) {
+        if (demasiado) { evento.preventDefault(); }
+    });
     entrada.addEventListener("change", mostrar);
 
     ["dragenter", "dragover"].forEach(function (tipo) {

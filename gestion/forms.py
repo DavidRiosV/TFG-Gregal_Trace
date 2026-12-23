@@ -257,9 +257,20 @@ def cabecera_valida(extension, cabecera):
     return False
 
 
+class VariosArchivos(forms.FileInput):
+    # Deja elegir varios archivos a la vez. La vista valida cada uno con su propio AlbaranForm
+    allow_multiple_selected = True
+
+    def value_from_datadict(self, data, files, name):
+        # Un archivo, no la lista: al formulario siempre le llega de uno en uno
+        return files.get(name)
+
+
 class AlbaranForm(forms.ModelForm):
     # Subir un albarán a un proyecto (todos los usuarios): el PDF o una foto hecha con el móvil
     TAMANO_MAXIMO = 10 * 1024 * 1024   # 10 MB
+    # Cuántos archivos se pueden subir de una vez (entre todos, 95 MB: lo comprueba main.js antes de enviarlos)
+    MAXIMO_ARCHIVOS = 20
 
     class Meta:
         model = Albaran
@@ -271,7 +282,7 @@ class AlbaranForm(forms.ModelForm):
         }
         widgets = {
             # accept: solo se ofrecen PDF e imágenes; en el móvil sale también la opción de hacer una foto
-            'archivo': forms.FileInput(attrs={'accept': 'application/pdf,.pdf,image/*,.heic,.heif'}),
+            'archivo': VariosArchivos(attrs={'accept': 'application/pdf,.pdf,image/*,.heic,.heif'}),
             'tipo': forms.RadioSelect(),
         }
         error_messages = {'archivo': {'required': 'Elige el PDF o la foto del albarán.'}}

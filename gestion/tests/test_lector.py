@@ -59,6 +59,18 @@ class PruebasLector(PruebaBase):
         self.assertEqual((revisar.estado, inexistente.estado), ('REV', 'REV'))
         self.assertEqual(Consumo.objects.count(), 1)
 
+    def test_varios_a_la_vez_se_leen_todos_y_el_repetido_no_se_apunta(self):
+        uno = self.respuesta(self.linea('TUBO PPR 25', 30, self.tuberia.pk, 2.1), numero='1')
+        dos = self.respuesta(self.linea('TUBO PPR 25', 5, self.tuberia.pk, 2.1), numero='2')
+        self.client.force_login(self.oficial)
+        with mock.patch('gestion.lector.preguntar_a_claude', side_effect=[uno, dos, uno]):
+            respuesta = self.client.post(reverse('detalle_proyecto', args=[self.obra.pk]), {
+                'apunte': 'albaran', 'tipo': 'ALB', 'descripcion': '',
+                'archivo': [SimpleUploadedFile(f'{n}.pdf', PDF, content_type='application/pdf') for n in range(3)]}, follow=True)
+        self.assertContains(respuesta, '3 archivos subidos. Se están leyendo')
+        self.assertEqual(sorted(Consumo.objects.values_list('cantidad', flat=True)), [Decimal('5'), Decimal('30')])
+        self.assertEqual(Albaran.objects.filter(lectura_nota__contains='ya estaba subido').count(), 1)
+
     def test_las_fotos_de_la_obra_no_se_leen(self):
         with mock.patch('gestion.lector.preguntar_a_claude') as claude:
             self.subir(tipo='FOT')

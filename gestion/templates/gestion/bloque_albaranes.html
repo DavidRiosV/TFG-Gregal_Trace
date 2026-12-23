@@ -11,12 +11,13 @@
                 <label class="familia familia--opcion">{{ opcion.tag }} {{ opcion.choice_label }}</label>
             {% endfor %}
         </div>
+        {# Se pueden elegir varios archivos: el tipo y la descripción valen para todos #}
         <label class="zona-pdf{% if formulario_albaran.archivo.errors %} zona-pdf--error{% endif %}" data-zona-pdf>
             {{ formulario_albaran.archivo }}
             <span class="zona-pdf__icono">{% include "gestion/icono.html" with nombre="subir" %}</span>
             <span class="zona-pdf__texto">
-                <strong data-zona-pdf-nombre>Elige un PDF o haz una foto</strong>
-                <span><span class="solo-escritorio">o arrástralo aquí · </span>PDF o foto (JPG, PNG, HEIC), hasta 10 MB</span>
+                <strong data-zona-pdf-nombre>Elige uno o varios PDF o fotos</strong>
+                <span><span class="solo-escritorio">o arrástralos aquí · </span>PDF o foto (JPG, PNG, HEIC), hasta 10 MB cada uno</span>
             </span>
         </label>
         {% for error in formulario_albaran.archivo.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
@@ -25,7 +26,7 @@
                 <label for="{{ formulario_albaran.descripcion.id_for_label }}">Descripción <span class="campo__opcional">(opcional)</span></label>
                 <div class="entrada"><input type="text" name="{{ formulario_albaran.descripcion.html_name }}" id="{{ formulario_albaran.descripcion.id_for_label }}" value="{{ formulario_albaran.descripcion.value|default_if_none:'' }}" maxlength="120" placeholder="Ej.: Saltoki 4512 o cuadro eléctrico terminado"></div>
             </div>
-            <button type="submit" class="boton">{% include "gestion/icono.html" with nombre="subir" %}Subir albarán</button>
+            <button type="submit" class="boton">{% include "gestion/icono.html" with nombre="subir" %}Subir</button>
         </div>
     </form>
 {% endif %}
