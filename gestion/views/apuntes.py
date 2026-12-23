@@ -40,6 +40,17 @@ def lineas_de_horas(post):
     return lineas
 
 
+def guardar_horas(formulario, proyecto, usuario):
+    """Guarda un HorasForm ya validado como apunte de ese usuario en ese proyecto."""
+    consumo = formulario.save(commit=False)
+    consumo.proyecto = proyecto
+    consumo.trabajador = usuario
+    # El precio sale de la combinación puesto + campo y se congela en el apunte
+    consumo.precio_unitario = precio_hora(consumo.material, consumo.campo)
+    consumo.save()
+    return consumo
+
+
 @permission_required('gestion.view_proyecto')
 def detalle_proyecto(request, pk):
     proyecto = get_object_or_404(Proyecto.objects.select_related('creado_por'), pk=pk)
@@ -148,12 +159,7 @@ def detalle_proyecto(request, pk):
             if formularios and not invalidos:
                 textos = []
                 for formulario_linea in formularios:
-                    consumo = formulario_linea.save(commit=False)
-                    consumo.proyecto = proyecto
-                    consumo.trabajador = request.user
-                    # El precio sale de la combinación puesto + campo y se congela en el apunte
-                    consumo.precio_unitario = precio_hora(consumo.material, consumo.campo)
-                    consumo.save()
+                    consumo = guardar_horas(formulario_linea, proyecto, request.user)
                     textos.append(f'{consumo.cantidad_texto()} de {consumo.descripcion()}')
                 messages.success(request, 'Apuntado: ' + '; '.join(textos) + '.')
                 return redirect(reverse('detalle_proyecto', args=[proyecto.pk]) + '#horas')

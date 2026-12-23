@@ -5,18 +5,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#1E3B14">
+    <link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">
     <title>Sin conexión · Gregal Trace</title>
-    {# Página independiente y con estilos dentro: se guarda en el móvil para enseñarla sin cobertura #}
-    <style>
-        body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; box-sizing: border-box;
-               background: #F4F6F1; color: #17240F; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; text-align: center; }
-        .caja { max-width: 360px; }
-        h1 { margin: 18px 0 8px; font-size: 22px; }
-        p { margin: 0 0 22px; color: #55624C; line-height: 1.5; }
-        button { width: 100%; min-height: 48px; border: 0; border-radius: 8px; background: #2F5E1E; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
-    </style>
-    {% comment %} Modo claro u oscuro antes de pintar la página (evita un parpadeo): el que eligió con el botón
-       del menú (guardado en este navegador) o, si nunca lo ha tocado, el del sistema {% endcomment %}
+    {% comment %} El service worker guarda esta página en el móvil y la enseña cuando no hay cobertura.
+       Tiene que ser igual para todos los usuarios: los trabajos y los apuntes los pone horas_sin_conexion.js con lo
+       que hay guardado en el móvil. Todo archivo que se use aquí tiene que estar en la lista de sw.js. {% endcomment %}
+    {# Modo claro u oscuro antes de pintar la página, como en principal.html #}
     <script>
         (function () {
             var tema = null;
@@ -27,13 +21,74 @@
             document.documentElement.dataset.tema = tema;
         })();
     </script>
+    <link rel="stylesheet" href="{% static 'css/estilos.css' %}?v=34">
 </head>
 <body>
-    <div class="caja">
-        <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#2F5E1E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16.1a5 5 0 0 1 7 0"/><path d="M12 20h.01"/><path d="M3 3l18 18"/></svg>
-        <h1>Sin conexión</h1>
-        <p>No hay cobertura ahora mismo. Gregal Trace necesita internet para ver y apuntar: vuelve a intentarlo cuando tengas señal.</p>
-        <button type="button" onclick="location.reload()">Reintentar</button>
-    </div>
+    <header class="sin-red__barra">
+        <img src="{% static 'img/logo.png' %}" alt="" width="32" height="32">
+        <span>Gregal Trace</span>
+    </header>
+    <main class="contenido sin-red" id="contenido">
+        <header class="pagina">
+            <h1 class="pagina__titulo" data-titulo>Sin conexión</h1>
+            <p class="pagina__texto" data-explicacion>No hay cobertura. Puedes apuntar tus horas: se guardan en este móvil y se envían solas cuando vuelva.</p>
+            <button type="button" class="boton boton--secundario sin-red__volver" data-volver>Reintentar</button>
+        </header>
+
+        <div class="aviso" role="status" data-mensaje hidden></div>
+
+        <section class="panel" data-apuntar>
+            <h2 class="panel__titulo">Apuntar horas<span class="sin-red__nombre" data-nombre></span></h2>
+            <form class="formulario" novalidate data-formulario>
+                <div class="campo">
+                    <label for="trabajo">Trabajo</label>
+                    <div class="entrada sin-red__filtro"><input type="search" placeholder="Buscar por nombre o cliente" autocomplete="off" aria-label="Buscar trabajo" data-filtrar-select="trabajo"></div>
+                    <div class="entrada"><select id="trabajo" name="proyecto"></select></div>
+                </div>
+                <div class="campo" data-puestos>
+                    <span class="campo__titulo">Puesto</span>
+                    <div class="familias" role="radiogroup" aria-label="Puesto" data-opciones="material"></div>
+                </div>
+                <div class="campo" data-campos>
+                    <span class="campo__titulo">Campo</span>
+                    <div class="familias" role="radiogroup" aria-label="Campo" data-opciones="campo"></div>
+                </div>
+                <div class="formulario__fila formulario__fila--horas">
+                    <div class="campo">
+                        <span class="campo__titulo">Tiempo</span>
+                        <input type="hidden" name="cantidad" value="1">
+                        <div class="reloj" data-reloj>
+                            <div class="reloj__marco"><div class="reloj__rueda" data-reloj-horas tabindex="0" role="listbox" aria-label="Horas"></div></div>
+                            <span class="reloj__unidad">h</span>
+                            <div class="reloj__marco"><div class="reloj__rueda" data-reloj-minutos tabindex="0" role="listbox" aria-label="Minutos"></div></div>
+                            <span class="reloj__unidad">min</span>
+                        </div>
+                        <div class="tiempos-rapidos" aria-label="Tiempos habituales">
+                            <button type="button" class="tiempo-rapido" data-tiempo="0.5">½ h</button>
+                            <button type="button" class="tiempo-rapido" data-tiempo="1">1 h</button>
+                            <button type="button" class="tiempo-rapido" data-tiempo="2">2 h</button>
+                            <button type="button" class="tiempo-rapido" data-tiempo="4">4 h</button>
+                            <button type="button" class="tiempo-rapido" data-tiempo="8">8 h</button>
+                        </div>
+                    </div>
+                    <div class="campo">
+                        <label for="fecha">Fecha</label>
+                        <div class="entrada"><input type="date" id="fecha" name="fecha"></div>
+                    </div>
+                </div>
+                <p class="error-campo" role="alert" data-error hidden></p>
+                <button type="submit" class="boton boton--ancho">Apuntar horas</button>
+            </form>
+            <p class="sin-red__nota" data-actualizado></p>
+        </section>
+
+        <section class="panel" data-lista-panel hidden>
+            <h2 class="panel__titulo">Apuntado en este móvil</h2>
+            <ul class="cola" data-lista aria-live="polite"></ul>
+        </section>
+    </main>
+    <script src="{% static 'js/horas_cola.js' %}?v=1"></script>
+    <script src="{% static 'js/main.js' %}?v=23"></script>
+    <script src="{% static 'js/horas_sin_conexion.js' %}?v=1"></script>
 </body>
 </html>

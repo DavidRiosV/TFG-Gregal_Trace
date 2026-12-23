@@ -2772,3 +2772,22 @@ a.usuario-menu__opcion, a.avatar { text-decoration: none; }
 .sin-obra { margin-bottom: 20px; }
 .sin-obra__ayuda { margin: 0; padding: 0 20px 12px; color: var(--texto-suave); font-size: 14px; }
 .sin-obra__asignar { padding: 4px 0 0; }
+
+/* ---------- Horas sin cobertura: página «Sin conexión» y franja de pendientes ---------- */
+.sin-red__barra { display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: var(--verde-noche); color: #FFFFFF; font-weight: 700; }
+.sin-red { width: 100%; max-width: 720px; margin: 0 auto; }
+.sin-red .pagina { margin-bottom: 20px; }
+.sin-red [hidden] { display: none; }
+.sin-red__volver { margin-top: 14px; }
+.sin-red__nombre { color: var(--texto-suave); font-weight: 500; }
+.sin-red__filtro { margin-bottom: 8px; }
+.sin-red__nota { margin: 14px 0 0; color: var(--texto-suave); font-size: 13px; }
+.cola { margin: 0; padding: 0; list-style: none; }
+.cola__apunte { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 12px 0; }
+.cola__apunte + .cola__apunte { border-top: 1px solid var(--linea); }
+.cola__texto { display: flex; flex: 1 1 220px; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.cola__texto span { color: var(--texto-suave); font-size: 14px; }
+.cola__texto .cola__motivo { color: var(--rojo); }
+.cola .etiqueta { margin-left: 0; }
+.cola__botones { display: flex; gap: 8px; width: 100%; }
+.horas-franja a { white-space: nowrap; }

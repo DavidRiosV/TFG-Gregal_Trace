@@ -495,3 +495,127 @@ if ("serviceWorker" in navigator) {
     familia.addEventListener("change", filtrar);
     filtrar();
 })();
+
+// ---------- Horas sin cobertura (horas_cola.js) ----------
+// En todas las páginas: envía lo que quedó pendiente y avisa. En la ficha del trabajo: si al apuntar horas
+// no hay red, se guardan en el móvil en vez de perderse.
+(function () {
+    if (typeof HorasCola === "undefined" || !HorasCola.disponible) { return; }
+    var usuario = Number(document.body.dataset.horasUsuario) || null;   // solo si ha entrado y puede apuntar
+    var enAcceso = document.body.classList.contains("pagina-acceso");
+    if (!usuario && !enAcceso) { return; }
+
+    // Franja encima del contenido con los pendientes, los rechazados o lo que se acaba de enviar
+    function franja(texto, enlace, clase) {
+        var vieja = document.querySelector("[data-horas-franja]");
+        if (vieja) { vieja.remove(); }
+        if (!texto) { return; }
+        var nueva = document.createElement("div");
+        nueva.className = "aviso horas-franja" + (clase ? " " + clase : "");
+        nueva.setAttribute("role", "status");
+        nueva.dataset.horasFranja = "";
+        nueva.appendChild(document.createTextNode(texto + " "));
+        if (enlace) {
+            var a = document.createElement("a");
+            a.href = "/sin-conexion/";
+            a.textContent = "Ver";
+            nueva.appendChild(a);
+        }
+        var zona = enAcceso ? document.querySelector(".acceso__formulario") : document.getElementById("contenido");
+        zona.insertBefore(nueva, zona.firstChild);
+    }
+    function cuantos(n) { return n === 1 ? "1 apunte de horas" : n + " apuntes de horas"; }
+
+    function avisar(enviados) {
+        return HorasCola.todos().then(function (lista) {
+            var pendientes = lista.filter(function (a) { return a.estado === "pendiente"; });
+            if (enAcceso) {
+                // En la página de entrar: de quién son, por si el móvil lo usan varios
+                var nombres = pendientes.map(function (a) { return a.nombre; }).filter(function (n, i, todos) { return todos.indexOf(n) === i; });
+                franja(pendientes.length ? "Hay " + cuantos(pendientes.length) + " sin enviar de " + nombres.join(" y ") + ". Se envía al entrar con su usuario." : "", false, "aviso--info");
+                return;
+            }
+            var mios = pendientes.filter(function (a) { return a.usuario === usuario; });
+            var rechazados = lista.filter(function (a) { return a.usuario === usuario && a.estado === "rechazado"; });
+            if (rechazados.length) { franja("No se ha podido guardar " + cuantos(rechazados.length) + " de los que hiciste sin cobertura.", true, "aviso--error"); }
+            else if (mios.length) { franja(cuantos(mios.length) + " sin enviar. Se enviará al volver la cobertura.", true, "aviso--info"); }
+            else if (enviados) { franja("Enviado: " + cuantos(enviados) + " que hiciste sin cobertura.", true); }
+        });
+    }
+
+    if (enAcceso) { avisar(0).catch(function () {}); return; }
+
+    function sincronizar() {
+        HorasCola.enviar().then(function (r) { return avisar(r.enviados); }).catch(function () {});
+    }
+    sincronizar();
+    window.addEventListener("online", sincronizar);
+
+    // Al cerrar sesión se olvida la lista de trabajos (el móvil puede ser de varios).
+    // Los apuntes pendientes se quedan hasta que entre su dueño
+    document.querySelectorAll('form[action$="/logout/"]').forEach(function (formulario) {
+        formulario.addEventListener("submit", function (evento) {
+            evento.preventDefault();
+            HorasCola.olvidarDatos().catch(function () {}).then(function () { formulario.submit(); });
+        });
+    });
+
+    // Ficha del trabajo: antes de enviar las horas se comprueba que hay red de verdad
+    var formulario = document.querySelector("form[data-horas-proyecto]");
+    if (!formulario) { return; }
+    var boton = formulario.querySelector("[data-lineas-enviar]");
+    window.addEventListener("pageshow", function () { boton.disabled = false; });
+    formulario.addEventListener("submit", function (evento) {
+        evento.preventDefault();
+        if (boton.disabled) { return; }
+        boton.disabled = true;
+        (navigator.onLine ? HorasCola.actualizar(6) : Promise.resolve({ estado: "sin_red" })).then(function (r) {
+            if (r.estado !== "sin_red") { formulario.submit(); return; }
+            return guardarEnElMovil();
+        }).catch(function () {
+            // Si el móvil no deja guardar nada, se envía como siempre
+            formulario.submit();
+        });
+    });
+
+    function guardarEnElMovil() {
+        var datos = new FormData(formulario);
+        var campos = formulario.querySelectorAll("input[name=campo]");
+        var materiales = datos.getAll("linea_material");
+        var lineas = materiales.map(function (material, i) {
+            return { material: material, campo: datos.getAll("linea_campo")[i], cantidad: datos.getAll("linea_cantidad")[i] };
+        });
+        if (!lineas.length) { lineas = [{ material: datos.get("material"), campo: datos.get("campo"), cantidad: datos.get("cantidad") }]; }
+        var valido = datos.get("fecha") && lineas.every(function (l) { return l.material && (l.campo || !campos.length) && parseFloat(l.cantidad) > 0; });
+        if (!valido) {
+            boton.disabled = false;
+            franja("Elige el campo, un tiempo mayor que 0 y la fecha.", false, "aviso--error");
+            window.scrollTo(0, 0);
+            return;
+        }
+        function nombreDe(nombre, valor) {
+            var opcion = formulario.querySelector('input[type=radio][name="' + nombre + '"][value="' + valor + '"]');
+            return opcion ? opcion.closest("label").textContent.trim() : "";
+        }
+        return lineas.reduce(function (anterior, linea) {
+            return anterior.then(function () {
+                return HorasCola.apuntar({
+                    usuario: usuario,
+                    nombre: document.body.dataset.horasNombre,
+                    proyecto: Number(formulario.dataset.horasProyecto),
+                    trabajo: formulario.dataset.horasTrabajo,
+                    material: Number(linea.material),
+                    campo: linea.campo ? Number(linea.campo) : null,
+                    detalle: [nombreDe("material", linea.material), nombreDe("campo", linea.campo)].filter(Boolean).join(" · "),
+                    cantidad: linea.cantidad,
+                    fecha: datos.get("fecha")
+                });
+            });
+        }, Promise.resolve()).then(function () {
+            formulario.querySelectorAll(".linea-horas__quitar").forEach(function (quitar) { quitar.click(); });
+            boton.disabled = false;
+            franja("No hay cobertura. Tus horas están guardadas en el móvil y se enviarán solas al volver.", true, "aviso--info");
+            window.scrollTo(0, 0);
+        });
+    }
+})();

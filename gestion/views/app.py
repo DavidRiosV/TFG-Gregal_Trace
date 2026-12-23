@@ -2,10 +2,13 @@
 from django.contrib import messages
 from django.contrib.auth.views import LoginView
 from django.shortcuts import redirect, render
+from django.views.decorators.cache import never_cache
 
 
+@never_cache
 def service_worker(request):
-    # Se sirve desde /sw.js (no desde /static/) para que su alcance sea toda la web
+    # Se sirve desde /sw.js (no desde /static/) para que su alcance sea toda la web.
+    # never_cache: Cloudflare guarda los .js, y así los móviles reciben los cambios enseguida
     return render(request, 'gestion/sw.js', content_type='application/javascript')
 
 

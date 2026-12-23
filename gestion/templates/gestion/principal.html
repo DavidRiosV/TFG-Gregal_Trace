@@ -18,6 +18,8 @@
             document.documentElement.dataset.tema = tema;
         })();
     </script>
+    {# Icono de la pestaña del navegador: la hoja, el mismo que en la web de Gregal #}
+    <link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">
     {# App instalable: manifest, icono para iPhone y modo pantalla completa #}
     <link rel="manifest" href="{% static 'pwa/manifest.webmanifest' %}">
     <link rel="apple-touch-icon" href="{% static 'pwa/apple-touch-icon.png' %}">
@@ -28,10 +30,10 @@
     <title>{% block titulo %}Gregal Trace{% endblock %}</title>
     {# Fuente Manrope servida desde static/fonts (sin Google Fonts). Se precarga la parte latina, la que más se usa #}
     <link rel="preload" href="{% static 'fonts/manrope-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="{% static 'css/estilos.css' %}?v=33">
+    <link rel="stylesheet" href="{% static 'css/estilos.css' %}?v=34">
     {% block estilos %}{% endblock %}
 </head>
-<body class="{% block clase_body %}{% endblock %}">
+<body class="{% block clase_body %}{% endblock %}"{% if perms.gestion.add_consumo %} data-horas-usuario="{{ user.pk|stringformat:'d' }}" data-horas-nombre="{{ user.first_name|default:user.username }}"{% endif %}>
 {% block cuerpo %}
     <a class="saltar" href="#contenido">Saltar al contenido</a>
     <div class="app">
@@ -70,7 +72,8 @@
         </div>
     </dialog>
 {% endblock %}
-    <script src="{% static 'js/main.js' %}?v=22"></script>
+    <script src="{% static 'js/horas_cola.js' %}?v=1"></script>
+    <script src="{% static 'js/main.js' %}?v=23"></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

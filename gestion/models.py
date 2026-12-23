@@ -317,6 +317,17 @@ class Consumo(models.Model):
     def __str__(self):
         return f"{self.cantidad} {self.material.nombre} - {self.proyecto.nombre}"
 
+class EnvioMovil(models.Model):
+    """Código de cada apunte de horas hecho sin cobertura que ya se ha recibido. El móvil lo crea al apuntar
+    y, si lo envía dos veces (perdió la red antes de la respuesta), no se apunta otra vez."""
+    codigo = models.UUIDField(unique=True)
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+')
+    recibido = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return str(self.codigo)
+
+
 # Citas de un proyecto (visita, entrega, revisión...). Un proyecto puede tener varias
 # y los listados se ordenan por la próxima.
 class Cita(models.Model):

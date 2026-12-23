@@ -11,6 +11,7 @@ from .almacen import *  # noqa: F401,F403
 from .empleados import *  # noqa: F401,F403
 from .estadisticas import *  # noqa: F401,F403
 from .vehiculos import *  # noqa: F401,F403
+from .sin_conexion import *  # noqa: F401,F403
 from .app import *  # noqa: F401,F403
 from .legal import *  # noqa: F401,F403
 from .presupuestos import *  # noqa: F401,F403

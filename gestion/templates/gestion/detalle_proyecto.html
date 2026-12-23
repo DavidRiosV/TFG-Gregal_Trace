@@ -114,7 +114,7 @@
         <div class="pestanas-proyecto__panel" id="horas" role="tabpanel">
             <h2 class="panel__titulo pestanas-proyecto__titulo">Horas de trabajo</h2>
             <div class="panel__cuerpo">
-                <form method="post" class="formulario" novalidate>
+                <form method="post" class="formulario" novalidate data-horas-proyecto="{{ proyecto.pk|stringformat:'d' }}" data-horas-trabajo="{{ proyecto.nombre }}">
                     {% csrf_token %}
                     <input type="hidden" name="apunte" value="horas">
                     {% include "gestion/selector_horas.html" with formulario=formulario_horas con_lineas=True %}

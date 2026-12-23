@@ -17,6 +17,11 @@ class AppInstalable(TestCase):
         respuesta = self.client.get(reverse('sin_conexion'))
         self.assertContains(respuesta, 'Sin conexión')
 
+    def test_icono_de_la_pestana(self):
+        # También sin iniciar sesión: en el login y en «Sin conexión»
+        for nombre in ('login', 'sin_conexion'):
+            self.assertContains(self.client.get(reverse(nombre)), '<link rel="icon" type="image/png" href="/static/img/favicon.png">')
+
 
 class EnlacesEnLasPaginas(PruebaBase):
     def test_manifest_y_registro(self):

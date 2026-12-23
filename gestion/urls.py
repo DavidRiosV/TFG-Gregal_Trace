@@ -14,6 +14,9 @@ urlpatterns = [
     # App instalable (PWA): el service worker tiene que estar en la raíz para controlar toda la web
     path('sw.js', views.service_worker, name='service_worker'),
     path('sin-conexion/', views.sin_conexion, name='sin_conexion'),
+    # Horas apuntadas sin cobertura: lo que se guarda el móvil y el envío al volver la red
+    path('horas/datos/', views.horas_datos, name='horas_datos'),
+    path('horas/enviar/', views.horas_enviar, name='horas_enviar'),
     # Aviso legal, privacidad y cookies (pública)
     path('legal/', views.legal, name='legal'),
     re_path(r'^proyectos/(?P<tipo>obras|intervenciones|mantenimientos)/$', views.lista_proyectos, name='lista_proyectos'),
