@@ -89,6 +89,9 @@
 {# ---------- Pestañas. Sin JavaScript se ven todos los apartados seguidos ---------- #}
 <section class="panel panel--lista pestanas-proyecto" data-pestanas data-pestana-inicial="{{ pestana }}"{% if request.method == 'POST' %} data-mover="1"{% endif %}>
     <div class="pestanas-proyecto__barra" role="tablist" aria-label="Apartados del proyecto">
+        {% if economia %}
+            <a class="pestana-proyecto" href="#economia" role="tab" data-pestana="economia">{% include "gestion/icono.html" with nombre="euro" %}<span>Balance</span></a>
+        {% endif %}
         {% if puede_apuntar %}
             <a class="pestana-proyecto" href="#horas" role="tab" data-pestana="horas">{% include "gestion/icono.html" with nombre="reloj" %}<span>Horas</span></a>
         {% endif %}
@@ -104,9 +107,6 @@
         {% endif %}
         {% if perms.gestion.add_cita or citas_proximas or citas_pasadas %}
             <a class="pestana-proyecto" href="#citas" role="tab" data-pestana="citas">{% include "gestion/icono.html" with nombre="cita" %}<span>Citas</span><span class="pestana-proyecto__numero">{{ citas_proximas|length }}</span></a>
-        {% endif %}
-        {% if economia %}
-            <a class="pestana-proyecto" href="#economia" role="tab" data-pestana="economia">{% include "gestion/icono.html" with nombre="euro" %}<span>Balance</span></a>
         {% endif %}
     </div>
 

@@ -117,9 +117,12 @@ def detalle_proyecto(request, pk):
     cobros = proyecto.cobros()   # certificaciones, anticipos o cuotas, según el tipo
     formulario_certificacion = CertificacionForm(cobros=cobros)
     formulario_subcontrata = GastoSubcontrataForm()
-    # Pestaña que se abre al cargar: Horas si puede apuntar; si no, Apuntes.
+    # Pestaña que se abre al cargar: Balance en Oficina; los operarios, Horas si pueden apuntar o Apuntes.
     # Si un formulario vuelve con errores, se abre su pestaña
-    pestana = 'horas' if puede_apuntar else 'apuntes'
+    if request.user.has_perm('gestion.change_material'):
+        pestana = 'economia'
+    else:
+        pestana = 'horas' if puede_apuntar else 'apuntes'
 
     if request.method == 'POST':
         # La página tiene varios formularios: un campo oculto «apunte» dice cuál se ha enviado
@@ -183,6 +186,7 @@ def detalle_proyecto(request, pk):
                 return redirect(reverse('detalle_proyecto', args=[proyecto.pk]) + '#albaranes')
 
         elif enviado == 'horas' and puede_apuntar:
+            pestana = 'horas'
             # Un apunte de horas puede llevar varias líneas (Oficial · Electricidad 4 h + Oficial · Fontanería 2 h).
             # Cada línea se valida con su propio HorasForm; si alguna falla no se guarda ninguna.
             formularios = [HorasForm(datos, puesto_fijo=puesto_fijo) for datos in lineas_de_horas(request.POST)]
