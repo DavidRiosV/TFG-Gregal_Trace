@@ -186,6 +186,8 @@ API_TOKEN = env('API_TOKEN', default='')
 # La clave se crea en https://platform.claude.com (API keys)
 ANTHROPIC_API_KEY = env('ANTHROPIC_API_KEY', default='')
 ALBARANES_MODELO = env('ALBARANES_MODELO', default='claude-opus-5-5')
+# Preparar la ficha de los materiales que no están en el catálogo (gestion/clasificador.py). Usa la misma clave
+MATERIALES_CON_CLAUDE = env.bool('MATERIALES_CON_CLAUDE', default=True)
 # Se leen aparte para que quien sube el albarán no espere (en las pruebas, al momento)
 ALBARANES_EN_SEGUNDO_PLANO = True
 

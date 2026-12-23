@@ -1,0 +1,8 @@
+{# De dónde sale un material por revisar: lo que pone el albarán y en qué obras está #}
+<p class="revisar__origen">
+    <span class="revisar__texto">{{ propuesta.textos|join:" / " }}</span>{% if propuesta.referencia %} <span class="linea-albaran__ref">({{ propuesta.referencia }})</span>{% endif %}
+    <span class="linea-albaran__ref">· {{ propuesta.cantidad|floatformat:"-2g" }} en total{% if propuesta.precio %} · {{ propuesta.precio|floatformat:"2g" }} €{% endif %}</span>
+</p>
+<p class="revisar__obras">
+    {% for obra in propuesta.obras %}<a href="{% url 'albaran_ver' obra.albaran %}" target="_blank" rel="noopener" title="Ver el albarán">{{ obra.nombre }}</a>{% endfor %}
+</p>

@@ -9,6 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
 
+from .. import clasificador
 from ..forms import MaterialAlbaranForm
 from ..lector import apuntar, asignar_obra, lanzar_lectura, lectura_activada
 from ..models import Albaran, Categoria, LineaAlbaran, Material, Proyecto
@@ -146,7 +147,10 @@ def linea_albaran_apuntar(request, pk):
     linea.consumo = apuntar(linea)
     linea.estado = 'APU'
     linea.save()
-    return responder_linea(request, linea, f'Apuntado: {linea.consumo.cantidad_texto()} de {material.nombre}.', apuntado=True)
+    # Vale también para las líneas iguales de las demás obras, y se recuerda para los próximos albaranes
+    iguales = clasificador.resolver_iguales(linea, material)
+    return responder_linea(request, linea, f'Apuntado: {linea.consumo.cantidad_texto()} de {material.nombre}.', apuntado=True,
+                           otras=[otra for otra in iguales if otra.albaran.proyecto_id == linea.albaran.proyecto_id])
 
 
 def mismo_texto(texto):
@@ -182,6 +186,7 @@ def linea_albaran_crear_material(request, pk):
     for cambiada in [linea, *iguales]:
         cambiada.material = material
         cambiada.save(update_fields=['material'])
+    clasificador.resolver_iguales(linea, material)
     return responder_linea(request, linea, texto, otras=iguales,
                            material={'id': material.pk, 'nombre': material.nombre, 'familia': material.categoria.nombre})
 

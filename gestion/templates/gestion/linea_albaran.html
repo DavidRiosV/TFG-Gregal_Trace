@@ -8,7 +8,12 @@
         {% if linea.material and linea.estado == 'APU' %}<span class="linea-albaran__material">→ {{ linea.material.nombre }}</span>
         {% elif linea.material and linea.estado == 'REV' %}<span class="linea-albaran__material">{% if albaran.proyecto_id %}En Materiales: {{ linea.material.nombre }}{% else %}→ {{ linea.material.nombre }} (se apunta al asignar la obra){% endif %}</span>{% endif %}
     </span>
-    <span class="etiqueta{% if linea.estado == 'REV' %} etiqueta--aviso{% endif %}">{{ linea.get_estado_display }}</span>
+    {% if linea.estado == 'REV' and linea.propuesta_id and not linea.material_id and perms.gestion.change_albaran %}
+        {# Claude ya ha preparado su ficha: se decide en «Materiales por revisar» #}
+        <a class="etiqueta {% if linea.propuesta.decision == 'DUD' %}etiqueta--alerta{% else %}etiqueta--aviso{% endif %}" href="{% url 'materiales_por_revisar' %}?propuesta={{ linea.propuesta_id|stringformat:'d' }}" title="Ver en Materiales por revisar">{{ linea.propuesta.get_decision_display }}</a>
+    {% else %}
+        <span class="etiqueta{% if linea.estado == 'REV' %} etiqueta--aviso{% endif %}">{{ linea.get_estado_display }}</span>
+    {% endif %}
     {% if linea.estado == 'REV' and albaran.proyecto_id and perms.gestion.change_albaran %}
         <form method="post" action="{% url 'linea_albaran_apuntar' linea.pk %}" class="linea-albaran__elegir" data-linea-albaran>
             {% csrf_token %}

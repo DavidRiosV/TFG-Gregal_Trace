@@ -30,13 +30,16 @@
     </details>
 
     <details class="pestana-grupo">
-        <summary class="pestana{% if seccion == 'materiales' or seccion == 'precios_horas' or seccion == 'citas' or seccion == 'empleados' or seccion == 'albaranes' or seccion == 'vehiculos' %} pestana--activa{% endif %}">
+        <summary class="pestana{% if seccion == 'materiales' or seccion == 'por_revisar' or seccion == 'precios_horas' or seccion == 'citas' or seccion == 'empleados' or seccion == 'albaranes' or seccion == 'vehiculos' %} pestana--activa{% endif %}">
             {% include "gestion/icono.html" with nombre="materiales" %}<span>Gestión</span>
         </summary>
         <div class="pestana-grupo__panel">
             <p class="pestana-grupo__titulo">Gestión</p>
             {% if perms.gestion.change_material %}
                 <a class="pestana-grupo__enlace{% if seccion == 'materiales' or seccion == 'precios_horas' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'lista_materiales' %}">{% include "gestion/icono.html" with nombre="materiales" %}<span>Materiales</span></a>
+            {% endif %}
+            {% if perms.gestion.change_albaran and perms.gestion.add_material %}
+                <a class="pestana-grupo__enlace{% if seccion == 'por_revisar' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'materiales_por_revisar' %}">{% include "gestion/icono.html" with nombre="hecho" %}<span>Por revisar</span>{% if num_por_revisar %}<span class="pestana-grupo__numero">{{ num_por_revisar }}</span>{% endif %}</a>
             {% endif %}
             {% if perms.gestion.change_cita %}
                 <a class="pestana-grupo__enlace{% if seccion == 'citas' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'lista_citas' %}">{% include "gestion/icono.html" with nombre="agenda" %}<span>Citas</span></a>

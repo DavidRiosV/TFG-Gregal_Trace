@@ -14,7 +14,8 @@ from gestion.models import CampoHora, Categoria, Material, Proyecto, Usuario
 CARPETA_MEDIA = tempfile.mkdtemp(prefix='gregal_pruebas_')
 
 
-@override_settings(MEDIA_ROOT=CARPETA_MEDIA)
+# MATERIALES_CON_CLAUDE apagado: ninguna prueba llama a la API sin querer (test_revisar.py lo enciende)
+@override_settings(MEDIA_ROOT=CARPETA_MEDIA, MATERIALES_CON_CLAUDE=False)
 class PruebaBase(TestCase):
     # Los grupos «Oficina» y «Operarios» con sus permisos, como en la aplicación de verdad
     fixtures = ['grupos']

@@ -3,7 +3,7 @@
 Al subir un albarán (a mano o por n8n) se manda el PDF o la foto a Claude junto con el catálogo de
 materiales. Claude devuelve las líneas del albarán y, para cada una, el material del catálogo que
 corresponde (o ninguno). Las líneas con material se apuntan solas en el trabajo, al precio del albarán;
-las demás quedan «por revisar» para que Oficina elija el material o las descarte.
+las demás pasan a clasificador.py, que prepara su ficha para «Materiales por revisar».
 
 Los PDF que llegan de OneDrive (carpeta de gastos) no traen la obra: Claude la busca dentro del documento
 entre los trabajos abiertos. Si no la encuentra, el albarán espera en Albaranes > «Sin obra». Lo que no es
@@ -20,7 +20,9 @@ from decimal import Decimal, InvalidOperation
 from django.conf import settings
 from django.db import close_old_connections, transaction
 
-from .models import Albaran, Consumo, LineaAlbaran, Material, Proyecto
+from . import clasificador
+from .clasificador import apuntar, catalogo_texto
+from .models import Albaran, LineaAlbaran, Proyecto
 
 log = logging.getLogger(__name__)
 
@@ -85,11 +87,6 @@ def lectura_activada():
     return bool(settings.ANTHROPIC_API_KEY)
 
 
-def catalogo_texto(materiales):
-    # Una línea por material: «id | nombre | unidad | proveedor»
-    return '\n'.join(f'{m.pk} | {m.nombre} | {m.get_unidad_display()} | {m.proveedor}' for m in materiales)
-
-
 def bloque_archivo(albaran):
     tipo = TIPOS_LEGIBLES.get(albaran.extension())
     if not tipo:
@@ -127,7 +124,7 @@ def preguntar_a_claude(albaran, materiales, trabajos=(), cliente=None):
         fallbacks='default',
         # El catálogo cambia poco: va en el system con caché para que los siguientes albaranes salgan más baratos
         system=[{'type': 'text', 'text': INSTRUCCIONES},
-                {'type': 'text', 'text': 'Catálogo (id | nombre | unidad | proveedor):\n' + catalogo_texto(materiales),
+                {'type': 'text', 'text': 'Catálogo (id | nombre | unidad | proveedor | otros nombres):\n' + catalogo_texto(materiales),
                  'cache_control': {'type': 'ephemeral'}}],
         messages=[{'role': 'user', 'content': [bloque_archivo(albaran), {'type': 'text', 'text': pregunta}]}],
         output_config={'effort': 'medium', 'format': {'type': 'json_schema', 'schema': ESQUEMA}},
@@ -174,8 +171,14 @@ def guardar_lineas(albaran, datos, materiales):
             linea = LineaAlbaran(albaran=albaran, texto=texto, referencia=str(fila.get('referencia') or '').strip()[:60],
                                  cantidad=cantidad, precio=decimal_positivo(fila.get('precio_unitario')),
                                  material=por_id.get(fila.get('material_id')) or por_nombre.get(' '.join(texto.split()).lower()))
+            confirmar = False
+            if not linea.material:
+                # Oficina ya dijo qué material es esta línea. Si no va por unidades, la cantidad del albarán puede ir
+                # en rollos o cajas: queda elegido y lo apunta Oficina
+                linea.material = clasificador.material_recordado(texto, linea.referencia)
+                confirmar = bool(linea.material and linea.material.unidad != 'UD')
             # Sin obra todavía, la línea espera con su material ya elegido hasta que Oficina asigne el trabajo
-            if linea.material and albaran.proyecto_id:
+            if linea.material and albaran.proyecto_id and not confirmar:
                 linea.consumo = apuntar(linea)
                 linea.estado = 'APU'
                 apuntadas += 1
@@ -188,15 +191,6 @@ def guardar_lineas(albaran, datos, materiales):
         albaran.lectura_nota = ''
         albaran.save()
     return apuntadas, por_revisar
-
-
-def apuntar(linea):
-    """Apunte de material en el trabajo del albarán, con el precio del albarán
-    (si el albarán no trae precio, el del catálogo)."""
-    albaran = linea.albaran
-    return Consumo.objects.create(proyecto=albaran.proyecto, material=linea.material, trabajador=albaran.subido_por,
-                                  cantidad=linea.cantidad, precio_unitario=linea.precio or linea.material.precio,
-                                  fecha=albaran.fecha.date())
 
 
 def asignar_obra(albaran, proyecto):
@@ -274,19 +268,32 @@ def procesar(albaran, datos, materiales):
 
 def leer_albaran(albaran, cliente=None):
     """Lee un albarán y apunta su material. Si algo falla, queda marcado con el motivo y no se apunta nada."""
-    materiales = list(Material.objects.exclude(unidad='H').order_by('nombre'))
+    materiales = list(clasificador.catalogo())
     # Si no se sabe la obra, Claude la busca entre los trabajos en proceso que tienen número
     trabajos = [] if albaran.proyecto_id else list(Proyecto.objects.filter(estado='PRO').exclude(numero='').order_by('numero'))
     try:
         datos = preguntar_a_claude(albaran, materiales, trabajos, cliente)
-        return procesar(albaran, datos, materiales)
+        resultado = procesar(albaran, datos, materiales)
     except NoSePuedeLeer as error:
         nota = str(error)
     except Exception:  # noqa: BLE001 - un fallo de la API no puede romper la subida del albarán
         log.exception('No se ha podido leer el albarán %s', albaran.pk)
         nota = 'Ha fallado la conexión con Claude. Prueba a leerlo otra vez más tarde.'
+    else:
+        if resultado and clasificador.activado():
+            preparar_materiales(albaran)
+        return resultado
     Albaran.objects.filter(pk=albaran.pk).update(lectura='ERR', lectura_nota=nota[:300])
     return None
+
+
+def preparar_materiales(albaran):
+    """Los materiales del albarán que no están en el catálogo pasan a «Materiales por revisar» con su ficha.
+    Si falla, el albarán ya está leído: sus líneas se preparan después desde ese apartado."""
+    try:
+        clasificador.preparar(clasificador.lineas_sin_preparar().filter(albaran=albaran), apuntar_seguras=True)
+    except Exception:  # noqa: BLE001
+        log.exception('No se han podido preparar los materiales del albarán %s', albaran.pk)
 
 
 def _leer_en_segundo_plano(pk):

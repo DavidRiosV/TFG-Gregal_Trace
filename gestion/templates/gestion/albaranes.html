@@ -59,6 +59,10 @@
 </section>
 {% endif %}
 
+{% if num_por_revisar and perms.gestion.add_material %}
+    <p class="aviso aviso--info revisar__aviso">Hay {{ num_por_revisar }} material{{ num_por_revisar|pluralize:"es" }} de los albaranes por revisar. <a href="{% url 'materiales_por_revisar' %}">Revisarlos</a></p>
+{% endif %}
+
 <section class="panel panel--lista">
     <div class="barra-herramientas">
         <form class="buscador" method="get" role="search">

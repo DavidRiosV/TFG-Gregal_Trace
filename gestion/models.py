@@ -483,12 +483,113 @@ class LineaAlbaran(models.Model):
     material = models.ForeignKey(Material, on_delete=models.SET_NULL, null=True, blank=True, related_name='lineas_albaran')
     consumo = models.OneToOneField(Consumo, on_delete=models.SET_NULL, null=True, blank=True, related_name='linea_albaran')
     estado = models.CharField(max_length=3, choices=ESTADOS, default='REV')
+    # Si no está en el catálogo: la ficha que ha preparado Claude (apartado «Materiales por revisar»)
+    propuesta = models.ForeignKey('PropuestaMaterial', on_delete=models.SET_NULL, null=True, blank=True, related_name='lineas')
 
     class Meta:
         ordering = ['id']
 
+    def importe(self):
+        return self.cantidad * (self.precio or (self.material.precio if self.material else 0))
+
     def __str__(self):
         return f'{self.cantidad} × {self.texto}'
+
+
+def clave_albaran(texto, referencia=''):
+    """Para comparar líneas de albarán sin que importen mayúsculas, tildes ni espacios de más."""
+    return f"{' '.join(sin_tildes(texto).split())}|{' '.join(sin_tildes(referencia).split())}"
+
+
+class PropuestaMaterial(models.Model):
+    """Un material que sale en albaranes y no está en el catálogo, con la ficha que ha rellenado Claude.
+    Las líneas iguales de todas las obras comparten propuesta: se decide una sola vez. Deja de estar pendiente
+    cuando ninguna de sus líneas está sin material."""
+    DECISIONES = [
+        ('NUE', 'Nuevo'),
+        ('DUD', 'Dudoso'),
+    ]
+    clave = models.CharField(max_length=300, unique=True)
+    texto = models.CharField(max_length=200)
+    referencia = models.CharField(max_length=60, blank=True)
+    decision = models.CharField(max_length=3, choices=DECISIONES)
+    # La ficha: lo que se guardará en Materiales si Oficina la aprueba
+    nombre = models.CharField(max_length=100)
+    categoria = models.ForeignKey(Categoria, on_delete=models.CASCADE, related_name='+')
+    tipo = models.ForeignKey(Tipo, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    unidad = models.CharField(max_length=2, choices=Material.UNIDADES, default='UD')
+    clase = models.CharField(max_length=3, choices=Material.CLASES, blank=True)
+    precio = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    proveedor = models.CharField(max_length=100, blank=True)
+    # Por qué lo ha decidido así y, si duda, los del catálogo que se le parecen
+    motivo = models.CharField(max_length=300, blank=True)
+    candidatos = models.ManyToManyField(Material, blank=True, related_name='+')
+    creada = models.DateTimeField(auto_now_add=True)
+    # Cuándo se avisó por correo (solo los dudosos). Vacío: aún no
+    avisada = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['categoria__orden', 'nombre']
+
+    def pk_texto(self):
+        # Sin el punto de los miles, para los nombres de los campos del formulario
+        return str(self.pk)
+
+    def __str__(self):
+        return f'{self.nombre} ({self.get_decision_display()})'
+
+
+class NombreAlbaran(models.Model):
+    """Otro nombre de un material: cómo lo llama un proveedor en sus albaranes. Se guarda cuando Oficina dice
+    qué material es una línea, para reconocerla sola la próxima vez."""
+    clave = models.CharField(max_length=300, unique=True)
+    solo_texto = models.CharField(max_length=300, db_index=True)
+    texto = models.CharField(max_length=200)
+    material = models.ForeignKey(Material, on_delete=models.CASCADE, related_name='nombres_albaran')
+
+    def __str__(self):
+        return f'{self.texto} → {self.material.nombre}'
+
+
+class ParRepetido(models.Model):
+    """Dos materiales del catálogo que a Claude le parecen el mismo. Oficina los une o dice que son distintos."""
+    uno = models.ForeignKey(Material, on_delete=models.CASCADE, related_name='+')
+    otro = models.ForeignKey(Material, on_delete=models.CASCADE, related_name='+')
+    motivo = models.CharField(max_length=300, blank=True)
+    descartado = models.BooleanField(default=False)
+
+    class Meta:
+        unique_together = ('uno', 'otro')
+        ordering = ['uno__nombre']
+
+    def __str__(self):
+        return f'{self.uno.nombre} = {self.otro.nombre}'
+
+
+class TrabajoClaude(models.Model):
+    """Cada vez que se le pide algo a Claude desde «Materiales por revisar»: cómo ha ido y cuánto ha costado."""
+    TIPOS = [
+        ('PRE', 'Preparar materiales'),
+        ('REP', 'Buscar repetidos'),
+    ]
+    ESTADOS = [
+        ('PEN', 'En marcha'),
+        ('OK', 'Terminado'),
+        ('ERR', 'No se ha podido terminar'),
+    ]
+    tipo = models.CharField(max_length=3, choices=TIPOS)
+    estado = models.CharField(max_length=3, choices=ESTADOS, default='PEN')
+    inicio = models.DateTimeField(default=timezone.now)
+    fin = models.DateTimeField(null=True, blank=True)
+    # Líneas de albarán miradas (o materiales, al buscar repetidos) y dólares gastados
+    lineas = models.PositiveIntegerField(default=0)
+    coste = models.DecimalField(max_digits=8, decimal_places=4, default=0)
+
+    class Meta:
+        ordering = ['-inicio', '-pk']
+
+    def __str__(self):
+        return f'{self.get_tipo_display()} ({self.get_estado_display()})'
 
 
 class Asignacion(models.Model):

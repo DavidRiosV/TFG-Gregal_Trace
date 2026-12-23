@@ -11,6 +11,7 @@ urlpatterns = [
     # Entrada para n8n (clave API_TOKEN del .env): trabajos desde Notion y albaranes desde OneDrive
     path('api/trabajo/', views.api_trabajo, name='api_trabajo'),
     path('api/albaran/', views.api_albaran, name='api_albaran'),
+    path('api/materiales-dudosos/', views.api_materiales_dudosos, name='api_materiales_dudosos'),
     # App instalable (PWA): el service worker tiene que estar en la raíz para controlar toda la web
     path('sw.js', views.service_worker, name='service_worker'),
     path('sin-conexion/', views.sin_conexion, name='sin_conexion'),
@@ -78,6 +79,15 @@ urlpatterns = [
     path('almacen/<int:pk>/', views.almacen_cambiar, name='almacen_cambiar'),
     # Catálogo (Oficina): materiales, familias y tipos
     path('materiales/', views.lista_materiales, name='lista_materiales'),
+    # Materiales que salen en los albaranes y no están en el catálogo, y repetidos del catálogo
+    path('materiales/por-revisar/', views.materiales_por_revisar, name='materiales_por_revisar'),
+    path('materiales/por-revisar/preparar/', views.preparar_materiales, name='preparar_materiales'),
+    path('materiales/por-revisar/guardar/', views.propuestas_guardar, name='propuestas_guardar'),
+    path('materiales/por-revisar/<int:pk>/', views.propuesta_resolver, name='propuesta_resolver'),
+    path('materiales/por-revisar/apuntar/', views.lineas_apuntar, name='lineas_apuntar'),
+    path('materiales/por-revisar/linea/<int:pk>/no-es/', views.linea_no_es, name='linea_no_es'),
+    path('materiales/repetidos/buscar/', views.buscar_repetidos, name='buscar_repetidos'),
+    path('materiales/repetidos/<int:pk>/', views.repetido_resolver, name='repetido_resolver'),
     path('materiales/nuevo/', views.material_crear, name='material_crear'),
     path('material/<int:pk>/editar/', views.material_editar, name='material_editar'),
     path('material/<int:pk>/eliminar/', views.material_eliminar, name='material_eliminar'),

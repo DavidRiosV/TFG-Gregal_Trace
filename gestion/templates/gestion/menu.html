@@ -58,6 +58,13 @@
                     <span>Materiales</span>
                 </a>
             {% endif %}
+            {% if perms.gestion.change_albaran and perms.gestion.add_material %}
+                <a class="menu__enlace{% if seccion == 'por_revisar' %} menu__enlace--activo{% endif %}" href="{% url 'materiales_por_revisar' %}"{% if seccion == 'por_revisar' %} aria-current="page"{% endif %}>
+                    {% include "gestion/icono.html" with nombre="hecho" %}
+                    <span>Por revisar</span>
+                    {% if num_por_revisar %}<span class="menu__contador menu__contador--aviso" title="Materiales por revisar">{{ num_por_revisar }}</span>{% endif %}
+                </a>
+            {% endif %}
             {% if perms.gestion.change_cita %}
                 <a class="menu__enlace{% if seccion == 'citas' %} menu__enlace--activo{% endif %}" href="{% url 'lista_citas' %}"{% if seccion == 'citas' %} aria-current="page"{% endif %}>
                     {% include "gestion/icono.html" with nombre="agenda" %}

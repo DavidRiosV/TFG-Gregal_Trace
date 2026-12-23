@@ -208,7 +208,7 @@ def detalle_proyecto(request, pk):
         'formulario_cita': formulario_cita,
         'pestana': pestana,
         'notas': proyecto.notas.select_related('autor'),
-        'albaranes': proyecto.albaranes.select_related('subido_por').prefetch_related('lineas__material'),
+        'albaranes': proyecto.albaranes.select_related('subido_por').prefetch_related('lineas__material', 'lineas__propuesta'),
         # Para elegir el material de las líneas de albarán por revisar (Oficina)
         'materiales_albaran': (Material.objects.exclude(unidad='H').select_related('categoria').order_by('categoria__orden', 'nombre')
                                if request.user.has_perm('gestion.change_albaran') else []),

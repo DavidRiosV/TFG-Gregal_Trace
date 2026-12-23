@@ -1,0 +1,200 @@
+{% extends "gestion/principal.html" %}
+
+{% block titulo %}Materiales por revisar · Gregal Trace{% endblock %}
+
+{% block contenido %}
+{% url 'lista_materiales' as url_materiales %}
+{% url 'materiales_por_revisar' as url_revisar %}
+<header class="pagina">
+    {% include "gestion/migas.html" with miga_actual="Materiales por revisar" %}
+    <div class="pagina__fila">
+        <div>
+            <h1 class="pagina__titulo">Materiales por revisar</h1>
+            <p class="pagina__texto">Lo que sale en los albaranes y no está en Materiales, de todas las obras. Lo que decidas aquí vale para todas.</p>
+        </div>
+        {% if claude_activo and not una %}
+            <div class="pagina__acciones">
+                <form method="post" action="{% url 'buscar_repetidos' %}">{% csrf_token %}<button type="submit" class="boton boton--secundario"{% if buscando %} disabled{% endif %}>{% if buscando %}Buscando repetidos…{% else %}Buscar repetidos{% endif %}</button></form>
+            </div>
+        {% endif %}
+    </div>
+</header>
+
+{% if una %}
+    <p class="aviso aviso--info revisar__aviso">Solo se ve el material de esa línea. <a href="{{ url_revisar }}">Ver todos</a></p>
+{% else %}
+    <div class="cifras">
+        <a class="cifra revisar__cifra" href="#dudosos"><span class="cifra__valor">{{ dudosos.paginator.count }}</span><span class="cifra__nombre">Dudosos</span></a>
+        <a class="cifra revisar__cifra" href="#nuevos"><span class="cifra__valor">{{ nuevos.paginator.count }}</span><span class="cifra__nombre">Nuevos</span></a>
+        <a class="cifra revisar__cifra" href="#listas"><span class="cifra__valor">{{ num_listas }}</span><span class="cifra__nombre">Listas para apuntar</span></a>
+        <a class="cifra revisar__cifra" href="#repetidos"><span class="cifra__valor">{{ repetidos|length }}</span><span class="cifra__nombre">Posibles repetidos</span></a>
+    </div>
+
+    {% if sin_preparar or preparando %}
+        <section class="panel revisar__preparar">
+            <div>
+                <h2 class="panel__titulo">{% if preparando %}Claude está preparando los materiales…{% else %}{{ sin_preparar }} línea{{ sin_preparar|pluralize }} sin preparar{% endif %}</h2>
+                <p class="revisar__ayuda">{% if preparando %}Quedan {{ sin_preparar }} líneas. Recarga la página en un minuto.{% else %}Claude busca si cada una ya está en Materiales con otro nombre y, si no, rellena su ficha. Prueba antes con 20 para ver cómo salen y cuánto cuesta.{% endif %}</p>
+            </div>
+            {% if claude_activo and not preparando %}
+                <form method="post" action="{% url 'preparar_materiales' %}" class="revisar__botones">
+                    {% csrf_token %}
+                    <button type="submit" class="boton boton--secundario boton--pequeno" name="limite" value="20">Probar con 20</button>
+                    <button type="submit" class="boton boton--pequeno">Preparar todas</button>
+                </form>
+            {% endif %}
+        </section>
+    {% endif %}
+    {% if ultimo %}
+        <p class="revisar__ultimo{% if ultimo.estado == 'ERR' %} revisar__ultimo--error{% endif %}">
+            {% if ultimo.estado == 'ERR' %}No se ha podido terminar la última vez. Lo que ya estaba hecho se ha guardado: vuelve a lanzarlo. {% endif %}{{ ultimo.get_tipo_display }}, {{ ultimo.inicio|date:"d/m/Y H:i" }}: {{ ultimo.lineas }} {% if ultimo.tipo == 'PRE' %}líneas{% else %}materiales{% endif %}, {{ ultimo.coste|floatformat:2 }} $ de Claude.
+        </p>
+    {% endif %}
+{% endif %}
+
+{% if dudosos.object_list or not una %}
+<section class="panel panel--lista revisar" id="dudosos">
+    <h2 class="panel__titulo panel__titulo--con-margen">Dudosos <span class="segmento__numero">{{ dudosos.paginator.count }}</span></h2>
+    <ul class="revisar__lista">
+        {% for propuesta in dudosos %}
+            <li class="revisar__ficha" id="propuesta-{{ propuesta.pk|stringformat:'d' }}">
+                <div class="revisar__datos">
+                    <p class="revisar__nombre">{{ propuesta.nombre }} <span class="etiqueta etiqueta--alerta">Dudoso</span></p>
+                    {% include "gestion/ficha_origen.html" %}
+                    {% if propuesta.motivo %}<p class="revisar__motivo">{{ propuesta.motivo }}</p>{% endif %}
+                </div>
+                <form method="post" action="{% url 'propuesta_resolver' propuesta.pk %}" class="revisar__decidir">
+                    {% csrf_token %}
+                    {# El primero del formulario es el que se pulsa con Intro: lo escrito, no el primer parecido #}
+                    <button type="submit" name="eleccion" value="otro" hidden></button>
+                    {% for material in propuesta.candidatos.all %}
+                        <button type="submit" class="revisar__candidato" name="eleccion" value="{{ material.pk|stringformat:'d' }}" formnovalidate>
+                            <span>Es <strong>{{ material.nombre }}</strong></span>
+                            <span class="linea-albaran__ref">{{ material.precio|floatformat:"2g" }} €/{{ material.abreviatura }}{% if material.proveedor %} · {{ material.proveedor }}{% endif %}</span>
+                        </button>
+                    {% endfor %}
+                    <div class="revisar__otro">
+                        <span class="entrada"><input type="text" name="otro" list="catalogo-nombres" autocomplete="off" required placeholder="Es otro: escribe para buscarlo" aria-label="Otro material para «{{ propuesta.texto }}»"></span>
+                        <button type="submit" class="boton boton--secundario boton--pequeno" name="eleccion" value="otro">Es este</button>
+                    </div>
+                    <div class="revisar__botones">
+                        <button type="submit" class="boton boton--secundario boton--pequeno" name="eleccion" value="nuevo" formnovalidate>Es nuevo</button>
+                        <button type="submit" class="boton boton--secundario boton--pequeno" name="eleccion" value="descartar" formnovalidate>No es un material</button>
+                    </div>
+                </form>
+            </li>
+        {% empty %}
+            <li class="vacio vacio--corto"><p>No hay materiales dudosos.</p></li>
+        {% endfor %}
+    </ul>
+    {% include "gestion/paginas.html" with pagina=dudosos base_paginas="?dudosos=" %}
+</section>
+{% endif %}
+
+{% if nuevos.object_list or not una %}
+<section class="panel panel--lista revisar" id="nuevos">
+    <h2 class="panel__titulo panel__titulo--con-margen">Nuevos <span class="segmento__numero">{{ nuevos.paginator.count }}</span></h2>
+    {% if nuevos.object_list %}
+        {# Intro en un campo no envía el formulario: guardaría todos los marcados a medio corregir #}
+        <form method="post" action="{% url 'propuestas_guardar' %}" onkeydown="if (event.key === 'Enter' &amp;&amp; event.target.matches('input')) { event.preventDefault(); }">
+            {% csrf_token %}
+            <ul class="revisar__lista">
+                {% for propuesta in nuevos %}
+                    {% with p="p"|add:propuesta.pk_texto %}
+                    <li class="revisar__ficha revisar__ficha--nueva" id="propuesta-{{ propuesta.pk_texto }}">
+                        <input type="checkbox" class="revisar__marca" name="propuesta" value="{{ propuesta.pk_texto }}" checked aria-label="Guardar «{{ propuesta.nombre }}»">
+                        <div class="revisar__datos">
+                            <p class="revisar__nombre">{{ propuesta.nombre }}</p>
+                            <p class="revisar__resumen">{{ propuesta.categoria.nombre }}{% if propuesta.tipo %} · {{ propuesta.tipo.nombre }}{% endif %} · {{ propuesta.precio|floatformat:"2g" }} € por {{ propuesta.get_unidad_display|lower }}{% if propuesta.proveedor %} · {{ propuesta.proveedor }}{% endif %}</p>
+                            {% include "gestion/ficha_origen.html" %}
+                            <details class="revisar__corregir">
+                                <summary>Corregir la ficha</summary>
+                                <div class="revisar__campos">
+                                    <label class="campo revisar__campo--ancho"><span class="campo__titulo">Nombre</span><span class="entrada"><input type="text" name="{{ p }}-nombre" value="{{ propuesta.nombre }}" maxlength="100"></span></label>
+                                    <label class="campo"><span class="campo__titulo">Familia</span><span class="entrada"><select name="{{ p }}-categoria">{% for familia in familias %}<option value="{{ familia.pk }}"{% if familia.pk == propuesta.categoria_id %} selected{% endif %}>{{ familia.nombre }}</option>{% endfor %}</select></span></label>
+                                    <label class="campo"><span class="campo__titulo">Tipo</span><span class="entrada"><select name="{{ p }}-tipo"><option value="">Sin tipo</option>{% regroup tipos by categoria.nombre as grupos %}{% for grupo in grupos %}<optgroup label="{{ grupo.grouper }}">{% for tipo in grupo.list %}<option value="{{ tipo.pk|stringformat:'d' }}"{% if tipo.pk == propuesta.tipo_id %} selected{% endif %}>{{ tipo.nombre }}</option>{% endfor %}</optgroup>{% endfor %}</select></span></label>
+                                    <label class="campo"><span class="campo__titulo">Clase</span><span class="entrada"><select name="{{ p }}-clase">{% for codigo, nombre in clases %}<option value="{{ codigo }}"{% if codigo == propuesta.clase %} selected{% endif %}>{{ nombre }}</option>{% endfor %}</select></span></label>
+                                    <label class="campo"><span class="campo__titulo">Unidad</span><span class="entrada"><select name="{{ p }}-unidad">{% for codigo, nombre in unidades %}<option value="{{ codigo }}"{% if codigo == propuesta.unidad %} selected{% endif %}>{{ nombre }}</option>{% endfor %}</select></span></label>
+                                    <label class="campo"><span class="campo__titulo">Precio por unidad (€)</span><span class="entrada"><input type="number" name="{{ p }}-precio" value="{{ propuesta.precio|stringformat:'s' }}" min="0" step="0.01" inputmode="decimal"></span></label>
+                                    <label class="campo"><span class="campo__titulo">Proveedor</span><span class="entrada"><input type="text" name="{{ p }}-proveedor" value="{{ propuesta.proveedor }}" maxlength="100" list="proveedores" autocomplete="off"></span></label>
+                                </div>
+                                <button type="submit" class="boton boton--secundario boton--pequeno" form="otra-accion" name="eleccion" value="descartar" formaction="{% url 'propuesta_resolver' propuesta.pk %}">No es un material</button>
+                            </details>
+                        </div>
+                    </li>
+                    {% endwith %}
+                {% endfor %}
+            </ul>
+            <div class="revisar__guardar">
+                <button type="submit" class="boton">Guardar los marcados en Materiales</button>
+                <span class="revisar__ayuda">Se guardan con 0 en el almacén. Desmarca los que quieras dejar para después.</span>
+            </div>
+        </form>
+        {% include "gestion/paginas.html" with pagina=nuevos base_paginas="?nuevos=" %}
+    {% else %}
+        <p class="vacio vacio--corto">No hay materiales nuevos por aprobar.</p>
+    {% endif %}
+</section>
+{% endif %}
+
+{% if not una %}
+<section class="panel panel--lista revisar" id="listas">
+    <h2 class="panel__titulo panel__titulo--con-margen">Listas para apuntar <span class="segmento__numero">{{ num_listas }}</span></h2>
+    {% if obras %}
+        <p class="revisar__ayuda revisar__ayuda--panel">Ya tienen material. Mira que la cantidad esté en la unidad del material (metros y no rollos) y apúntalas en su obra.</p>
+        {% for obra in obras %}
+            <form method="post" action="{% url 'lineas_apuntar' %}" class="revisar__obra">
+                {% csrf_token %}
+                <details>
+                    <summary>
+                        <span class="revisar__nombre">{{ obra.proyecto.nombre }}</span>
+                        <span class="revisar__ayuda">{{ obra.lineas|length }} línea{{ obra.lineas|length|pluralize }} · {{ obra.total|floatformat:"2g" }} €</span>
+                    </summary>
+                    <ul class="revisar__lista">
+                        {% for linea in obra.lineas %}
+                            <li class="revisar__linea">
+                                <input type="checkbox" class="revisar__marca" name="linea" value="{{ linea.pk|stringformat:'d' }}" checked aria-label="Apuntar «{{ linea.texto }}»">
+                                <span class="revisar__cantidad">{{ linea.cantidad|floatformat:"-2g" }} {{ linea.material.abreviatura }}</span>
+                                <span class="revisar__datos"><strong>{{ linea.material.nombre }}</strong><span class="linea-albaran__ref revisar__origen">{{ linea.texto }}</span></span>
+                                <span class="revisar__importe">{{ linea.importe|floatformat:"2g" }} €</span>
+                                <a class="boton-tabla" href="{% url 'albaran_ver' linea.albaran_id %}" target="_blank" rel="noopener" aria-label="Ver el albarán" title="Ver el albarán">{% include "gestion/icono.html" with nombre="abrir" %}</a>
+                                <button type="submit" class="boton-tabla boton-tabla--peligro" form="otra-accion" formaction="{% url 'linea_no_es' linea.pk %}" aria-label="No es este material" title="No es este material">{% include "gestion/icono.html" with nombre="descartar" %}</button>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </details>
+                <button type="submit" class="boton boton--pequeno">Apuntar en la obra</button>
+            </form>
+        {% endfor %}
+    {% else %}
+        <p class="vacio vacio--corto">No hay líneas esperando.</p>
+    {% endif %}
+</section>
+
+<section class="panel panel--lista revisar" id="repetidos">
+    <h2 class="panel__titulo panel__titulo--con-margen">Posibles repetidos en Materiales <span class="segmento__numero">{{ repetidos|length }}</span></h2>
+    <ul class="revisar__lista">
+        {% for par in repetidos %}
+            <li class="revisar__ficha">
+                <div class="revisar__datos"><p class="revisar__motivo">{{ par.motivo }}</p></div>
+                <form method="post" action="{% url 'repetido_resolver' par.pk %}" class="revisar__decidir" onsubmit="return event.submitter.value === 'no' || confirm('Se unirán en uno: los apuntes y las unidades del almacén se juntan y el otro se borra. No se puede deshacer.');">
+                    {% csrf_token %}
+                    <button type="submit" class="revisar__candidato" name="queda" value="{{ par.uno_id|stringformat:'d' }}"><span>Unir en <strong>{{ par.uno.nombre }}</strong></span><span class="linea-albaran__ref">{{ par.uno.precio|floatformat:"2g" }} €/{{ par.uno.abreviatura }} · {{ par.uno.stock|floatformat:"-2g" }} en almacén</span></button>
+                    <button type="submit" class="revisar__candidato" name="queda" value="{{ par.otro_id|stringformat:'d' }}"><span>Unir en <strong>{{ par.otro.nombre }}</strong></span><span class="linea-albaran__ref">{{ par.otro.precio|floatformat:"2g" }} €/{{ par.otro.abreviatura }} · {{ par.otro.stock|floatformat:"-2g" }} en almacén</span></button>
+                    <div class="revisar__botones"><button type="submit" class="boton boton--secundario boton--pequeno" name="queda" value="no">Son distintos</button></div>
+                </form>
+            </li>
+        {% empty %}
+            <li class="vacio vacio--corto"><p>{% if buscando %}Claude los está buscando. Recarga la página en un par de minutos.{% else %}No hay repetidos por revisar. Con «Buscar repetidos», Claude repasa todo el catálogo.{% endif %}</p></li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+
+{# Para los botones que están dentro de otro formulario pero no guardan ni apuntan #}
+<form method="post" id="otra-accion">{% csrf_token %}</form>
+<datalist id="catalogo-nombres">{% for nombre in catalogo %}<option value="{{ nombre }}"></option>{% endfor %}</datalist>
+<datalist id="proveedores">{% for proveedor in proveedores %}<option value="{{ proveedor }}"></option>{% endfor %}</datalist>
+
+{% include "gestion/volver.html" with volver_url=url_materiales volver_texto="Volver a Materiales" %}
+{% endblock %}
