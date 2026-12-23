@@ -15,19 +15,23 @@ class BarraMovil(PruebaBase):
         for grupo in ('Trabajos', 'Gestión', 'Herramientas'):
             self.assertIn(f'<span>{grupo}</span>', barra)
         self.assertIn(reverse('lista_empleados'), barra)
+        self.assertIn('<span>Vehículos</span>', barra)
 
-    def test_operarios_trabajos_urgencia_y_calendario(self):
-        # Inicio · Trabajos (obras, intervenciones y mantenimientos) · Urgencia · Calendario
+    def test_operarios_trabajos_vehiculo_y_calendario(self):
+        # Inicio · Trabajos (obras, intervenciones, mantenimientos y urgencias) · Almacén · Vehículo · Calendario
         for usuario in (self.oficial, self.peon):
             barra = self.barra(usuario)
-            for texto in ('Inicio', 'Trabajos', 'Urgencia', 'Calendario', 'Obras', 'Intervenciones', 'Mantenimientos'):
+            for texto in ('Inicio', 'Trabajos', 'Urgencias', 'Vehículo', 'Calendario', 'Obras', 'Intervenciones', 'Mantenimientos'):
                 self.assertIn(f'<span>{texto}</span>', barra)
             self.assertNotIn('<span>Gestión</span>', barra)
             self.assertNotIn(reverse('lista_empleados'), barra)
-            # Sin vehículo a su cargo no sale la pestaña Vehículo
-            self.assertNotIn('<span>Vehículo</span>', barra)
 
-    def test_con_vehiculo_sale_su_pestana(self):
-        from gestion.models import Vehiculo
-        Vehiculo.objects.create(matricula='1234 ABC', modelo='Toyota Proace', responsable=self.peon)
-        self.assertIn('<span>Vehículo</span>', self.barra(self.peon))
+    def test_vehiculo_sin_ninguno_a_su_cargo(self):
+        self.client.force_login(self.peon)
+        self.assertContains(self.client.get(reverse('lista_vehiculos')), 'No tienes ningún vehículo a tu cargo.')
+
+    def test_sin_boton_de_nueva_urgencia_pero_se_pueden_crear(self):
+        for usuario in (self.oficina, self.oficial):
+            self.client.force_login(usuario)
+            self.assertNotContains(self.client.get(reverse('index')), 'Nueva urgencia')
+            self.assertContains(self.client.get(reverse('urgencias')), 'Crear urgencia')

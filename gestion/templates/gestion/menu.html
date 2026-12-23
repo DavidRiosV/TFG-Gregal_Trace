@@ -110,13 +110,6 @@
         {% endif %}
     </nav>
 
-    {% if perms.gestion.add_proyecto %}
-        <a class="menu__urgencia" href="{% url 'urgencias' %}">
-            {% include "gestion/icono.html" with nombre="mas" %}
-            <span>Nueva urgencia</span>
-        </a>
-    {% endif %}
-
     {# Menú del usuario: se abre hacia arriba con el modo oscuro y cerrar sesión #}
     <details class="usuario-menu">
         <summary class="usuario-menu__boton">
