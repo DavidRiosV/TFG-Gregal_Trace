@@ -61,15 +61,17 @@ class PanelTests(PruebaBase):
         albaran.archivo.save('a.pdf', ContentFile(b'%PDF'), save=True)
         return albaran
 
-    def test_solo_lo_ve_el_administrador(self):
-        self.assertContains(self.client.get(reverse('index')), f'href="{self.url}"')
-        for usuario in (self.oficina, self.oficial):
+    def test_solo_lo_ve_oficina(self):
+        for usuario in (self.jefe, self.oficina):
             self.client.force_login(usuario)
-            self.assertEqual(self.client.get(self.url).status_code, 302)
-            self.assertNotContains(self.client.get(reverse('index')), f'href="{self.url}"')
-            with mock.patch('gestion.views.panel.lanzar_lecturas') as lanzar:
-                self.client.post(reverse('panel_leer_albaranes'))
-            lanzar.assert_not_called()
+            self.assertEqual(self.client.get(self.url).status_code, 200)
+            self.assertContains(self.client.get(reverse('index')), f'href="{self.url}"')
+        self.client.force_login(self.oficial)
+        self.assertEqual(self.client.get(self.url).status_code, 302)
+        self.assertNotContains(self.client.get(reverse('index')), f'href="{self.url}"')
+        with mock.patch('gestion.views.panel.lanzar_lecturas') as lanzar:
+            self.client.post(reverse('panel_leer_albaranes'))
+        lanzar.assert_not_called()
 
     def test_cada_pregunta_a_claude_se_apunta(self):
         clasificador.preguntar('PRE', '', '', '', {}, cliente_de_claude(respuesta_de_claude()))

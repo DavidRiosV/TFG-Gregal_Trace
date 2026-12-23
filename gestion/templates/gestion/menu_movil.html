@@ -70,9 +70,7 @@
                 <a class="pestana-grupo__enlace{% if seccion == 'estadisticas' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'estadisticas' %}">{% include "gestion/icono.html" with nombre="grafica" %}<span>Balance</span></a>
             {% endif %}
             <a class="pestana-grupo__enlace{% if seccion == 'presupuestos' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'presupuestos' %}">{% include "gestion/icono.html" with nombre="presupuesto" %}<span>Presupuestos</span></a>
-            {% if user.is_superuser %}
-                <a class="pestana-grupo__enlace{% if seccion == 'panel' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'panel' %}">{% include "gestion/icono.html" with nombre="chispa" %}<span>Claude</span></a>
-            {% endif %}
+            <a class="pestana-grupo__enlace{% if seccion == 'panel' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'panel' %}">{% include "gestion/icono.html" with nombre="chispa" %}<span>Claude</span></a>
         </div>
     </details>
 </nav>

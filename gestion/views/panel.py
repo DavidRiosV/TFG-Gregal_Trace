@@ -1,10 +1,10 @@
-"""Panel de Claude: lo que se gasta en la API y los botones de lo que hace en la web. Solo para el administrador."""
+"""Panel de Claude: lo que se gasta en la API y los botones de lo que hace en la web. Solo para Oficina."""
 from datetime import date, timedelta
 from decimal import Decimal
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth.decorators import user_passes_test
+from django.contrib.auth.decorators import permission_required
 from django.db.models import Q
 from django.shortcuts import redirect, render
 from django.utils import timezone
@@ -17,7 +17,7 @@ from .comun import datos_menu
 
 __all__ = ['panel', 'panel_leer_albaranes']
 
-solo_administrador = user_passes_test(lambda usuario: usuario.is_superuser)
+solo_oficina = permission_required('gestion.change_proyecto')
 
 
 def albaranes_sin_leer():
@@ -56,7 +56,7 @@ def grafico_de_gasto(dias, inicio, fin):
         for f in fechas if f in dias]
 
 
-@solo_administrador
+@solo_oficina
 def panel(request):
     inicio, fin = uso_claude.limites_del_mes(request.GET.get('mes'))
     aviso = ''
@@ -95,7 +95,7 @@ def panel(request):
     })
 
 
-@solo_administrador
+@solo_oficina
 @require_POST
 def panel_leer_albaranes(request):
     albaranes = list(albaranes_sin_leer().select_related('proyecto', 'subido_por'))
