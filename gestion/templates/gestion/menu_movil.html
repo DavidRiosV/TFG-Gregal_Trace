@@ -67,7 +67,7 @@
             <p class="pestana-grupo__titulo">Herramientas</p>
             <a class="pestana-grupo__enlace{% if seccion == 'calendario' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'calendario' %}">{% include "gestion/icono.html" with nombre="cita" %}<span>Calendario</span></a>
             {% if perms.gestion.change_material %}
-                <a class="pestana-grupo__enlace{% if seccion == 'estadisticas' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'estadisticas' %}">{% include "gestion/icono.html" with nombre="grafica" %}<span>Estadísticas</span></a>
+                <a class="pestana-grupo__enlace{% if seccion == 'estadisticas' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'estadisticas' %}">{% include "gestion/icono.html" with nombre="grafica" %}<span>Balance</span></a>
             {% endif %}
             <a class="pestana-grupo__enlace{% if seccion == 'presupuestos' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'presupuestos' %}">{% include "gestion/icono.html" with nombre="presupuesto" %}<span>Presupuestos</span></a>
         </div>

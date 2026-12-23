@@ -1,13 +1,13 @@
 {% extends "gestion/principal.html" %}
 {% load static %}
 
-{% block titulo %}Pedidos de material · Estadísticas · Gregal Trace{% endblock %}
+{% block titulo %}Pedidos de material · Balance · Gregal Trace{% endblock %}
 
 {% block contenido %}
 <header class="pagina">
-    {% include "gestion/migas.html" with miga_actual="Estadísticas" %}
+    {% include "gestion/migas.html" with miga_actual="Balance" %}
     <div class="pagina__fila">
-        <h1 class="pagina__titulo">Estadísticas</h1>
+        <h1 class="pagina__titulo">Balance</h1>
         <div class="calendario-nav">
             <a class="boton-tabla" href="{{ url_anio_anterior }}" aria-label="Año anterior" title="Año anterior">{% include "gestion/icono.html" with nombre="volver" %}</a>
             <span class="calendario-nav__rango">{{ anio }}</span>

@@ -100,7 +100,7 @@
             {% if perms.gestion.change_material %}
                 <a class="menu__enlace{% if seccion == 'estadisticas' %} menu__enlace--activo{% endif %}" href="{% url 'estadisticas' %}"{% if seccion == 'estadisticas' %} aria-current="page"{% endif %}>
                     {% include "gestion/icono.html" with nombre="grafica" %}
-                    <span>Estadísticas</span>
+                    <span>Balance</span>
                 </a>
             {% endif %}
             <a class="menu__enlace{% if seccion == 'presupuestos' %} menu__enlace--activo{% endif %}" href="{% url 'presupuestos' %}"{% if seccion == 'presupuestos' %} aria-current="page"{% endif %}>

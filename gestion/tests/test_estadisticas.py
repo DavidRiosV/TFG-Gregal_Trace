@@ -63,6 +63,15 @@ class Economia(PruebaBase):
 
 
 class PaginaEstadisticas(PruebaBase):
+    def test_se_llama_balance(self):
+        self.client.force_login(self.oficina)
+        for nombre in ('estadisticas', 'estadisticas_pedidos'):
+            pagina = self.client.get(reverse(nombre))
+            self.assertContains(pagina, '<h1 class="pagina__titulo">Balance</h1>')
+            # Menú del PC y del móvil
+            self.assertContains(pagina, '<span>Balance</span>', count=2)
+            self.assertNotContains(pagina, 'Estadísticas')
+
     def test_oficina_la_ve_y_los_operarios_no(self):
         self.client.force_login(self.oficina)
         respuesta = self.client.get(reverse('estadisticas') + '?anio=2026')
