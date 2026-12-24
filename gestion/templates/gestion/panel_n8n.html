@@ -1,0 +1,45 @@
+{# Los flujos de n8n. El panel lo pide aparte (panel.js) para no esperar a que n8n conteste #}
+{% if error %}
+    <section class="panel"><h2 class="panel__titulo">n8n</h2><p class="panel-claude__nota panel-claude__nota--error">{{ error }}</p></section>
+{% else %}
+    <div class="indicadores">
+        {% if n8n.mes %}<div class="indicador"><span class="indicador__nombre">Ejecuciones este mes</span><span class="indicador__valor">{{ n8n.mes.total|floatformat:"0g" }}</span><span class="indicador__detalle">{{ n8n.mes.fallos|floatformat:"0g" }} con error</span></div>{% endif %}
+        <div class="indicador"><span class="indicador__nombre">Últimos {{ dias }} días</span><span class="indicador__valor">{{ n8n.bien|add:n8n.mal|floatformat:"0g" }}</span><span class="indicador__detalle">Ejecuciones que n8n aún guarda</span></div>
+        <div class="indicador{% if n8n.mal %} indicador--alerta{% endif %}"><span class="indicador__nombre">Con error</span><span class="indicador__valor">{{ n8n.mal|floatformat:"0g" }}</span></div>
+        <div class="indicador"><span class="indicador__nombre">Flujos encendidos</span><span class="indicador__valor">{{ n8n.encendidos }} de {{ n8n.flujos|length }}</span></div>
+    </div>
+
+    <section class="panel">
+        <h2 class="panel__titulo">Ejecuciones de cada día</h2>
+        <div class="grafico panel-claude__grafico-bajo"><canvas id="grafico-n8n" aria-label="Gráfico de barras de las ejecuciones de n8n de los últimos {{ dias }} días" role="img"></canvas></div>
+        {{ n8n.grafico|json_script:"datos-n8n" }}
+    </section>
+
+    {% if n8n.fallos %}
+        <section class="panel panel--lista">
+            <div class="panel__cabecera"><h2 class="panel__titulo">Últimos fallos</h2></div>
+            <ul class="filas">
+                {% for fallo in n8n.fallos %}
+                    <li class="panel-claude__tarea">
+                        <span class="fila__principal"><span class="fila__titulo">{{ fallo.flujo }}</span><span class="fila__meta">{{ fallo.fecha|date:"d/m/Y H:i" }} · <a href="{{ fallo.enlace }}" target="_blank" rel="noopener">Ver el error en n8n</a></span></span>
+                        <form method="post" action="{% url 'panel_n8n_reintentar' %}" onsubmit="return confirm('Se repetirá desde donde falló. Si es un envío o una subida, puede hacerse de verdad otra vez.');">{% csrf_token %}<input type="hidden" name="ejecucion" value="{{ fallo.id }}"><button type="submit" class="boton boton--secundario boton--pequeno">Reintentar</button></form>
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+
+    <section class="panel panel--lista">
+        <div class="panel__cabecera"><h2 class="panel__titulo">Flujos</h2><a class="panel__enlace" href="{{ url_n8n }}" target="_blank" rel="noopener">Abrir n8n</a></div>
+        <ul class="filas">
+            {% for flujo in n8n.flujos %}
+                <li class="panel-claude__tarea">
+                    <span class="fila__principal"><span class="fila__titulo"><a href="{{ flujo.enlace }}" target="_blank" rel="noopener">{{ flujo.nombre }}</a></span><span class="fila__meta">{{ flujo.bien }} bien · {{ flujo.fallos }} con error{% if flujo.ultima %} · última {{ flujo.ultima|date:"d/m H:i" }}{% endif %}</span></span>
+                    {% if flujo.ultima_mal %}<span class="etiqueta etiqueta--alerta">La última falló</span>{% endif %}
+                    <form method="post" action="{% url 'panel_n8n_encender' %}"{% if flujo.encendido %} onsubmit="return confirm('Se apagará «{{ flujo.nombre|escapejs }}»: dejará de funcionar solo hasta que lo enciendas.');"{% endif %}>{% csrf_token %}<input type="hidden" name="flujo" value="{{ flujo.id }}"><button type="submit" name="encendido" value="{% if flujo.encendido %}0{% else %}1{% endif %}" class="boton {% if flujo.encendido %}boton--secundario {% endif %}boton--pequeno">{% if flujo.encendido %}Apagar{% else %}Encender{% endif %}</button></form>
+                </li>
+            {% empty %}<li class="vacio"><p>No hay flujos.</p></li>
+            {% endfor %}
+        </ul>
+    </section>
+{% endif %}

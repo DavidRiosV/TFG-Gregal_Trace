@@ -189,6 +189,9 @@ ALBARANES_MODELO = env('ALBARANES_MODELO', default='claude-opus-5-5')
 # Clave de administrador de Anthropic (sk-ant-admin...), solo para enseñar en el panel el gasto real de la Consola.
 # Vacía: el panel enseña lo que apunta la propia aplicación. Se crea en https://platform.claude.com/keys/admin-keys
 ANTHROPIC_ADMIN_KEY = env('ANTHROPIC_ADMIN_KEY', default='')
+# API de n8n, para ver sus flujos en el panel (gestion/n8n.py). Vacías: el panel no enseña n8n
+N8N_URL = env('N8N_URL', default='')
+N8N_API_KEY = env('N8N_API_KEY', default='')
 # Preparar la ficha de los materiales que no están en el catálogo (gestion/clasificador.py). Usa la misma clave
 MATERIALES_CON_CLAUDE = env.bool('MATERIALES_CON_CLAUDE', default=True)
 # Se leen aparte para que quien sube el albarán no espere (en las pruebas, al momento)

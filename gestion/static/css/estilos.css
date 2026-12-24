@@ -2946,3 +2946,6 @@ html { scrollbar-gutter: stable; }
 .panel-claude__tarea { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px; padding: 14px 24px; border-bottom: 1px solid var(--linea); }
 .panel-claude__tarea:last-child { border-bottom: 0; }
 .panel-claude__tarea .fila__principal { flex: 1 1 320px; }
+.panel-claude__apartado { margin: 32px 0 14px; font-size: 20px; }
+.pagina + .panel-claude__apartado { margin-top: 0; }
+.panel-claude__grafico-bajo { height: 240px; }

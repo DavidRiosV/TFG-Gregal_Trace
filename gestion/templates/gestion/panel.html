@@ -1,13 +1,13 @@
 {% extends "gestion/principal.html" %}
 {% load static %}
 
-{% block titulo %}Claude · Gregal Trace{% endblock %}
+{% block titulo %}Herramientas web · Gregal Trace{% endblock %}
 
 {% block contenido %}
 <header class="pagina">
-    {% include "gestion/migas.html" with miga_actual="Claude" %}
+    {% include "gestion/migas.html" with miga_actual="Herramientas web" %}
     <div class="pagina__fila">
-        <h1 class="pagina__titulo">Claude</h1>
+        <h1 class="pagina__titulo">Herramientas web</h1>
         <div class="calendario-nav">
             <a class="boton-tabla" href="?mes={{ mes_anterior|date:'Y-m' }}" aria-label="Mes anterior" title="Mes anterior">{% include "gestion/icono.html" with nombre="volver" %}</a>
             <span class="calendario-nav__rango">{{ mes|date:"F Y"|capfirst }}</span>
@@ -17,6 +17,7 @@
 </header>
 
 {# ---------- Lo que se ha gastado ---------- #}
+<h2 class="panel-claude__apartado" id="claude">Claude</h2>
 <div class="indicadores">
     <div class="indicador"><span class="indicador__nombre">Gastado en {{ mes|date:"F" }}</span><span class="indicador__valor">{{ total|floatformat:"2g" }} $</span></div>
     {% if es_actual %}<div class="indicador"><span class="indicador__nombre">Hoy</span><span class="indicador__valor">{{ total_hoy|floatformat:"2g" }} $</span></div>{% endif %}
@@ -82,11 +83,17 @@
         {% endfor %}
     </ul>
 </section>
+
+{# ---------- n8n ---------- #}
+{% if n8n_activo %}
+    <h2 class="panel-claude__apartado" id="n8n">n8n</h2>
+    <div data-cargar="{% url 'panel_n8n' %}" aria-live="polite"><p class="ayuda-campo">Preguntando a n8n…</p></div>
+{% endif %}
 {% endblock %}
 
 {% block scripts %}
-{% if filas %}
+{% if filas or n8n_activo %}
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-    <script src="{% static 'js/panel.js' %}?v=1"></script>
+    <script src="{% static 'js/panel.js' %}?v=2"></script>
 {% endif %}
 {% endblock %}

@@ -1,4 +1,5 @@
-"""Panel de Claude: lo que se gasta en la API y los botones de lo que hace en la web. Solo para Oficina."""
+"""«Herramientas web»: lo que se gasta en la API, los botones de lo que hace Claude en la web y cómo van los
+flujos de n8n. Solo para Oficina."""
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -7,15 +8,16 @@ from django.contrib import messages
 from django.contrib.auth.decorators import permission_required
 from django.db.models import Q
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .. import clasificador, uso_claude
+from .. import clasificador, n8n, uso_claude
 from ..lector import lanzar_lecturas, lectura_activada
 from ..models import Albaran, UsoClaude
 from .comun import datos_menu
 
-__all__ = ['panel', 'panel_leer_albaranes']
+__all__ = ['panel', 'panel_leer_albaranes', 'panel_n8n', 'panel_n8n_encender', 'panel_n8n_reintentar']
 
 solo_oficina = permission_required('gestion.change_proyecto')
 
@@ -90,6 +92,7 @@ def panel(request):
         'sin_preparar': clasificador.lineas_sin_preparar().count(),
         'preparando': clasificador.en_marcha('PRE'),
         'buscando': clasificador.en_marcha('REP'),
+        'n8n_activo': n8n.configurado(),
         'nav_tipos': datos_menu(),
         'seccion': 'panel',
     })
@@ -108,3 +111,40 @@ def panel_leer_albaranes(request):
     else:
         messages.info(request, 'No hay albaranes sin leer.')
     return redirect('panel')
+
+
+@solo_oficina
+def panel_n8n(request):
+    # Solo el trozo de n8n: lo pide panel.js cuando la página ya se ve
+    datos, error = None, ''
+    try:
+        datos = n8n.resumen() if n8n.configurado() else None
+        error = '' if datos else 'Falta la clave de n8n en el servidor.'
+    except n8n.ErrorN8n as fallo:
+        error = str(fallo)
+    return render(request, 'gestion/panel_n8n.html', {'n8n': datos, 'error': error, 'dias': n8n.DIAS, 'url_n8n': settings.N8N_URL})
+
+
+@solo_oficina
+@require_POST
+def panel_n8n_encender(request):
+    encendido = request.POST.get('encendido') == '1'
+    try:
+        n8n.encender(request.POST.get('flujo', ''), encendido)
+        messages.success(request, 'Flujo encendido.' if encendido else 'Flujo apagado.')
+    except n8n.ErrorN8n as error:
+        messages.error(request, str(error))
+    return redirect(reverse('panel') + '#n8n')
+
+
+@solo_oficina
+@require_POST
+def panel_n8n_reintentar(request):
+    ejecucion = request.POST.get('ejecucion', '')
+    try:
+        if ejecucion.isdigit():
+            n8n.reintentar(ejecucion)
+            messages.success(request, 'n8n lo está repitiendo. Recarga la página en un minuto para ver cómo ha ido.')
+    except n8n.ErrorN8n as error:
+        messages.error(request, str(error))
+    return redirect(reverse('panel') + '#n8n')
