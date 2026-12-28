@@ -2416,7 +2416,12 @@ a.indicador:hover { border-color: var(--verde-marca); }
 .tabla--estadisticas td.num .tabla__detalle { display: block; }
 .barra-herramientas--fina { padding-top: 0; }
 .economia__titulo { margin: 4px 0 12px; font-size: 15px; }
-.indicadores--economia { margin-bottom: 22px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.indicadores--economia { margin-bottom: 22px; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+/* Si no caben las cinco casillas en fila, el presupuesto va arriba a todo lo ancho */
+@media (max-width: 1280px) {
+    .indicadores--economia { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .indicadores--economia > :first-child { grid-column: 1 / -1; }
+}
 .economia__formulario { padding-top: 18px; border-top: 1px solid var(--linea); }
 @media (max-width: 1024px) { .indicadores--economia { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) {
