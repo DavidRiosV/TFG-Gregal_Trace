@@ -72,7 +72,13 @@
 <div class="indicadores indicadores--ficha">
     <div class="indicador">
         <span class="indicador__nombre">Horas</span>
-        <span class="indicador__valor">{{ horas_texto }}</span>
+        {% if economia %}
+            {# Oficina: lo que cuestan trabajadores y subcontratas juntos, y debajo las horas #}
+            <span class="indicador__valor">{{ economia.trabajo|floatformat:"2g" }} €</span>
+            <span class="indicador__detalle">{{ horas_texto }} · trab. {{ economia.mano_obra|floatformat:"0g" }} € · subc. {{ economia.en_subcontratas|floatformat:"0g" }} €</span>
+        {% else %}
+            <span class="indicador__valor">{{ horas_texto }}</span>
+        {% endif %}
     </div>
     <div class="indicador">
         <span class="indicador__nombre">Apuntes</span>

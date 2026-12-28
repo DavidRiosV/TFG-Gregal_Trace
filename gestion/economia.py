@@ -81,7 +81,8 @@ def completar(proyecto):
     proyecto.mano_obra = proyecto.importe_horas - proyecto.importe_horas_subcontrata
     proyecto.horas_trabajadores = proyecto.horas - proyecto.horas_subcontrata
     proyecto.en_subcontratas = proyecto.gastos_empresas + proyecto.importe_horas_subcontrata
-    proyecto.gastado = proyecto.material + proyecto.mano_obra + proyecto.en_subcontratas
+    proyecto.trabajo = proyecto.mano_obra + proyecto.en_subcontratas   # casilla «Horas» de la ficha
+    proyecto.gastado = proyecto.material + proyecto.trabajo
     if proyecto.certificado:
         proyecto.ingreso_real = proyecto.certificado
     elif proyecto.subcontratada and proyecto.precio_hora_subcontrata:
