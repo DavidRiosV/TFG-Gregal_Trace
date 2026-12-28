@@ -30,7 +30,8 @@
             {% include "gestion/icono.html" with nombre="urgencias" %}
             <span>Urgencias</span>
         </a>
-        {% if perms.gestion.view_material %}
+        {# Almacén: en Gestión para Oficina; aquí para quien no tiene ese grupo #}
+        {% if perms.gestion.view_material and not perms.gestion.change_material %}
             <a class="menu__enlace{% if seccion == 'almacen' %} menu__enlace--activo{% endif %}" href="{% url 'almacen' %}"{% if seccion == 'almacen' %} aria-current="page"{% endif %}>
                 {% include "gestion/icono.html" with nombre="almacen" %}
                 <span>Almacén</span>
@@ -52,10 +53,14 @@
         {% if perms.gestion.change_material or perms.gestion.view_usuario or perms.gestion.change_albaran or perms.gestion.change_cita or perms.gestion.view_vehiculo %}
             <p class="menu__grupo">Gestión</p>
             {% if perms.gestion.change_material %}
-                {# Precios horas no tiene enlace propio: se entra desde Materiales #}
+                {# Precios: los de los materiales y, en su otra pestaña, los de las horas #}
                 <a class="menu__enlace{% if seccion == 'materiales' or seccion == 'precios_horas' %} menu__enlace--activo{% endif %}" href="{% url 'lista_materiales' %}"{% if seccion == 'materiales' %} aria-current="page"{% endif %}>
-                    {% include "gestion/icono.html" with nombre="materiales" %}
-                    <span>Materiales</span>
+                    {% include "gestion/icono.html" with nombre="euro" %}
+                    <span>Precios</span>
+                </a>
+                <a class="menu__enlace{% if seccion == 'almacen' %} menu__enlace--activo{% endif %}" href="{% url 'almacen' %}"{% if seccion == 'almacen' %} aria-current="page"{% endif %}>
+                    {% include "gestion/icono.html" with nombre="almacen" %}
+                    <span>Almacén</span>
                 </a>
                 <a class="menu__enlace{% if seccion == 'subcontratas' %} menu__enlace--activo{% endif %}" href="{% url 'subcontratas' %}"{% if seccion == 'subcontratas' %} aria-current="page"{% endif %}>
                     {% include "gestion/icono.html" with nombre="herramienta" %}

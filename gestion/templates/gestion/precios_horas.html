@@ -1,13 +1,16 @@
 {% extends "gestion/principal.html" %}
 
-{% block titulo %}Precios horas · Gregal Trace{% endblock %}
+{% block titulo %}Precios de las horas · Gregal Trace{% endblock %}
 
 {% block contenido %}
 {% url 'index' as url_inicio %}
 <header class="pagina">
-    {% url 'lista_materiales' as url_materiales %}
-    {% include "gestion/migas.html" with miga_url=url_materiales miga_texto="Materiales" miga_actual="Precios horas" %}
-    <h1 class="pagina__titulo">Precios de las horas</h1>
+    {% include "gestion/migas.html" with miga_actual="Precios" %}
+    <h1 class="pagina__titulo">Precios</h1>
+    <nav class="apartados" aria-label="Apartados de precios">
+        <a class="apartado" href="{% url 'lista_materiales' %}">Materiales</a>
+        <a class="apartado apartado--activo" href="{% url 'precios_horas' %}" aria-current="page">Horas</a>
+    </nav>
 </header>
 
 <section class="panel" id="fijar">

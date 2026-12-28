@@ -1,24 +1,27 @@
 {% extends "gestion/principal.html" %}
 
-{% block titulo %}Materiales · Gregal Trace{% endblock %}
+{% block titulo %}Precios · Gregal Trace{% endblock %}
 
 {% block contenido %}
 {% url 'index' as url_inicio %}
 <header class="pagina">
-    {% include "gestion/migas.html" with miga_actual="Materiales" %}
+    {% include "gestion/migas.html" with miga_actual="Precios" %}
     <div class="pagina__fila">
         <div>
-            <h1 class="pagina__titulo">Materiales</h1>
+            <h1 class="pagina__titulo">Precios</h1>
         </div>
         <div class="pagina__acciones">
             <a class="boton boton--secundario" href="{% url 'lista_categorias' %}">Familias</a>
             <a class="boton boton--secundario" href="{% url 'lista_tipos' %}{% if categoria_actual %}?categoria={{ categoria_actual }}{% endif %}">Tipos</a>
-                <a class="boton boton--secundario" href="{% url 'precios_horas' %}">Precios horas</a>
             {% if perms.gestion.add_material %}
                 <a class="boton" href="{% url 'material_crear' %}{% if categoria_actual %}?categoria={{ categoria_actual }}{% if tipo_actual %}&tipo={{ tipo_actual }}{% endif %}{% endif %}">{% include "gestion/icono.html" with nombre="mas" %}Nuevo material</a>
             {% endif %}
         </div>
     </div>
+    <nav class="apartados" aria-label="Apartados de precios">
+        <a class="apartado apartado--activo" href="{% url 'lista_materiales' %}" aria-current="page">Materiales</a>
+        <a class="apartado" href="{% url 'precios_horas' %}">Horas</a>
+    </nav>
 </header>
 
 <section class="panel panel--lista">

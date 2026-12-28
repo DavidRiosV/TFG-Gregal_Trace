@@ -5,7 +5,7 @@
 {% block contenido %}
 {% url 'lista_materiales' as url_materiales %}
 <header class="pagina">
-    {% include "gestion/migas.html" with miga_url=url_materiales miga_texto="Materiales" miga_actual="Tipos" %}
+    {% include "gestion/migas.html" with miga_url=url_materiales miga_texto="Precios" miga_actual="Tipos" %}
     <h1 class="pagina__titulo">Tipos de material</h1>
 </header>
 
@@ -50,5 +50,5 @@
     </section>
 </div>
 
-{% include "gestion/volver.html" with volver_url=url_materiales volver_texto="Volver a Materiales" %}
+{% include "gestion/volver.html" with volver_url=url_materiales volver_texto="Volver a Precios" %}
 {% endblock %}
