@@ -7,7 +7,7 @@ from django.urls import reverse
 from gestion.economia import mes_a_mes, resumen
 from gestion.models import Consumo, Ingreso, Proyecto
 
-from .base import PruebaBase
+from .base import PruebaBase, subcontrata
 
 
 class Economia(PruebaBase):
@@ -171,7 +171,7 @@ class CertificacionesYSubcontratas(PruebaBase):
                                cantidad=Decimal('10'), precio_unitario=Decimal('10'), fecha=date(2026, 3, 5))
         Consumo.objects.create(proyecto=cls.obra, material=cls.hora_oficial, trabajador=cls.oficial,
                                cantidad=Decimal('5'), precio_unitario=Decimal('40'), fecha=date(2026, 4, 2))
-        GastoSubcontrata.objects.create(proyecto=cls.obra, empresa='Pladur SL', importe=Decimal('300'), fecha=date(2026, 4, 10))
+        GastoSubcontrata.objects.create(proyecto=cls.obra, empresa=subcontrata('Pladur SL'), importe=Decimal('300'), fecha=date(2026, 4, 10))
         # Ingresos: dos certificaciones de 400 € (marzo y abril) sobre un presupuesto de 2.000 € -> 40 % hecho
         Certificacion.objects.create(proyecto=cls.obra, importe=Decimal('400'), fecha=date(2026, 3, 31))
         Certificacion.objects.create(proyecto=cls.obra, importe=Decimal('400'), fecha=date(2026, 4, 30))
@@ -271,7 +271,7 @@ class HorasDeSubcontrata(PruebaBase):
         for material, cantidad, precio in ((hora_sub, '32', '50'), (cls.hora_peon, '2', '25')):
             Consumo.objects.create(proyecto=cls.obra, material=material, trabajador=cls.oficina, fecha=date(2026, 4, 10),
                                    cantidad=Decimal(cantidad), precio_unitario=Decimal(precio))
-        GastoSubcontrata.objects.create(proyecto=cls.obra, empresa='Energy', importe=Decimal('1000'), fecha=date(2026, 4, 11))
+        GastoSubcontrata.objects.create(proyecto=cls.obra, empresa=subcontrata('Energy'), importe=Decimal('1000'), fecha=date(2026, 4, 11))
 
     def test_resumen(self):
         from gestion.economia import resumen
@@ -410,7 +410,7 @@ class CosteTotalDeLaFicha(PruebaBase):
     def test_cuenta_las_subcontratas_que_no_van_por_horas(self):
         from gestion.models import GastoSubcontrata
         self.assertEqual(self.coste(self.obra), '0,00 €')
-        GastoSubcontrata.objects.create(proyecto=self.obra, empresa='Pladur', importe=Decimal('1600'))
+        GastoSubcontrata.objects.create(proyecto=self.obra, empresa=subcontrata('Pladur'), importe=Decimal('1600'))
         self.assertEqual(self.coste(self.obra), '1.600,00 €')
         # Y se suma al material y las horas apuntadas
         Consumo.objects.create(proyecto=self.obra, material=self.tuberia, trabajador=self.oficina,

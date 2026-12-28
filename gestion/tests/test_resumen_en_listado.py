@@ -5,7 +5,7 @@ from django.urls import reverse
 
 from gestion.models import Certificacion, GastoSubcontrata, Proyecto
 
-from .base import PruebaBase
+from .base import PruebaBase, subcontrata
 
 
 class ResumenEnElListado(PruebaBase):
@@ -14,20 +14,20 @@ class ResumenEnElListado(PruebaBase):
 
     def test_oficina_ve_ingresos_gastos_y_margen(self):
         Certificacion.objects.create(proyecto=self.obra, importe=Decimal('4950'))
-        GastoSubcontrata.objects.create(proyecto=self.obra, empresa='Energy', importe=Decimal('1600'))
+        GastoSubcontrata.objects.create(proyecto=self.obra, empresa=subcontrata('Energy'), importe=Decimal('1600'))
         self.client.force_login(self.oficina)
         self.assertContains(self.client.get(self.url), 'Ingresos 4.950 € · Gastos 1.600 € · Margen <span>67,7 %</span>')
 
     def test_con_perdidas_el_margen_va_en_rojo(self):
         Certificacion.objects.create(proyecto=self.obra, importe=Decimal('1000'))
-        GastoSubcontrata.objects.create(proyecto=self.obra, empresa='Energy', importe=Decimal('1500'))
+        GastoSubcontrata.objects.create(proyecto=self.obra, empresa=subcontrata('Energy'), importe=Decimal('1500'))
         self.client.force_login(self.oficina)
         self.assertContains(self.client.get(self.url), '<span class="importe--negativo">-50,0 %</span>')
 
     def test_sin_ingresos_o_sin_movimiento(self):
         self.client.force_login(self.oficina)
         self.assertNotContains(self.client.get(self.url), 'Gastos')
-        GastoSubcontrata.objects.create(proyecto=self.obra, empresa='Energy', importe=Decimal('1600'))
+        GastoSubcontrata.objects.create(proyecto=self.obra, empresa=subcontrata('Energy'), importe=Decimal('1600'))
         self.assertContains(self.client.get(self.url), 'Ingresos — · Gastos 1.600 € · Margen —')
 
     def test_los_operarios_no_lo_ven(self):

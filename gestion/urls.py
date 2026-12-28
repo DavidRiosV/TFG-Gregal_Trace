@@ -55,6 +55,10 @@ urlpatterns = [
     path('estadisticas/pedidos/', views.estadisticas_pedidos, name='estadisticas_pedidos'),
     path('economia/<str:modelo>/<int:pk>/editar/', views.economia_editar, name='economia_editar'),
     path('economia/<str:modelo>/<int:pk>/eliminar/', views.economia_eliminar, name='economia_eliminar'),
+    # Subcontratas: lista de empresas
+    path('subcontratas/', views.lista_subcontratas, name='lista_subcontratas'),
+    path('subcontrata/<int:pk>/editar/', views.subcontrata_editar, name='subcontrata_editar'),
+    path('subcontrata/<int:pk>/eliminar/', views.subcontrata_eliminar, name='subcontrata_eliminar'),
     # Vehículos: kilometraje, revisiones (taller e ITV) y anotaciones
     path('vehiculos/', views.lista_vehiculos, name='lista_vehiculos'),
     path('vehiculos/nuevo/', views.vehiculo_crear, name='vehiculo_crear'),

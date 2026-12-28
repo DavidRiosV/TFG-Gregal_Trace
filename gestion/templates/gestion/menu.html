@@ -57,6 +57,10 @@
                     {% include "gestion/icono.html" with nombre="materiales" %}
                     <span>Materiales</span>
                 </a>
+                <a class="menu__enlace{% if seccion == 'subcontratas' %} menu__enlace--activo{% endif %}" href="{% url 'lista_subcontratas' %}"{% if seccion == 'subcontratas' %} aria-current="page"{% endif %}>
+                    {% include "gestion/icono.html" with nombre="herramienta" %}
+                    <span>Subcontratas</span>
+                </a>
             {% endif %}
             {% if perms.gestion.change_albaran and perms.gestion.add_material %}
                 <a class="menu__enlace{% if seccion == 'por_revisar' %} menu__enlace--activo{% endif %}" href="{% url 'materiales_por_revisar' %}"{% if seccion == 'por_revisar' %} aria-current="page"{% endif %}>

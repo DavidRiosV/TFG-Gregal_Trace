@@ -308,11 +308,33 @@ class Ingreso(models.Model):
         return f'{self.proyecto.nombre} · {self.fecha:%d/%m/%Y} · {self.importe} €'
 
 
+class Subcontrata(models.Model):
+    """Empresa que hace parte de un trabajo (pladur, grúa, excavación...). Se elige de esta lista al añadir el gasto."""
+    nombre = models.CharField('Nombre', max_length=120, unique=True)
+    oficio = models.CharField('A qué se dedica', max_length=120, blank=True)
+    telefono = models.CharField('Teléfono', max_length=30, blank=True)
+    correo = models.EmailField('Correo', blank=True)
+
+    class Meta:
+        ordering = ['nombre']
+        verbose_name = 'subcontrata'
+        verbose_name_plural = 'subcontratas'
+
+    def __str__(self):
+        return self.nombre
+
+    @classmethod
+    def buscar_nombre(cls, nombre):
+        """La subcontrata con ese nombre, sin importar tildes, mayúsculas ni espacios de más; None si no está."""
+        clave = ' '.join(sin_tildes(nombre).split())
+        return next((s for s in cls.objects.all() if ' '.join(sin_tildes(s.nombre).split()) == clave), None)
+
+
 class GastoSubcontrata(models.Model):
     """Lo que se le paga a otra empresa por hacer parte del trabajo (pladur, albañilería, grúa...)."""
     proyecto = models.ForeignKey(Proyecto, on_delete=models.CASCADE, related_name='subcontratas')
     fecha = models.DateField('Fecha', default=timezone.now)
-    empresa = models.CharField('Empresa', max_length=120)
+    empresa = models.ForeignKey(Subcontrata, on_delete=models.PROTECT, related_name='gastos', verbose_name='Empresa')
     concepto = models.CharField('Concepto', max_length=120, blank=True)
     importe = models.DecimalField('Importe (€)', max_digits=10, decimal_places=2)
     creado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,

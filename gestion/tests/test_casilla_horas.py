@@ -5,7 +5,7 @@ from django.urls import reverse
 
 from gestion.models import Consumo, GastoSubcontrata
 
-from .base import PruebaBase
+from .base import PruebaBase, subcontrata
 
 
 class CasillaHoras(PruebaBase):
@@ -16,7 +16,7 @@ class CasillaHoras(PruebaBase):
                                cantidad=Decimal('4.5'), precio_unitario=Decimal('30'))
         Consumo.objects.create(proyecto=cls.obra, material=cls.tuberia, trabajador=cls.oficina,
                                cantidad=Decimal('10'), precio_unitario=Decimal('7'))   # el material no cuenta aquí
-        GastoSubcontrata.objects.create(proyecto=cls.obra, empresa='Energy', importe=Decimal('1600'))
+        GastoSubcontrata.objects.create(proyecto=cls.obra, empresa=subcontrata('Energy'), importe=Decimal('1600'))
         cls.url = reverse('detalle_proyecto', args=[cls.obra.pk])
 
     def test_oficina_la_ve_en_euros(self):

@@ -11490,13 +11490,41 @@
         "creada_por": 1
     }
 },
+  {
+    "model": "gestion.subcontrata",
+    "pk": 1,
+    "fields": {
+      "nombre": "Grúas Mallorca"
+    }
+  },
+  {
+    "model": "gestion.subcontrata",
+    "pk": 2,
+    "fields": {
+      "nombre": "Excavaciones Llevant"
+    }
+  },
+  {
+    "model": "gestion.subcontrata",
+    "pk": 3,
+    "fields": {
+      "nombre": "Pladur Manacor SL"
+    }
+  },
+  {
+    "model": "gestion.subcontrata",
+    "pk": 4,
+    "fields": {
+      "nombre": "Albañilería Ferrer SL"
+    }
+  },
 {
     "model": "gestion.gastosubcontrata",
     "pk": 1,
     "fields": {
         "proyecto": 1,
         "fecha": "2026-11-15",
-        "empresa": "Grúas Mallorca",
+        "empresa": 1,
         "concepto": "Grúa para subir los paneles",
         "importe": "4159.00",
         "creado_por": 1
@@ -11508,7 +11536,7 @@
     "fields": {
         "proyecto": 2,
         "fecha": "2026-11-15",
-        "empresa": "Excavaciones Llevant",
+        "empresa": 2,
         "concepto": "Zanja para la línea de baterías",
         "importe": "5998.00",
         "creado_por": 1
@@ -11520,7 +11548,7 @@
     "fields": {
         "proyecto": 4,
         "fecha": "2026-11-15",
-        "empresa": "Pladur Manacor SL",
+        "empresa": 3,
         "concepto": "Falso techo y registros",
         "importe": "4448.00",
         "creado_por": 1
@@ -11532,7 +11560,7 @@
     "fields": {
         "proyecto": 5,
         "fecha": "2026-08-15",
-        "empresa": "Grúas Mallorca",
+        "empresa": 1,
         "concepto": "Grúa para subir los paneles",
         "importe": "2819.00",
         "creado_por": 1
@@ -11544,7 +11572,7 @@
     "fields": {
         "proyecto": 7,
         "fecha": "2026-10-15",
-        "empresa": "Excavaciones Llevant",
+        "empresa": 2,
         "concepto": "Zanja para la línea de baterías",
         "importe": "4211.00",
         "creado_por": 1
@@ -11556,7 +11584,7 @@
     "fields": {
         "proyecto": 8,
         "fecha": "2026-07-15",
-        "empresa": "Albañilería Ferrer SL",
+        "empresa": 4,
         "concepto": "Ayudas de albañilería",
         "importe": "3535.00",
         "creado_por": 1

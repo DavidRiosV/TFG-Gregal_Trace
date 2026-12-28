@@ -10,7 +10,7 @@ from django.urls import reverse
 from ..economia import anios_de_proyecto, en_cuotas, material_por_clase, reparto_presupuesto, resumen
 from ..forms import AlbaranForm, CertificacionForm, CitaForm, ConsumoForm, EconomiaForm, GastoSubcontrataForm, HorasForm, IngresoForm, NotaForm
 from ..lector import lanzar_lecturas
-from ..models import Certificacion, Consumo, GastoSubcontrata, horas_texto, Ingreso, Material, Nota, precio_hora, Proyecto, Usuario
+from ..models import Certificacion, Consumo, GastoSubcontrata, horas_texto, Ingreso, Material, Nota, precio_hora, Proyecto, Subcontrata, Usuario
 from ..tipos import CUOTAS
 from .comun import datos_menu, filtros_material, slug_del_tipo, url_con_filtros
 
@@ -170,7 +170,10 @@ def detalle_proyecto(request, pk):
                     texto = 'Ingreso' if enviado == 'ingreso' else f'Gasto de {dato.empresa}'
                 dato.save()
                 importe = f'{dato.importe:.2f}'.replace('.', ',')
-                messages.success(request, f'{texto} de {importe} € apuntado.')
+                aviso = ''
+                if enviado == 'subcontrata' and formulario.empresa_nueva:
+                    aviso = f' «{dato.empresa}» se ha añadido a la lista de subcontratas.'
+                messages.success(request, f'{texto} de {importe} € apuntado.{aviso}')
                 return redirect(reverse('detalle_proyecto', args=[proyecto.pk]) + '#economia')
 
         elif enviado == 'nota' and request.user.has_perm('gestion.add_nota'):
@@ -311,7 +314,8 @@ def detalle_proyecto(request, pk):
             ]
         contexto['certificaciones'] = proyecto.certificaciones.all()
         contexto['ingresos'] = proyecto.ingresos.all()
-        contexto['gastos_subcontrata'] = proyecto.subcontratas.all()
+        contexto['gastos_subcontrata'] = proyecto.subcontratas.select_related('empresa')
+        contexto['subcontratas'] = Subcontrata.objects.all()   # sugerencias del campo Empresa
         contexto['formulario_certificacion'] = formulario_certificacion
         contexto['formulario_ingreso'] = formulario_ingreso
         contexto['formulario_subcontrata'] = formulario_subcontrata

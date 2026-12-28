@@ -3,7 +3,7 @@ import os
 from django import forms
 from django.contrib.auth.password_validation import validate_password
 
-from .models import Asignacion, Certificacion, GastoSubcontrata, Ingreso, Kilometraje, NotaVehiculo, RevisionVehiculo, Vehiculo, Albaran, CampoHora, Categoria, Cita, Consumo, Material, Nota, Proyecto, Tipo, Usuario, FORMATOS_ALBARAN, buscar_materiales, puestos_de_horas, PUESTO_SUBCONTRATA, sin_tildes
+from .models import Asignacion, Certificacion, GastoSubcontrata, Ingreso, Kilometraje, NotaVehiculo, RevisionVehiculo, Vehiculo, Albaran, CampoHora, Categoria, Cita, Consumo, Material, Nota, Proyecto, Tipo, Usuario, FORMATOS_ALBARAN, buscar_materiales, puestos_de_horas, PUESTO_SUBCONTRATA, sin_tildes, Subcontrata
 from .tipos import CERTIFICACIONES
 
 
@@ -859,16 +859,58 @@ class IngresoForm(forms.ModelForm):
         return importe
 
 
+class SubcontrataForm(forms.ModelForm):
+    """Empresa de la lista de subcontratas (Oficina)."""
+    class Meta:
+        model = Subcontrata
+        fields = ['nombre', 'oficio', 'telefono', 'correo']
+        widgets = {
+            'nombre': forms.TextInput(attrs={'placeholder': 'Ej.: Pladur Manacor SL'}),
+            'oficio': forms.TextInput(attrs={'placeholder': 'Ej.: Pladur y falsos techos'}),
+            'telefono': forms.TextInput(attrs={'type': 'tel', 'inputmode': 'tel'}),
+        }
+
+    def clean_nombre(self):
+        nombre = limpiar_texto(self.cleaned_data['nombre'])
+        existente = Subcontrata.buscar_nombre(nombre)
+        if existente and existente.pk != self.instance.pk:
+            raise forms.ValidationError(f'«{existente.nombre}» ya está en la lista.')
+        return nombre
+
+
 class GastoSubcontrataForm(forms.ModelForm):
+    # Se escribe y se elige de las sugerencias (<datalist> con la lista de subcontratas).
+    # Si no está en la lista, se añade al guardar
+    empresa = forms.CharField(label='Empresa', max_length=120, widget=forms.TextInput(
+        attrs={'list': 'subcontratas', 'autocomplete': 'off', 'placeholder': 'Escribe o elige de la lista'}))
+    field_order = ['fecha', 'empresa', 'importe', 'concepto']
+
     class Meta:
         model = GastoSubcontrata
-        fields = ['fecha', 'empresa', 'importe', 'concepto']
+        fields = ['fecha', 'importe', 'concepto']
         widgets = {
             'fecha': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
-            'empresa': forms.TextInput(attrs={'placeholder': 'Ej.: Pladur Manacor SL'}),
             'importe': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'inputmode': 'decimal'}),
             'concepto': forms.TextInput(attrs={'placeholder': 'Ej.: Falso techo planta baja'}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.empresa_nueva = False
+        if self.instance.pk:
+            self.initial['empresa'] = self.instance.empresa.nombre
+
+    def clean_empresa(self):
+        return limpiar_texto(self.cleaned_data['empresa'])
+
+    def save(self, commit=True):
+        nombre = self.cleaned_data['empresa']
+        empresa = Subcontrata.buscar_nombre(nombre)
+        if empresa is None:
+            empresa = Subcontrata.objects.create(nombre=nombre)
+            self.empresa_nueva = True
+        self.instance.empresa = empresa
+        return super().save(commit)
 
     def clean_importe(self):
         importe = self.cleaned_data['importe']

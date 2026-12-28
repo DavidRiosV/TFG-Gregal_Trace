@@ -13,6 +13,7 @@
     <form method="post" class="formulario" novalidate>
         {% csrf_token %}
         {% for campo in formulario %}{% include "gestion/campo_widget.html" %}{% endfor %}
+        {% if subcontratas %}<datalist id="subcontratas">{% for s in subcontratas %}<option value="{{ s.nombre }}">{% endfor %}</datalist>{% endif %}
         <div class="formulario__botones">
             <button type="submit" class="boton">Guardar cambios</button>
             <a class="boton boton--secundario" href="{{ url_volver }}">Cancelar</a>

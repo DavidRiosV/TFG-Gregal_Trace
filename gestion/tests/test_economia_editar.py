@@ -7,7 +7,7 @@ from django.urls import reverse
 from gestion.economia import resumen
 from gestion.models import Certificacion, GastoSubcontrata, Proyecto
 
-from .base import PruebaBase
+from .base import PruebaBase, subcontrata
 
 
 class EditarEconomia(PruebaBase):
@@ -15,7 +15,7 @@ class EditarEconomia(PruebaBase):
     def setUpTestData(cls):
         super().setUpTestData()
         cls.cobro = Certificacion.objects.create(proyecto=cls.obra, importe=Decimal('400'), fecha=date(2026, 3, 31))
-        cls.gasto = GastoSubcontrata.objects.create(proyecto=cls.obra, empresa='Pladur', importe=Decimal('300'),
+        cls.gasto = GastoSubcontrata.objects.create(proyecto=cls.obra, empresa=subcontrata('Pladur'), importe=Decimal('300'),
                                                     fecha=date(2026, 4, 10))
         cls.ficha = reverse('detalle_proyecto', args=[cls.obra.pk])
         cls.url_cobro = reverse('economia_editar', args=['certificacion', cls.cobro.pk])
@@ -41,7 +41,7 @@ class EditarEconomia(PruebaBase):
         self.client.force_login(self.oficina)
         self.client.post(self.url_gasto, {'fecha': '2026-04-10', 'empresa': 'Pladur SL', 'importe': '1600', 'concepto': ''})
         self.gasto.refresh_from_db()
-        self.assertEqual(self.gasto.empresa, 'Pladur SL')
+        self.assertEqual(self.gasto.empresa.nombre, 'Pladur SL')
         self.assertEqual(resumen(self.obra).gastado, Decimal('1600'))
         self.assertEqual(self.obra.subcontratas.count(), 1)
 

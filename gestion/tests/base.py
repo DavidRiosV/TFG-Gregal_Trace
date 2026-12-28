@@ -7,11 +7,16 @@ from decimal import Decimal
 from django.contrib.auth.models import Group
 from django.test import TestCase, override_settings
 
-from gestion.models import CampoHora, Categoria, Material, Proyecto, Usuario
+from gestion.models import CampoHora, Categoria, Material, Proyecto, Subcontrata, Usuario
 
 # Los archivos que se suben en las pruebas (albaranes, copia de las citas) van a una carpeta temporal,
 # no a la carpeta media/ de verdad
 CARPETA_MEDIA = tempfile.mkdtemp(prefix='gregal_pruebas_')
+
+
+def subcontrata(nombre):
+    """Empresa de la lista de subcontratas, creándola si no está."""
+    return Subcontrata.objects.get_or_create(nombre=nombre)[0]
 
 
 # MATERIALES_CON_CLAUDE apagado: ninguna prueba llama a la API sin querer (test_revisar.py lo enciende)

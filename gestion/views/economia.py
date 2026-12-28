@@ -5,7 +5,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
 from ..forms import CertificacionForm, EconomiaForm, GastoSubcontrataForm, IngresoForm
-from ..models import Certificacion, GastoSubcontrata, Ingreso, Proyecto
+from ..models import Certificacion, GastoSubcontrata, Ingreso, Proyecto, Subcontrata
 from .comun import datos_menu, slug_del_tipo
 
 __all__ = ['economia_editar']
@@ -24,7 +24,7 @@ def economia_editar(request, modelo, pk):
         nombre = 'Ingreso'
         formulario = IngresoForm(request.POST or None, instance=dato)
     elif modelo == 'subcontrata':
-        dato = get_object_or_404(GastoSubcontrata.objects.select_related('proyecto'), pk=pk)
+        dato = get_object_or_404(GastoSubcontrata.objects.select_related('proyecto', 'empresa'), pk=pk)
         nombre = 'Gasto de subcontrata'
         formulario = GastoSubcontrataForm(request.POST or None, instance=dato)
     elif modelo == 'presupuesto':
@@ -46,6 +46,7 @@ def economia_editar(request, modelo, pk):
         'formulario': formulario,
         'titulo': f'Editar {nombre.lower()}',
         'proyecto': proyecto,
+        'subcontratas': Subcontrata.objects.all() if modelo == 'subcontrata' else None,
         'url_volver': url_volver,
         'nav_tipos': datos_menu(),
         'seccion': slug_del_tipo(proyecto) or 'urgencias',
