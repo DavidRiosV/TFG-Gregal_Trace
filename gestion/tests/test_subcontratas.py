@@ -150,3 +150,50 @@ class PactadoYFactura(PruebaBase):
         self.client.post(reverse('gasto_subcontrata_editar', args=[gasto.pk]), self.datos())
         self.client.post(reverse('gasto_subcontrata_eliminar', args=[gasto.pk]))
         self.assertEqual(GastoSubcontrata.objects.get().importe, Decimal('5'))
+
+
+class DesdeLaFicha(PruebaBase):
+    """Las subcontratas se añaden, cambian y borran sin salir de la ficha del trabajo."""
+    def setUp(self):
+        self.client.force_login(self.oficina)
+        self.ficha = reverse('detalle_proyecto', args=[self.obra.pk])
+
+    def anadir(self, **cambios):
+        return self.client.post(self.ficha, {'apunte': 'subcontrata', 'empresa': 'Energy', 'forma': 'PAC',
+                                             'importe': '1500', 'fecha': '2026-05-10', **cambios})
+
+    def test_elegir_una_de_la_lista(self):
+        s = subcontrata('Energy')
+        respuesta = self.client.get(self.ficha)
+        self.assertContains(respuesta, '<option value="Energy">')
+        self.assertNotContains(respuesta, 'name="trabajo"')   # el trabajo es este: no se pregunta
+        self.assertRedirects(self.anadir(), self.ficha + '#economia', fetch_redirect_response=False)
+        gasto = GastoSubcontrata.objects.get()
+        self.assertEqual((gasto.empresa, gasto.proyecto, gasto.forma, gasto.creado_por), (s, self.obra, 'PAC', self.oficina))
+
+    def test_poner_una_nueva(self):
+        self.anadir(empresa='Pladur Manacor')
+        self.assertEqual(GastoSubcontrata.objects.get().empresa.nombre, 'Pladur Manacor')
+
+    def test_con_errores_se_queda_abierto(self):
+        respuesta = self.anadir(forma='')
+        self.assertContains(respuesta, 'Elige si es el precio pactado')
+        self.assertFalse(Subcontrata.objects.exists())
+
+    def test_factura_editar_y_borrar_vuelven_a_la_ficha(self):
+        self.anadir()
+        gasto = GastoSubcontrata.objects.get()
+        editar = reverse('gasto_subcontrata_editar', args=[gasto.pk])
+        self.assertContains(self.client.get(self.ficha), editar + '?factura=1&ficha=1')
+        respuesta = self.client.post(editar + '?factura=1&ficha=1', {
+            'trabajo': self.obra.nombre, 'empresa': 'Energy', 'forma': 'FAC', 'importe': '1600', 'fecha': '2026-06-01'})
+        self.assertRedirects(respuesta, self.ficha + '#economia', fetch_redirect_response=False)
+        self.assertContains(self.client.get(self.ficha), 'se pactó en 1.500,00 €')
+        respuesta = self.client.post(reverse('gasto_subcontrata_eliminar', args=[gasto.pk]) + '?ficha=1')
+        self.assertRedirects(respuesta, self.ficha + '#economia', fetch_redirect_response=False)
+        self.assertFalse(GastoSubcontrata.objects.exists())
+
+    def test_un_operario_no_puede(self):
+        self.client.force_login(self.oficial)
+        self.anadir()
+        self.assertFalse(GastoSubcontrata.objects.exists())

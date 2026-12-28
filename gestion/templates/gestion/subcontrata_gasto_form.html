@@ -4,7 +4,7 @@
 
 {% block contenido %}
 <header class="pagina">
-    {% include "gestion/migas.html" with miga_url=url_volver miga_texto="Subcontratas" miga_actual=titulo %}
+    {% include "gestion/migas.html" with miga_url=url_volver miga_texto=texto_volver miga_actual=titulo %}
     <h1 class="pagina__titulo">{{ titulo }}</h1>
     {% if pactado is not None %}<p class="pagina__texto">Precio pactado: {{ pactado|floatformat:"2g" }} €</p>{% endif %}
 </header>

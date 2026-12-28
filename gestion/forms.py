@@ -911,7 +911,7 @@ class SubcontrataForm(forms.ModelForm):
 
 
 class GastoSubcontrataForm(forms.ModelForm):
-    """Gasto de una subcontrata: se añade y se cambia solo en el apartado Subcontratas."""
+    """Gasto de una subcontrata: se añade en la ficha del trabajo o en el apartado Subcontratas."""
     # Trabajo y empresa se escriben y se eligen de las sugerencias (<datalist>).
     # Si la empresa no está en la lista, se añade al guardar
     trabajo = forms.CharField(label='Trabajo', max_length=200, error_messages={'required': 'Escribe y elige el trabajo.'},
@@ -932,8 +932,8 @@ class GastoSubcontrataForm(forms.ModelForm):
         }
         error_messages = {'forma': {'required': 'Elige si es el precio pactado o la factura recibida.'}}
 
-    def __init__(self, *args, proyecto=None, **kwargs):
-        """proyecto: el trabajo que sale ya puesto (al llegar desde su ficha)."""
+    def __init__(self, *args, proyecto=None, con_trabajo=True, **kwargs):
+        """proyecto: el trabajo que sale ya puesto. En su ficha no se pregunta (con_trabajo=False)."""
         super().__init__(*args, **kwargs)
         self.empresa_nueva = False
         # También los terminados: la factura puede llegar después
@@ -946,6 +946,8 @@ class GastoSubcontrataForm(forms.ModelForm):
             self.initial['empresa'] = self.instance.empresa.nombre
         else:
             self.initial['forma'] = None   # hay que elegirla: no se da ninguna por buena
+        if not con_trabajo:
+            del self.fields['trabajo']
 
     def clean_trabajo(self):
         texto = self.cleaned_data['trabajo']

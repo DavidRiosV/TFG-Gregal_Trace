@@ -8,11 +8,12 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
 from ..economia import anios_de_proyecto, en_cuotas, material_por_clase, reparto_presupuesto, resumen
-from ..forms import AlbaranForm, CertificacionForm, CitaForm, ConsumoForm, EconomiaForm, HorasForm, IngresoForm, NotaForm
+from ..forms import AlbaranForm, CertificacionForm, CitaForm, ConsumoForm, EconomiaForm, GastoSubcontrataForm, HorasForm, IngresoForm, NotaForm
 from ..lector import lanzar_lecturas
 from ..models import Certificacion, Consumo, horas_texto, Ingreso, Material, Nota, precio_hora, Proyecto, Usuario
 from ..tipos import CUOTAS
 from .comun import datos_menu, filtros_material, slug_del_tipo, url_con_filtros
+from .subcontratas import guardar_gasto
 
 
 def puesto_del_rol(usuario):
@@ -118,6 +119,9 @@ def detalle_proyecto(request, pk):
     cobros = proyecto.cobros()   # certificaciones, anticipos o cuotas, según el tipo
     formulario_certificacion = CertificacionForm(cobros=cobros)
     formulario_ingreso = IngresoForm()
+    # auto_id: la página tiene varios formularios con «fecha» e «importe»
+    opciones_subcontrata = {'proyecto': proyecto, 'con_trabajo': False, 'auto_id': 'subcontrata_%s'}
+    formulario_subcontrata = GastoSubcontrataForm(**opciones_subcontrata)
     # Pestaña que se abre al cargar: Balance en Oficina; los operarios, Horas si pueden apuntar o Apuntes.
     # Si un formulario vuelve con errores, se abre su pestaña
     if request.user.has_perm('gestion.change_material'):
@@ -150,7 +154,7 @@ def detalle_proyecto(request, pk):
                 return redirect(reverse('detalle_proyecto', args=[proyecto.pk]) + '#economia')
 
         elif enviado in ('certificacion', 'ingreso') and request.user.has_perm('gestion.change_material'):
-            # Certificación, anticipo o cuota, u otro ingreso (Oficina). Las subcontratas van en su apartado
+            # Certificación, anticipo o cuota, u otro ingreso (Oficina)
             pestana = 'economia'
             if enviado == 'certificacion':
                 formulario = formulario_certificacion = CertificacionForm(request.POST, cobros=cobros)
@@ -168,6 +172,14 @@ def detalle_proyecto(request, pk):
                 dato.save()
                 importe = f'{dato.importe:.2f}'.replace('.', ',')
                 messages.success(request, f'{texto} de {importe} € apuntado.')
+                return redirect(reverse('detalle_proyecto', args=[proyecto.pk]) + '#economia')
+
+        elif enviado == 'subcontrata' and request.user.has_perm('gestion.change_material'):
+            # Precio pactado o factura de una subcontrata. La empresa se elige de la lista o se añade a ella (Oficina)
+            pestana = 'economia'
+            formulario_subcontrata = GastoSubcontrataForm(request.POST, **opciones_subcontrata)
+            if formulario_subcontrata.is_valid():
+                guardar_gasto(request, formulario_subcontrata)
                 return redirect(reverse('detalle_proyecto', args=[proyecto.pk]) + '#economia')
 
         elif enviado == 'nota' and request.user.has_perm('gestion.add_nota'):
@@ -311,6 +323,7 @@ def detalle_proyecto(request, pk):
         contexto['gastos_subcontrata'] = proyecto.subcontratas.select_related('empresa')
         contexto['formulario_certificacion'] = formulario_certificacion
         contexto['formulario_ingreso'] = formulario_ingreso
+        contexto['formulario_subcontrata'] = formulario_subcontrata
     return render(request, 'gestion/detalle_proyecto.html', contexto)
 
 

@@ -25,9 +25,7 @@ class EditarEconomia(PruebaBase):
         self.client.force_login(self.oficina)
         respuesta = self.client.get(self.ficha)
         self.assertContains(respuesta, self.url_cobro)
-        # Las subcontratas se cambian en su apartado
-        self.assertContains(respuesta, reverse('subcontratas') + f'?proyecto={self.obra.pk}')
-        self.assertNotContains(respuesta, 'value="subcontrata"')
+        self.assertContains(respuesta, self.url_gasto + '?ficha=1')
 
     def test_editar_la_certificacion_cambia_los_ingresos(self):
         self.client.force_login(self.oficina)

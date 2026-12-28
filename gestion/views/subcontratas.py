@@ -1,5 +1,5 @@
 """Subcontratas (Oficina): lo que se le paga a cada empresa en cada trabajo (precio pactado o factura
-recibida) y la lista de empresas. Es el único sitio donde se añaden y se cambian."""
+recibida) y la lista de empresas. También se añaden y se cambian desde la ficha de cada trabajo."""
 from datetime import date
 
 from django.contrib import messages
@@ -24,6 +24,13 @@ def proyecto_elegido(request):
 
 def url_subcontratas(proyecto):
     return reverse('subcontratas') + (f'?proyecto={proyecto.pk}' if proyecto else '')
+
+
+def volver_de(request, gasto):
+    """A dónde se vuelve tras cambiar o borrar un gasto: a la ficha si se llegó desde ella (?ficha=1)."""
+    if request.GET.get('ficha') == '1':
+        return reverse('detalle_proyecto', args=[gasto.proyecto_id]) + '#economia'
+    return url_subcontratas(proyecto_elegido(request))
 
 
 def guardar_gasto(request, formulario):
@@ -85,7 +92,8 @@ def subcontratas(request):
 def gasto_subcontrata_editar(request, pk):
     """Cambia un gasto. Con ?factura=1 sale ya marcado «Factura recibida» y con la fecha de hoy."""
     gasto = get_object_or_404(GastoSubcontrata.objects.select_related('proyecto', 'empresa'), pk=pk)
-    url_volver = url_subcontratas(proyecto_elegido(request))
+    url_volver = volver_de(request, gasto)
+    texto_volver = gasto.proyecto.nombre if request.GET.get('ficha') == '1' else 'Subcontratas'
     con_factura = request.GET.get('factura') == '1' and gasto.forma == GastoSubcontrata.PACTADO
     inicial = {'forma': GastoSubcontrata.FACTURA, 'fecha': date.today()} if con_factura else None
     pactado = gasto.pactado   # el formulario cambia el gasto al comprobarlo
@@ -98,6 +106,7 @@ def gasto_subcontrata_editar(request, pk):
         'titulo': 'Factura recibida' if con_factura else 'Editar subcontrata',
         'pactado': pactado,
         'url_volver': url_volver,
+        'texto_volver': texto_volver,
         'nav_tipos': datos_menu(),
         'seccion': 'subcontratas',
     })
@@ -106,10 +115,11 @@ def gasto_subcontrata_editar(request, pk):
 @permission_required('gestion.change_material')
 def gasto_subcontrata_eliminar(request, pk):
     gasto = get_object_or_404(GastoSubcontrata, pk=pk)
+    url_volver = volver_de(request, gasto)
     if request.method == 'POST':
         gasto.delete()
         messages.success(request, f'Gasto de {gasto.empresa} borrado.')
-    return redirect(url_subcontratas(proyecto_elegido(request)))
+    return redirect(url_volver)
 
 
 @permission_required('gestion.change_material')
