@@ -63,8 +63,8 @@ def lista_albaranes(request):
     pestanas = []
     for slug, datos in secciones.items():
         n = conteo.get(datos['codigo'], 0)
-        # Urgencias solo sale si tiene alguno
-        if slug != 'urgencias' or n or seccion == 'urgencias':
+        # Urgencias e Ingeniería solo salen si tienen alguno
+        if slug not in ('urgencias', 'ingenieria') or n or seccion == 'urgencias':
             pestanas.append({'slug': slug, 'titulo': datos['titulo'], 'n': n})
 
     proyectos = (Proyecto.objects.filter(tipo=secciones[seccion]['codigo'])
@@ -81,7 +81,7 @@ def lista_albaranes(request):
                 .prefetch_related('lineas__material'))
     return render(request, 'gestion/albaranes.html', {
         'sin_obra': sin_obra,
-        'trabajos_abiertos': Proyecto.objects.filter(estado='PRO').order_by('tipo', 'nombre') if sin_obra else [],
+        'trabajos_abiertos': Proyecto.objects.filter(estado='PRO').exclude(tipo='ING').order_by('tipo', 'nombre') if sin_obra else [],
         'proyectos': proyectos,
         'pestanas': pestanas,
         'tipo_actual': seccion,

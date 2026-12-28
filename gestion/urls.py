@@ -20,9 +20,9 @@ urlpatterns = [
     path('horas/enviar/', views.horas_enviar, name='horas_enviar'),
     # Aviso legal, privacidad y cookies (pública)
     path('legal/', views.legal, name='legal'),
-    re_path(r'^proyectos/(?P<tipo>obras|intervenciones|mantenimientos)/$', views.lista_proyectos, name='lista_proyectos'),
+    re_path(r'^proyectos/(?P<tipo>obras|intervenciones|mantenimientos|ingenieria)/$', views.lista_proyectos, name='lista_proyectos'),
     path('proyecto/<int:pk>/', views.detalle_proyecto, name='detalle_proyecto'),
-    re_path(r'^proyectos/(?P<tipo>obras|intervenciones|mantenimientos)/nuevo/$', views.proyecto_crear, name='proyecto_crear'),
+    re_path(r'^proyectos/(?P<tipo>obras|intervenciones|mantenimientos|ingenieria)/nuevo/$', views.proyecto_crear, name='proyecto_crear'),
     path('proyecto/<int:pk>/editar/', views.proyecto_editar, name='proyecto_editar'),
     path('proyecto/<int:pk>/eliminar/', views.proyecto_eliminar, name='proyecto_eliminar'),
     path('proyecto/<int:pk>/estado/', views.cambiar_estado, name='cambiar_estado'),

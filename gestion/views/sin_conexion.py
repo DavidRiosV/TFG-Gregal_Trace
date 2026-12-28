@@ -11,7 +11,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from ..forms import HorasForm
 from ..models import CampoHora, EnvioMovil, Proyecto, puestos_de_horas
-from .apuntes import guardar_horas, puesto_del_rol
+from .apuntes import guardar_horas, puesto_del_rol, puesto_para
 
 __all__ = ['horas_datos', 'horas_enviar']
 
@@ -34,7 +34,7 @@ def horas_datos(request):
 
     puesto_fijo = puesto_del_rol(request.user)
     puestos = [puesto_fijo] if puesto_fijo else puestos_de_horas()
-    trabajos = Proyecto.objects.filter(estado='PRO').order_by('nombre')
+    trabajos = Proyecto.objects.filter(estado='PRO').exclude(tipo='ING').order_by('nombre')
     return JsonResponse({
         'usuario': {'id': request.user.pk, 'nombre': request.user.first_name or request.user.username},
         'csrf': get_token(request),
@@ -83,8 +83,10 @@ def apuntar(usuario, proyecto_id, datos):
         return 'Este trabajo ya no existe. Háblalo con Oficina.'
     if proyecto.estado != 'PRO':
         return 'Este trabajo ya está terminado y no admite apuntes. Háblalo con Oficina.'
+    if proyecto.es_ingenieria() and not usuario.has_perm('gestion.change_proyecto'):
+        return 'Las horas de Ingeniería las apuntan Oficina y los ingenieros.'
     campos = {nombre: str(datos.get(nombre) or '') for nombre in ('material', 'campo', 'cantidad', 'fecha')}
-    formulario = HorasForm(campos, puesto_fijo=puesto_del_rol(usuario))
+    formulario = HorasForm(campos, puesto_fijo=puesto_para(usuario, proyecto))
     if not formulario.is_valid():
         return ' '.join(error for errores in formulario.errors.values() for error in errores)
     guardar_horas(formulario, proyecto, usuario)

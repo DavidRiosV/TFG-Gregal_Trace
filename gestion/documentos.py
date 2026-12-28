@@ -146,7 +146,9 @@ def parte_de_trabajo(proyecto, con_importes=False):
     horas = [a for a in apuntes if a.material.unidad == 'H']
 
     # ---------- Material: una línea por material, con la cantidad total ----------
-    bloques.append(Paragraph('Material utilizado', E['seccion']))
+    # En Ingeniería no hay material: el apartado solo sale si lo tuviera
+    if materiales or not proyecto.es_ingenieria():
+        bloques.append(Paragraph('Material utilizado', E['seccion']))
     if materiales:
         agrupado = {}
         for a in materiales:
@@ -166,7 +168,7 @@ def parte_de_trabajo(proyecto, con_importes=False):
         else:
             anchos = [140 * mm, 34 * mm]
         bloques.append(tabla(filas, anchos, columnas_derecha=(1, 2) if con_importes else (1,), total=con_importes))
-    else:
+    elif not proyecto.es_ingenieria():
         bloques.append(Paragraph('No se ha apuntado material.', E['pequeno']))
 
     # ---------- Horas ----------

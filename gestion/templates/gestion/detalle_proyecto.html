@@ -6,7 +6,7 @@
 {% block contenido %}
 {% if proyecto.tipo == 'URG' %}{% url 'urgencias' as url_lista %}{% else %}{% url 'lista_proyectos' slug_volver as url_lista %}{% endif %}
 {# La miga lleva al listado, así que va en plural: «Obras», «Urgencias»… #}
-{% if proyecto.tipo == 'URG' %}{% firstof "Urgencias" as texto_lista %}{% elif proyecto.tipo == 'OBR' %}{% firstof "Obras" as texto_lista %}{% elif proyecto.tipo == 'INT' %}{% firstof "Intervenciones" as texto_lista %}{% else %}{% firstof "Mantenimientos" as texto_lista %}{% endif %}
+{% if proyecto.tipo == 'URG' %}{% firstof "Urgencias" as texto_lista %}{% elif proyecto.tipo == 'OBR' %}{% firstof "Obras" as texto_lista %}{% elif proyecto.tipo == 'INT' %}{% firstof "Intervenciones" as texto_lista %}{% elif ingenieria %}{% firstof "Ingeniería" as texto_lista %}{% else %}{% firstof "Mantenimientos" as texto_lista %}{% endif %}
 
 {# ---------- Cabecera: nombre, estado, datos clave y acciones ---------- #}
 <header class="pagina ficha">
@@ -75,7 +75,7 @@
         {% if economia %}
             {# Oficina: lo que cuestan trabajadores y subcontratas juntos, y debajo las horas #}
             <span class="indicador__valor">{{ economia.trabajo|floatformat:"2g" }} €</span>
-            <span class="indicador__detalle">{{ horas_texto }} · trab. {{ economia.mano_obra|floatformat:"0g" }} € · subc. {{ economia.en_subcontratas|floatformat:"0g" }} €</span>
+            <span class="indicador__detalle">{{ horas_texto }} · {% if ingenieria %}ing.{% else %}trab.{% endif %} {{ economia.mano_obra|floatformat:"0g" }} € · subc. {{ economia.en_subcontratas|floatformat:"0g" }} €</span>
         {% else %}
             <span class="indicador__valor">{{ horas_texto }}</span>
         {% endif %}
@@ -96,10 +96,10 @@
 <section class="panel panel--lista pestanas-proyecto" data-pestanas data-pestana-inicial="{{ pestana }}"{% if request.method == 'POST' %} data-mover="1"{% endif %}>
     <div class="pestanas-proyecto__barra" role="tablist" aria-label="Apartados del proyecto">
         {% if economia %}
-            <a class="pestana-proyecto" href="#economia" role="tab" data-pestana="economia">{% include "gestion/icono.html" with nombre="euro" %}<span>Balance</span></a>
+            <a class="pestana-proyecto" href="#economia" role="tab" data-pestana="economia">{% include "gestion/icono.html" with nombre="euro" %}<span>{% if ingenieria %}Subcontratas{% else %}Balance{% endif %}</span></a>
         {% endif %}
         {% if puede_apuntar %}
-            <a class="pestana-proyecto" href="#horas" role="tab" data-pestana="horas">{% include "gestion/icono.html" with nombre="reloj" %}<span>Horas</span></a>
+            <a class="pestana-proyecto" href="#horas" role="tab" data-pestana="horas">{% include "gestion/icono.html" with nombre="reloj" %}<span>{% if ingenieria %}Ingeniero{% else %}Horas{% endif %}</span></a>
         {% endif %}
         {% if puede_apuntar_material %}
             <a class="pestana-proyecto" href="#apuntar" role="tab" data-pestana="apuntar">{% include "gestion/icono.html" with nombre="materiales" %}<span>Material</span></a>
@@ -108,7 +108,7 @@
         {% if perms.gestion.view_nota %}
             <a class="pestana-proyecto" href="#notas" role="tab" data-pestana="notas">{% include "gestion/icono.html" with nombre="nota" %}<span>Observaciones</span><span class="pestana-proyecto__numero">{{ notas|length }}</span></a>
         {% endif %}
-        {% if perms.gestion.view_albaran %}
+        {% if perms.gestion.view_albaran and not ingenieria or perms.gestion.view_albaran and albaranes %}
             <a class="pestana-proyecto" href="#albaranes" role="tab" data-pestana="albaranes">{% include "gestion/icono.html" with nombre="albaran" %}<span>Albaranes y fotos</span><span class="pestana-proyecto__numero">{{ albaranes|length }}</span></a>
         {% endif %}
         {% if perms.gestion.add_cita or citas_proximas or citas_pasadas %}
@@ -118,12 +118,14 @@
 
     {% if puede_apuntar %}
         <div class="pestanas-proyecto__panel" id="horas" role="tabpanel">
-            <h2 class="panel__titulo pestanas-proyecto__titulo">Horas de trabajo</h2>
+            <h2 class="panel__titulo pestanas-proyecto__titulo">{% if ingenieria %}Horas de ingeniero{% else %}Horas de trabajo{% endif %}</h2>
             <div class="panel__cuerpo">
+                {% if puesto_sin_precio %}<p class="aviso aviso--error aviso--en-linea">La hora de ingeniero está a 0 €. <a href="{% url 'material_editar' puesto_sin_precio.pk %}">Pon su precio</a> antes de apuntar, o no sumará gasto.</p>{% endif %}
                 <form method="post" class="formulario" novalidate data-horas-proyecto="{{ proyecto.pk|stringformat:'d' }}" data-horas-trabajo="{{ proyecto.nombre }}">
                     {% csrf_token %}
                     <input type="hidden" name="apunte" value="horas">
-                    {% include "gestion/selector_horas.html" with formulario=formulario_horas con_lineas=True %}
+                    {# En Ingeniería no hay campos: no hacen falta varias líneas #}
+                    {% if ingenieria %}{% include "gestion/selector_horas.html" with formulario=formulario_horas %}{% else %}{% include "gestion/selector_horas.html" with formulario=formulario_horas con_lineas=True %}{% endif %}
                     <button type="submit" class="boton boton--ancho" data-lineas-enviar>Apuntar horas</button>
                 </form>
             </div>
@@ -164,7 +166,7 @@
         </div>
     {% endif %}
 
-    {% if perms.gestion.view_albaran %}
+    {% if perms.gestion.view_albaran and not ingenieria or perms.gestion.view_albaran and albaranes %}
         {# Albaranes y fotos de la obra: los sube cualquiera; los borra Oficina #}
         <div class="pestanas-proyecto__panel" id="albaranes" role="tabpanel">
             <h2 class="panel__titulo pestanas-proyecto__titulo">Albaranes y fotos</h2>
@@ -207,8 +209,9 @@
     {% if economia %}
         {# Balance (Oficina): lo gastado sale de los apuntes; presupuesto, ingresos y subcontratas se escriben aquí #}
         <div class="pestanas-proyecto__panel" id="economia" role="tabpanel">
-            <h2 class="panel__titulo pestanas-proyecto__titulo">Balance</h2>
+            <h2 class="panel__titulo pestanas-proyecto__titulo">{% if ingenieria %}Subcontratas{% else %}Balance{% endif %}</h2>
             <div class="panel__cuerpo">
+                {% if not ingenieria %}
                 {# ---------- Cifras del trabajo ---------- #}
                 <div class="indicadores indicadores--economia">
                     <div class="indicador"><span class="indicador__nombre">Presupuesto</span><span class="indicador__valor">{% if proyecto.presupuesto is not None %}{{ proyecto.presupuesto|floatformat:"0g" }} €{% else %}—{% endif %}</span><span class="indicador__detalle">{% if proyecto.presupuesto is not None %}Total acordado{% else %}Sin presupuesto todavía{% endif %}</span></div>
@@ -227,9 +230,11 @@
                     </div>
                 {% endif %}
 
-                {# ---------- Certificaciones, anticipos o cuotas; subcontratas; otros ingresos; presupuesto ---------- #}
+                {% endif %}
+
+                {# ---------- Certificaciones, anticipos o cuotas; subcontratas; otros ingresos; presupuesto. En Ingeniería, solo subcontratas ---------- #}
                 <div class="economia-apuntes">
-                    <section class="economia-apuntes__bloque">
+                    {% if not ingenieria %}<section class="economia-apuntes__bloque">
                         <h3 class="economia__titulo">{{ cobros.plural }}</h3>
                         {% if certificaciones %}
                             <ul class="filas filas--economia">
@@ -257,7 +262,7 @@
                                 <button type="submit" class="boton">Añadir</button>
                             </form>
                         </details>
-                    </section>
+                    </section>{% endif %}
 
                     <section class="economia-apuntes__bloque">
                         <h3 class="economia__titulo">Subcontratas</h3>
@@ -291,7 +296,7 @@
                         </details>
                     </section>
 
-                    <section class="economia-apuntes__bloque">
+                    {% if not ingenieria %}<section class="economia-apuntes__bloque">
                         <h3 class="economia__titulo">Ingresos</h3>
                         {% if ingresos and economia.certificado %}<p class="ayuda-campo">Como hay {{ cobros.plural|lower }}, estos ingresos no se suman.</p>{% endif %}
                         {% if ingresos %}
@@ -344,9 +349,10 @@
                                 </form>
                             </details>
                         {% endif %}
-                    </section>
+                    </section>{% endif %}
                 </div>
 
+                {% if not ingenieria %}
                 {# ---------- Gráficos: tres páginas ---------- #}
                 <div class="graficos-trabajo" data-graficos-trabajo>
                     <div class="segmentos graficos-trabajo__paginas" role="tablist" aria-label="Gráficos">
@@ -482,6 +488,7 @@
                 </div>
                 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
                 <script src="{% static 'js/grafico_trabajo.js' %}?v=11" defer></script>
+                {% endif %}
             </div>
         </div>
     {% endif %}

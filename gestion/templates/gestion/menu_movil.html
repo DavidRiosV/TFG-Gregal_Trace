@@ -9,16 +9,16 @@
     </a>
 
     <details class="pestana-grupo">
-        <summary class="pestana{% if seccion == 'obras' or seccion == 'intervenciones' or seccion == 'mantenimientos' or seccion == 'urgencias' %} pestana--activa{% endif %}">
+        <summary class="pestana{% if seccion == 'obras' or seccion == 'intervenciones' or seccion == 'mantenimientos' or seccion == 'ingenieria' or seccion == 'urgencias' %} pestana--activa{% endif %}">
             {% include "gestion/icono.html" with nombre="obras" %}<span>Trabajos</span>
         </summary>
         <div class="pestana-grupo__panel">
             <p class="pestana-grupo__titulo">Trabajos</p>
-            {% for slug, tipo in nav_tipos.items %}
+            {% for slug, tipo in nav_tipos.items %}{% if slug != 'ingenieria' or perms.gestion.change_proyecto %}
                 <a class="pestana-grupo__enlace{% if seccion == slug %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'lista_proyectos' slug %}">
                     {% include "gestion/icono.html" with nombre=slug %}<span>{{ tipo.titulo }}</span>
                     {% if tipo.en_proceso %}<span class="pestana-grupo__numero">{{ tipo.en_proceso }}</span>{% endif %}
-                </a>
+                </a>{% endif %}
             {% endfor %}
             <a class="pestana-grupo__enlace{% if seccion == 'urgencias' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'urgencias' %}">
                 {% include "gestion/icono.html" with nombre="urgencias" %}<span>Urgencias</span>
@@ -82,16 +82,16 @@
 
     {# Trabajos: abre hacia arriba Obras, Intervenciones, Mantenimientos y Urgencias #}
     <details class="pestana-grupo">
-        <summary class="pestana{% if seccion == 'obras' or seccion == 'intervenciones' or seccion == 'mantenimientos' or seccion == 'urgencias' %} pestana--activa{% endif %}">
+        <summary class="pestana{% if seccion == 'obras' or seccion == 'intervenciones' or seccion == 'mantenimientos' or seccion == 'ingenieria' or seccion == 'urgencias' %} pestana--activa{% endif %}">
             {% include "gestion/icono.html" with nombre="obras" %}<span>Trabajos</span>
         </summary>
         <div class="pestana-grupo__panel">
             <p class="pestana-grupo__titulo">Trabajos</p>
-            {% for slug, tipo in nav_tipos.items %}
+            {% for slug, tipo in nav_tipos.items %}{% if slug != 'ingenieria' or perms.gestion.change_proyecto %}
                 <a class="pestana-grupo__enlace{% if seccion == slug %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'lista_proyectos' slug %}">
                     {% include "gestion/icono.html" with nombre=slug %}<span>{{ tipo.titulo }}</span>
                     {% if tipo.en_proceso %}<span class="pestana-grupo__numero">{{ tipo.en_proceso }}</span>{% endif %}
-                </a>
+                </a>{% endif %}
             {% endfor %}
             <a class="pestana-grupo__enlace{% if seccion == 'urgencias' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'urgencias' %}">
                 {% include "gestion/icono.html" with nombre="urgencias" %}<span>Urgencias</span>

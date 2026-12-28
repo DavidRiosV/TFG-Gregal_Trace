@@ -13,6 +13,11 @@
     </nav>
 </header>
 
+<section class="panel">
+    <h2 class="panel__titulo">Hora de ingeniero</h2>
+    <p class="pagina__texto">{{ puesto_ingeniero.precio|floatformat:"2g" }} € la hora, en los trabajos de Ingeniería. <a href="{% url 'material_editar' puesto_ingeniero.pk %}">Cambiar precio</a></p>
+</section>
+
 <section class="panel" id="fijar">
     <h2 class="panel__titulo">Fijar un precio</h2>
 

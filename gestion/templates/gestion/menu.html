@@ -19,12 +19,12 @@
         </a>
 
         <p class="menu__grupo">Trabajos</p>
-        {% for slug, tipo in nav_tipos.items %}
+        {% for slug, tipo in nav_tipos.items %}{% if slug != 'ingenieria' or perms.gestion.change_proyecto %}
             <a class="menu__enlace{% if seccion == slug %} menu__enlace--activo{% endif %}" href="{% url 'lista_proyectos' slug %}"{% if seccion == slug %} aria-current="page"{% endif %}>
                 {% include "gestion/icono.html" with nombre=slug %}
                 <span>{{ tipo.titulo }}</span>
                 {% if tipo.en_proceso %}<span class="menu__contador" title="En proceso">{{ tipo.en_proceso }}</span>{% endif %}
-            </a>
+            </a>{% endif %}
         {% endfor %}
         <a class="menu__enlace{% if seccion == 'urgencias' %} menu__enlace--activo{% endif %}" href="{% url 'urgencias' %}"{% if seccion == 'urgencias' %} aria-current="page"{% endif %}>
             {% include "gestion/icono.html" with nombre="urgencias" %}

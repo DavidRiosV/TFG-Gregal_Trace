@@ -10,7 +10,7 @@ from django.urls import reverse
 from ..economia import anios_de_proyecto, en_cuotas, material_por_clase, reparto_presupuesto, resumen
 from ..forms import AlbaranForm, CertificacionForm, CitaForm, ConsumoForm, EconomiaForm, GastoSubcontrataForm, HorasForm, IngresoForm, NotaForm
 from ..lector import lanzar_lecturas
-from ..models import Certificacion, Consumo, horas_texto, Ingreso, Material, Nota, precio_hora, Proyecto, Usuario
+from ..models import Certificacion, Consumo, horas_texto, Ingreso, Material, Nota, precio_hora, Proyecto, puesto_ingeniero, Usuario
 from ..tipos import CUOTAS
 from .comun import datos_menu, filtros_material, slug_del_tipo, url_con_filtros
 from .subcontratas import guardar_gasto
@@ -21,6 +21,11 @@ def puesto_del_rol(usuario):
     None para Oficina y el administrador, que sí eligen el puesto (o si ese puesto no existe)."""
     nombre = {Usuario.OFICIAL: 'Hora Oficial', Usuario.PEON: 'Hora Peón'}.get(usuario.rol)
     return Material.objects.filter(unidad='H', nombre=nombre).first() if nombre else None
+
+
+def puesto_para(usuario, proyecto):
+    """Puesto que se apunta en ese trabajo sin poder elegirlo: el del rol o, en Ingeniería, «Hora Ingeniero»."""
+    return puesto_ingeniero() if proyecto.es_ingenieria() else puesto_del_rol(usuario)
 
 
 def lineas_de_horas(post):
@@ -103,14 +108,18 @@ def detalle_proyecto(request, pk):
     # En un proyecto terminado ya no se apunta nada (pero sí notas, albaranes y citas)
     es_oficina = request.user.has_perm('gestion.change_proyecto')
     puede_apuntar = request.user.has_perm('gestion.add_consumo') and proyecto.estado == 'PRO'
-    puede_apuntar_material = puede_apuntar and es_oficina
+    # En Ingeniería solo hay gastos (horas de ingeniero y subcontratas) y los apunta Oficina o un ingeniero
+    ingenieria = proyecto.es_ingenieria()
+    if ingenieria:
+        puede_apuntar = puede_apuntar and es_oficina
+    puede_apuntar_material = puede_apuntar and es_oficina and not ingenieria
 
     filtros = filtros_material(request)
     opciones = {'categoria': filtros['categoria_actual'], 'tipo': filtros['tipo_actual'], 'busqueda': filtros['busqueda_material']}
 
     formulario = ConsumoForm(**opciones)
     # Oficiales y peones no eligen puesto: se apunta el de su rol
-    puesto_fijo = puesto_del_rol(request.user)
+    puesto_fijo = puesto_para(request.user, proyecto)
     formulario_horas = HorasForm(puesto_fijo=puesto_fijo)
     formulario_nota = NotaForm()
     formulario_albaran = AlbaranForm()
@@ -132,6 +141,9 @@ def detalle_proyecto(request, pk):
     if request.method == 'POST':
         # La página tiene varios formularios: un campo oculto «apunte» dice cuál se ha enviado
         enviado = request.POST.get('apunte')
+        if ingenieria and enviado in ('material', 'albaran', 'certificacion', 'ingreso', 'economia'):
+            messages.error(request, 'En Ingeniería solo se apuntan horas de ingeniero y subcontratas.')
+            return redirect('detalle_proyecto', pk=proyecto.pk)
 
         if enviado == 'cita' and request.user.has_perm('gestion.add_cita'):
             pestana = 'citas'
@@ -249,6 +261,8 @@ def detalle_proyecto(request, pk):
         'horas': horas,
         'horas_texto': horas_texto(horas),
         'es_oficina': es_oficina,
+        'ingenieria': ingenieria,
+        'puesto_sin_precio': puesto_fijo if ingenieria and puede_apuntar and not puesto_fijo.precio else None,
         'puede_apuntar': puede_apuntar,
         'puede_apuntar_material': puede_apuntar_material,
         'formulario': formulario,

@@ -69,6 +69,7 @@ class Proyecto(models.Model):
         ('OBR', 'Obra'),
         ('INT', 'Intervención'),
         ('MAN', 'Mantenimiento'),
+        ('ING', 'Ingeniería'),
     ]
     #Estado del proyecto
     ESTADOS = [
@@ -104,6 +105,10 @@ class Proyecto(models.Model):
 
     def esta_terminado(self):
         return self.estado == 'TER'
+
+    def es_ingenieria(self):
+        """Solo lleva gastos: horas de ingeniero y subcontratas. Sin material, albaranes ni cobros."""
+        return self.tipo == 'ING'
 
     def cobros(self):
         """Cómo se llaman aquí los cobros: certificaciones, anticipos o cuotas.
@@ -185,6 +190,8 @@ class Tipo(models.Model):
 # Puesto con el que antes se apuntaban las subcontratas por horas. Ya no se puede elegir (se añaden por importe
 # en la ficha), pero las horas que ya estaban apuntadas se conservan y siguen contando como subcontrata
 PUESTO_SUBCONTRATA = 'Hora Subcontrata'
+# Puesto de las horas de los trabajos de Ingeniería. Solo se usa en ellos, y no lleva campo
+PUESTO_INGENIERO = 'Hora Ingeniero'
 
 
 #Modelo para los materiales
@@ -226,6 +233,9 @@ class Material(models.Model):
 
     def es_subcontrata(self):
         return self.unidad == 'H' and self.nombre.lower().startswith(PUESTO_SUBCONTRATA.lower())
+
+    def es_ingeniero(self):
+        return self.unidad == 'H' and self.nombre == PUESTO_INGENIERO
 
     def hay_en_almacen(self):
         return self.stock > 0
@@ -269,8 +279,19 @@ class TarifaHora(models.Model):
 
 
 def puestos_de_horas():
-    """Los puestos con los que se pueden apuntar horas (Oficial, Peón...): todos menos «Subcontrata»."""
-    return Material.objects.filter(unidad='H').exclude(nombre__istartswith=PUESTO_SUBCONTRATA).order_by('nombre')
+    """Los puestos con los que se pueden apuntar horas (Oficial, Peón...): todos menos «Subcontrata»
+    y menos «Ingeniero», que solo se usa en Ingeniería."""
+    return (Material.objects.filter(unidad='H').exclude(nombre__istartswith=PUESTO_SUBCONTRATA)
+            .exclude(nombre=PUESTO_INGENIERO).order_by('nombre'))
+
+
+def puesto_ingeniero():
+    """El puesto «Hora Ingeniero». La primera vez que hace falta se crea, a 0 €: el precio lo pone Oficina."""
+    familia = 'MOB' if Categoria.objects.filter(pk='MOB').exists() else 'OTR'
+    puesto, _ = Material.objects.get_or_create(
+        nombre=PUESTO_INGENIERO, defaults={'categoria_id': familia, 'unidad': 'H', 'precio': 0, 'clase': '',
+                                           'tipo': Tipo.objects.filter(nombre='Horas', categoria_id=familia).first()})
+    return puesto
 
 
 def precio_hora(puesto, campo):

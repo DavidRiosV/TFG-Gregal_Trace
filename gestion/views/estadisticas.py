@@ -12,7 +12,7 @@ from ..models import Proyecto
 from .comun import datos_menu
 
 # Botones de tipo de trabajo (filtro de la tabla por obra)
-TIPOS_ESTADISTICAS = [('', 'Todos'), ('OBR', 'Obras'), ('INT', 'Intervenciones'), ('MAN', 'Mantenimientos'), ('URG', 'Urgencias')]
+TIPOS_ESTADISTICAS = [('', 'Todos'), ('OBR', 'Obras'), ('INT', 'Intervenciones'), ('MAN', 'Mantenimientos'), ('ING', 'Ingeniería'), ('URG', 'Urgencias')]
 
 
 @permission_required('gestion.change_material')

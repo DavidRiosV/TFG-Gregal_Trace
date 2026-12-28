@@ -8,7 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
 from ..forms import CampoHoraForm, CategoriaForm, MaterialForm, PuestoForm, TarifaForm, TipoForm
-from ..models import buscar_materiales, CampoHora, Categoria, Material, puestos_de_horas, PUESTO_SUBCONTRATA, sin_tildes, TarifaHora, Tipo
+from ..models import buscar_materiales, CampoHora, Categoria, Material, puesto_ingeniero, puestos_de_horas, PUESTO_SUBCONTRATA, sin_tildes, TarifaHora, Tipo
 from .comun import datos_menu, filtros_material, proveedores_existentes
 
 
@@ -380,6 +380,7 @@ def precios_horas(request):
 
     tarifas = TarifaHora.objects.exclude(puesto__nombre__istartswith=PUESTO_SUBCONTRATA).select_related('puesto', 'campo')
     return render(request, 'gestion/precios_horas.html', {
+        'puesto_ingeniero': puesto_ingeniero(),   # no lleva campo: un solo precio
         'puestos': puestos,
         'campos': campos,
         'puesto_actual': puesto,

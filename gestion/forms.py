@@ -156,6 +156,9 @@ class HorasForm(ApunteForm):
     def __init__(self, *args, puesto_fijo=None, **kwargs):
         # puesto_fijo: los oficiales y peones no eligen puesto, se apunta el de su rol.
         # Aunque alguien cambie el formulario a mano, se pone siempre ese puesto.
+        instancia = kwargs.get('instance')
+        if instancia and instancia.pk and instancia.material.es_ingeniero():
+            puesto_fijo = instancia.material   # las horas de ingeniero siguen siéndolo al corregirlas
         if puesto_fijo and args and args[0] is not None:
             datos = args[0].copy()
             datos['material'] = puesto_fijo.pk
@@ -167,7 +170,7 @@ class HorasForm(ApunteForm):
             # Un apunte antiguo de subcontrata por horas se puede seguir corrigiendo
             horas = Material.objects.filter(unidad='H').order_by('nombre')
         if puesto_fijo:
-            horas = horas.filter(pk=puesto_fijo.pk)
+            horas = Material.objects.filter(pk=puesto_fijo.pk)
             self.initial['material'] = puesto_fijo.pk
         # Botones de opción en vez de desplegable, sin la opción vacía «---------»
         self.fields['material'].widget = forms.RadioSelect()
@@ -185,6 +188,8 @@ class HorasForm(ApunteForm):
         # Campo del trabajo, también con botones. Obligatorio en cuanto Oficina ha creado alguno
         # (primero el widget y luego la consulta: al poner la consulta se pasan las opciones al widget)
         campos = CampoHora.objects.all()
+        if puesto_fijo and puesto_fijo.es_ingeniero():
+            campos = CampoHora.objects.none()   # en Ingeniería no hay campos (Electricidad, Fontanería...)
         self.fields['campo'].widget = forms.RadioSelect()
         self.fields['campo'].empty_label = None
         self.fields['campo'].queryset = campos
@@ -658,8 +663,9 @@ class AsignacionForm(forms.ModelForm):
     def __init__(self, *args, empleado=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.empleado = empleado
-        # Solo los trabajos abiertos (en proceso): obras, intervenciones, mantenimientos y urgencias
-        self.trabajos = list(Proyecto.objects.filter(estado='PRO').order_by('tipo', 'nombre'))
+        # Solo los trabajos abiertos (en proceso): obras, intervenciones, mantenimientos y urgencias.
+        # Los de Ingeniería no: allí no van oficiales ni peones
+        self.trabajos = list(Proyecto.objects.filter(estado='PRO').exclude(tipo='ING').order_by('tipo', 'nombre'))
 
     def clean_trabajo(self):
         proyecto = elegir_trabajo(self.cleaned_data['trabajo'], self.trabajos,

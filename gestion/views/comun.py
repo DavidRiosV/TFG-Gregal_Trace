@@ -12,6 +12,8 @@ TIPOS = {
     'obras': {'codigo': 'OBR', 'titulo': 'Obras', 'corto': 'Obras', 'nuevo': 'Nueva obra', 'imagen': 'img/procesos/obras.jpg'},
     'intervenciones': {'codigo': 'INT', 'titulo': 'Intervenciones', 'corto': 'Interv.', 'nuevo': 'Nueva intervención', 'imagen': 'img/procesos/intervenciones.jpg'},
     'mantenimientos': {'codigo': 'MAN', 'titulo': 'Mantenimientos', 'corto': 'Mant.', 'nuevo': 'Nuevo mantenimiento', 'imagen': 'img/procesos/mantenimientos.jpg'},
+    # Solo sale en el menú de Oficina y de los ingenieros
+    'ingenieria': {'codigo': 'ING', 'titulo': 'Ingeniería', 'corto': 'Ing.', 'nuevo': 'Nuevo trabajo de ingeniería', 'imagen': ''},
 }
 
 

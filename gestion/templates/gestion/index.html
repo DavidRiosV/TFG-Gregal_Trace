@@ -252,14 +252,14 @@
         <section class="panel panel--lista">
             <div class="panel__cabecera"><h2 class="panel__titulo">Trabajos</h2></div>
             <ul class="atajos">
-                {% for slug, tipo in nav_tipos.items %}
+                {% for slug, tipo in nav_tipos.items %}{% if slug != 'ingenieria' or perms.gestion.change_proyecto %}
                     <li>
                         <a class="atajo" href="{% url 'lista_proyectos' slug %}">
                             <span class="atajo__icono">{% include "gestion/icono.html" with nombre=slug %}</span>
                             <span class="atajo__nombre">{{ tipo.titulo }}</span>
                             <span class="atajo__dato">{{ tipo.en_proceso }} en proceso</span>
                         </a>
-                    </li>
+                    </li>{% endif %}
                 {% endfor %}
                 <li>
                     <a class="atajo atajo--urgencia" href="{% url 'urgencias' %}">
