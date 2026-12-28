@@ -218,7 +218,8 @@ class CertificacionesYSubcontratas(PruebaBase):
         self.client.force_login(self.oficina)
         url = reverse('detalle_proyecto', args=[self.obra.pk])
         self.client.post(url, {'apunte': 'certificacion', 'fecha': '2026-05-31', 'importe': '250', 'concepto': 'Nº 3'})
-        self.client.post(url, {'apunte': 'subcontrata', 'fecha': '2026-05-10', 'empresa': 'Grúas', 'importe': '90'})
+        self.client.post(reverse('subcontratas'), {'trabajo': self.obra.nombre, 'forma': 'FAC', 'fecha': '2026-05-10',
+                                                    'empresa': 'Grúas', 'importe': '90'})
         self.assertEqual(self.obra.certificaciones.count(), 3)
         self.assertEqual(self.obra.subcontratas.count(), 2)
         nueva = Certificacion.objects.get(concepto='Nº 3')

@@ -1,0 +1,55 @@
+{% extends "gestion/principal.html" %}
+
+{% block titulo %}Subcontratas · Gregal Trace{% endblock %}
+
+{% block contenido %}
+{% url 'index' as url_inicio %}
+<header class="pagina">
+    {% include "gestion/migas.html" with miga_actual="Subcontratas" %}
+    <h1 class="pagina__titulo">Subcontratas</h1>
+    <nav class="apartados" aria-label="Apartados de subcontratas">
+        <a class="apartado" href="{% url 'subcontratas' %}">Trabajos</a>
+        <a class="apartado apartado--activo" href="{% url 'lista_subcontratas' %}" aria-current="page">Empresas</a>
+    </nav>
+</header>
+
+<div class="dos-columnas">
+    <section class="panel">
+        <h2 class="panel__titulo">Nueva empresa</h2>
+        <form method="post" class="formulario" novalidate>
+            {% csrf_token %}
+            {% for campo in formulario %}{% include "gestion/campo_widget.html" %}{% endfor %}
+            <button type="submit" class="boton">{% include "gestion/icono.html" with nombre="mas" %}Añadir empresa</button>
+        </form>
+    </section>
+
+    <section class="panel panel--lista">
+        <div class="barra-herramientas">
+            {% include "gestion/buscador.html" with texto_buscador="Buscar empresa" %}
+        </div>
+        {% if subcontratas %}
+            <ul class="filas">
+                {% for s in subcontratas %}
+                    <li class="fila">
+                        <span class="fila__principal">
+                            <span class="fila__titulo">{{ s.nombre }}</span>
+                            {% if s.oficio or s.telefono or s.correo %}
+                                <span class="fila__meta">{% if s.oficio %}{{ s.oficio }}{% endif %}{% if s.telefono %}{% if s.oficio %} · {% endif %}<a href="tel:{{ s.telefono }}">{{ s.telefono }}</a>{% endif %}{% if s.correo %}{% if s.oficio or s.telefono %} · {% endif %}<a href="mailto:{{ s.correo }}">{{ s.correo }}</a>{% endif %}</span>
+                            {% endif %}
+                            <span class="fila__meta">{% if s.num_gastos %}{{ s.num_trabajos }} trabajo{{ s.num_trabajos|pluralize }} · {{ s.total|floatformat:"2g" }} €{% else %}Sin gastos{% endif %}</span>
+                        </span>
+                        <a class="boton-tabla" href="{% url 'subcontrata_editar' s.pk %}" aria-label="Editar {{ s.nombre }}" title="Editar">{% include "gestion/icono.html" with nombre="editar" %}</a>
+                        {% if not s.num_gastos %}
+                            <form method="post" action="{% url 'subcontrata_eliminar' s.pk %}">{% csrf_token %}<button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar {{ s.nombre }}" title="Eliminar" onclick="return confirm('¿Eliminar «{{ s.nombre|escapejs }}» de la lista?')">{% include "gestion/icono.html" with nombre="borrar" %}</button></form>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <div class="vacio"><p>{% if busqueda %}Ninguna coincide con «{{ busqueda }}».{% else %}Todavía no hay empresas.{% endif %}</p></div>
+        {% endif %}
+    </section>
+</div>
+
+{% include "gestion/volver.html" with volver_url=url_inicio volver_texto="Volver al inicio" %}
+{% endblock %}

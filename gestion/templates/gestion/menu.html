@@ -57,7 +57,7 @@
                     {% include "gestion/icono.html" with nombre="materiales" %}
                     <span>Materiales</span>
                 </a>
-                <a class="menu__enlace{% if seccion == 'subcontratas' %} menu__enlace--activo{% endif %}" href="{% url 'lista_subcontratas' %}"{% if seccion == 'subcontratas' %} aria-current="page"{% endif %}>
+                <a class="menu__enlace{% if seccion == 'subcontratas' %} menu__enlace--activo{% endif %}" href="{% url 'subcontratas' %}"{% if seccion == 'subcontratas' %} aria-current="page"{% endif %}>
                     {% include "gestion/icono.html" with nombre="herramienta" %}
                     <span>Subcontratas</span>
                 </a>

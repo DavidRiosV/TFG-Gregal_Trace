@@ -19,13 +19,15 @@ class EditarEconomia(PruebaBase):
                                                     fecha=date(2026, 4, 10))
         cls.ficha = reverse('detalle_proyecto', args=[cls.obra.pk])
         cls.url_cobro = reverse('economia_editar', args=['certificacion', cls.cobro.pk])
-        cls.url_gasto = reverse('economia_editar', args=['subcontrata', cls.gasto.pk])
+        cls.url_gasto = reverse('gasto_subcontrata_editar', args=[cls.gasto.pk])
 
     def test_la_ficha_enlaza_a_editar(self):
         self.client.force_login(self.oficina)
         respuesta = self.client.get(self.ficha)
         self.assertContains(respuesta, self.url_cobro)
-        self.assertContains(respuesta, self.url_gasto)
+        # Las subcontratas se cambian en su apartado
+        self.assertContains(respuesta, reverse('subcontratas') + f'?proyecto={self.obra.pk}')
+        self.assertNotContains(respuesta, 'value="subcontrata"')
 
     def test_editar_la_certificacion_cambia_los_ingresos(self):
         self.client.force_login(self.oficina)
@@ -39,7 +41,8 @@ class EditarEconomia(PruebaBase):
 
     def test_editar_la_subcontrata_cambia_el_coste(self):
         self.client.force_login(self.oficina)
-        self.client.post(self.url_gasto, {'fecha': '2026-04-10', 'empresa': 'Pladur SL', 'importe': '1600', 'concepto': ''})
+        self.client.post(self.url_gasto, {'trabajo': self.obra.nombre, 'forma': 'FAC', 'fecha': '2026-04-10',
+                                          'empresa': 'Pladur SL', 'importe': '1600', 'concepto': ''})
         self.gasto.refresh_from_db()
         self.assertEqual(self.gasto.empresa.nombre, 'Pladur SL')
         self.assertEqual(resumen(self.obra).gastado, Decimal('1600'))
@@ -47,7 +50,8 @@ class EditarEconomia(PruebaBase):
 
     def test_un_importe_no_valido_no_se_guarda(self):
         self.client.force_login(self.oficina)
-        respuesta = self.client.post(self.url_gasto, {'fecha': '2026-04-10', 'empresa': 'Pladur', 'importe': '0'})
+        respuesta = self.client.post(self.url_gasto, {'trabajo': self.obra.nombre, 'forma': 'FAC', 'fecha': '2026-04-10',
+                                                      'empresa': 'Pladur', 'importe': '0'})
         self.assertContains(respuesta, 'El importe tiene que ser mayor que 0.')
         self.gasto.refresh_from_db()
         self.assertEqual(self.gasto.importe, Decimal('300'))
@@ -61,7 +65,7 @@ class EditarEconomia(PruebaBase):
     def test_el_operario_no_puede_editar(self):
         self.client.force_login(self.oficial)
         self.client.post(self.url_cobro, {'fecha': '2026-04-01', 'importe': '1'})
-        self.client.post(self.url_gasto, {'fecha': '2026-04-01', 'empresa': 'X', 'importe': '1'})
+        self.client.post(self.url_gasto, {'trabajo': self.obra.nombre, 'forma': 'FAC', 'fecha': '2026-04-01', 'empresa': 'X', 'importe': '1'})
         self.cobro.refresh_from_db()
         self.gasto.refresh_from_db()
         self.assertEqual((self.cobro.importe, self.gasto.importe), (Decimal('400'), Decimal('300')))

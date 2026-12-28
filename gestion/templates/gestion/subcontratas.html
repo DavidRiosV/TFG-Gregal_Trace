@@ -7,42 +7,59 @@
 <header class="pagina">
     {% include "gestion/migas.html" with miga_actual="Subcontratas" %}
     <h1 class="pagina__titulo">Subcontratas</h1>
+    <nav class="apartados" aria-label="Apartados de subcontratas">
+        <a class="apartado apartado--activo" href="{% url 'subcontratas' %}" aria-current="page">Trabajos</a>
+        <a class="apartado" href="{% url 'lista_subcontratas' %}">Empresas</a>
+    </nav>
 </header>
 
 <div class="dos-columnas">
     <section class="panel">
-        <h2 class="panel__titulo">Nueva subcontrata</h2>
+        <h2 class="panel__titulo">Añadir subcontrata</h2>
         <form method="post" class="formulario" novalidate>
-            {% csrf_token %}
-            {% for campo in formulario %}{% include "gestion/campo_widget.html" %}{% endfor %}
-            <button type="submit" class="boton">{% include "gestion/icono.html" with nombre="mas" %}Añadir subcontrata</button>
+            {% include "gestion/subcontrata_gasto_campos.html" %}
+            <button type="submit" class="boton">{% include "gestion/icono.html" with nombre="mas" %}Añadir</button>
         </form>
     </section>
 
     <section class="panel panel--lista">
+        {% if proyecto %}
+            <div class="panel__cabecera">
+                <h2 class="panel__titulo">{{ proyecto.nombre }}</h2>
+                <span class="panel__enlaces">
+                    <a class="panel__enlace" href="{% url 'detalle_proyecto' proyecto.pk %}#economia">Volver a la ficha</a>
+                    <a class="panel__enlace" href="{% url 'subcontratas' %}">Ver todas</a>
+                </span>
+            </div>
+        {% endif %}
         <div class="barra-herramientas">
-            {% include "gestion/buscador.html" with texto_buscador="Buscar subcontrata" %}
+            {% if not proyecto %}{% include "gestion/buscador.html" with texto_buscador="Buscar empresa o trabajo" %}{% endif %}
+            <nav class="segmentos" aria-label="Filtrar subcontratas">
+                {% for boton in botones %}
+                    <a href="{{ boton.url }}" class="segmento{% if boton.activo %} segmento--activo{% endif %}"{% if boton.activo %} aria-current="true"{% endif %}>{{ boton.texto }} <span class="segmento__numero">{{ boton.n }}</span></a>
+                {% endfor %}
+            </nav>
         </div>
-        {% if subcontratas %}
+        {% if gastos %}
+            <p class="barra-herramientas__total barra-herramientas__total--fila">Total: {{ total|floatformat:"2g" }} €</p>
             <ul class="filas">
-                {% for s in subcontratas %}
+                {% for g in gastos %}
                     <li class="fila">
                         <span class="fila__principal">
-                            <span class="fila__titulo">{{ s.nombre }}</span>
-                            {% if s.oficio or s.telefono or s.correo %}
-                                <span class="fila__meta">{% if s.oficio %}{{ s.oficio }}{% endif %}{% if s.telefono %}{% if s.oficio %} · {% endif %}<a href="tel:{{ s.telefono }}">{{ s.telefono }}</a>{% endif %}{% if s.correo %}{% if s.oficio or s.telefono %} · {% endif %}<a href="mailto:{{ s.correo }}">{{ s.correo }}</a>{% endif %}</span>
-                            {% endif %}
-                            <span class="fila__meta">{% if s.num_gastos %}{{ s.num_trabajos }} trabajo{{ s.num_trabajos|pluralize }} · {{ s.total|floatformat:"2g" }} €{% else %}Sin gastos{% endif %}</span>
+                            <span class="fila__titulo">{{ g.empresa }} · {{ g.importe|floatformat:"2g" }} € <span class="etiqueta{% if g.forma == 'PAC' %} etiqueta--aviso{% endif %}">{% if g.forma == 'PAC' %}Pactado{% else %}Factura{% endif %}</span></span>
+                            <span class="fila__meta">{% if not proyecto %}<a href="{% url 'detalle_proyecto' g.proyecto_id %}#economia">{{ g.proyecto.nombre }}</a> · {% endif %}{{ g.fecha|date:"d/m/Y" }}{% if g.concepto %} · {{ g.concepto }}{% endif %}</span>
+                            {% if g.forma == 'FAC' and g.pactado is not None %}<span class="fila__meta">Se pactó en {{ g.pactado|floatformat:"2g" }} €</span>{% endif %}
                         </span>
-                        <a class="boton-tabla" href="{% url 'subcontrata_editar' s.pk %}" aria-label="Editar {{ s.nombre }}" title="Editar">{% include "gestion/icono.html" with nombre="editar" %}</a>
-                        {% if not s.num_gastos %}
-                            <form method="post" action="{% url 'subcontrata_eliminar' s.pk %}">{% csrf_token %}<button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar {{ s.nombre }}" title="Eliminar" onclick="return confirm('¿Eliminar «{{ s.nombre|escapejs }}» de la lista?')">{% include "gestion/icono.html" with nombre="borrar" %}</button></form>
+                        {% if g.forma == 'PAC' %}
+                            <a class="boton-tabla" href="{% url 'gasto_subcontrata_editar' g.pk %}?factura=1{% if proyecto %}&proyecto={{ proyecto.pk }}{% endif %}" aria-label="Marcar la factura de {{ g.empresa }} como recibida" title="Factura recibida">{% include "gestion/icono.html" with nombre="hecho" %}</a>
                         {% endif %}
+                        <a class="boton-tabla" href="{% url 'gasto_subcontrata_editar' g.pk %}{% if proyecto %}?proyecto={{ proyecto.pk }}{% endif %}" aria-label="Editar {{ g.empresa }}" title="Editar">{% include "gestion/icono.html" with nombre="editar" %}</a>
+                        <form method="post" action="{% url 'gasto_subcontrata_eliminar' g.pk %}{% if proyecto %}?proyecto={{ proyecto.pk }}{% endif %}">{% csrf_token %}<button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Borrar {{ g.empresa }}" title="Borrar" onclick="return confirm('¿Borrar el gasto de {{ g.empresa|escapejs }}?')">{% include "gestion/icono.html" with nombre="borrar" %}</button></form>
                     </li>
                 {% endfor %}
             </ul>
         {% else %}
-            <div class="vacio"><p>{% if busqueda %}Ninguna coincide con «{{ busqueda }}».{% else %}Todavía no hay subcontratas.{% endif %}</p></div>
+            <div class="vacio"><p>{% if busqueda %}Nada coincide con «{{ busqueda }}».{% else %}Sin subcontratas.{% endif %}</p></div>
         {% endif %}
     </section>
 </div>

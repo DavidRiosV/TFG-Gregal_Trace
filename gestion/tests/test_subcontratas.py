@@ -1,8 +1,10 @@
 """Lista de subcontratas (Oficina) y elección de la empresa al añadir un gasto."""
+from datetime import date
 from decimal import Decimal
 
 from django.urls import reverse
 
+from gestion.economia import resumen
 from gestion.models import GastoSubcontrata, Subcontrata
 
 from .base import PruebaBase, subcontrata
@@ -12,11 +14,11 @@ class ListaSubcontratas(PruebaBase):
     def setUp(self):
         self.client.force_login(self.oficina)
         self.url = reverse('lista_subcontratas')
-        self.ficha = reverse('detalle_proyecto', args=[self.obra.pk])
 
     def gasto(self, empresa, importe='100'):
-        return self.client.post(self.ficha, {'apunte': 'subcontrata', 'fecha': '2026-05-10', 'empresa': empresa,
-                                             'importe': importe}, follow=True)
+        return self.client.post(reverse('subcontratas'), {
+            'trabajo': self.obra.nombre, 'forma': 'FAC', 'fecha': '2026-05-10', 'empresa': empresa,
+            'importe': importe}, follow=True)
 
     def test_anadir_editar_y_eliminar(self):
         self.client.post(self.url, {'nombre': 'grúas  llevant', 'oficio': 'Grúas', 'telefono': '971000000', 'correo': ''})
@@ -51,7 +53,7 @@ class ListaSubcontratas(PruebaBase):
 
     def test_el_gasto_usa_la_de_la_lista(self):
         s = subcontrata('Grúas Llevant')
-        self.assertContains(self.client.get(self.ficha), '<option value="Grúas Llevant">')
+        self.assertContains(self.client.get(reverse('subcontratas')), '<option value="Grúas Llevant">')
         self.gasto('gruas llevant')
         self.assertEqual(GastoSubcontrata.objects.get().empresa, s)
 
@@ -65,7 +67,7 @@ class ListaSubcontratas(PruebaBase):
 
     def test_editar_el_gasto_trae_la_empresa_puesta(self):
         gasto = GastoSubcontrata.objects.create(proyecto=self.obra, empresa=subcontrata('Energy'), importe=Decimal('5'))
-        self.assertContains(self.client.get(reverse('economia_editar', args=['subcontrata', gasto.pk])), 'value="Energy"')
+        self.assertContains(self.client.get(reverse('gasto_subcontrata_editar', args=[gasto.pk])), 'value="Energy"')
 
     def test_un_operario_no_entra(self):
         s = subcontrata('Energy')
@@ -74,3 +76,77 @@ class ListaSubcontratas(PruebaBase):
             self.assertNotEqual(self.client.post(url, {'nombre': 'X'}).status_code, 200)
         self.assertEqual(Subcontrata.objects.get().nombre, 'Energy')
         self.assertNotContains(self.client.get(reverse('index')), self.url)
+
+
+class PactadoYFactura(PruebaBase):
+    def setUp(self):
+        self.client.force_login(self.oficina)
+        self.url = reverse('subcontratas')
+
+    def datos(self, **cambios):
+        return {'trabajo': self.obra.nombre, 'empresa': 'Energy', 'forma': 'PAC', 'importe': '1500',
+                'fecha': '2026-05-10', 'concepto': '', **cambios}
+
+    def test_el_pactado_cuenta_como_gasto(self):
+        self.assertRedirects(self.client.post(self.url, self.datos()), self.url)
+        gasto = GastoSubcontrata.objects.get()
+        self.assertEqual((gasto.forma, gasto.pactado, gasto.creado_por), ('PAC', Decimal('1500'), self.oficina))
+        self.assertEqual(resumen(self.obra).gastado, Decimal('1500'))
+
+    def test_la_factura_sustituye_al_pactado_sin_sumarse(self):
+        self.client.post(self.url, self.datos())
+        gasto = GastoSubcontrata.objects.get()
+        url = reverse('gasto_subcontrata_editar', args=[gasto.pk])
+        respuesta = self.client.get(url + '?factura=1')
+        self.assertEqual(respuesta.context['formulario']['forma'].value(), 'FAC')
+        self.assertEqual(respuesta.context['formulario']['fecha'].value(), date.today())
+        self.assertContains(respuesta, 'Precio pactado: 1.500,00 €')
+        self.client.post(url, self.datos(forma='FAC', importe='1600', fecha='2026-06-01'))
+        gasto.refresh_from_db()
+        self.assertEqual((gasto.forma, gasto.importe, gasto.pactado), ('FAC', Decimal('1600'), Decimal('1500')))
+        self.assertEqual(resumen(self.obra).gastado, Decimal('1600'))
+        self.assertContains(self.client.get(self.url), 'Se pactó en 1.500,00 €')
+
+    def test_cambiar_el_precio_pactado(self):
+        self.client.post(self.url, self.datos())
+        gasto = GastoSubcontrata.objects.get()
+        self.client.post(reverse('gasto_subcontrata_editar', args=[gasto.pk]), self.datos(importe='1400'))
+        gasto.refresh_from_db()
+        self.assertEqual((gasto.importe, gasto.pactado), (Decimal('1400'), Decimal('1400')))
+
+    def test_hay_que_elegir_pactado_o_factura(self):
+        self.assertContains(self.client.post(self.url, self.datos(forma='')), 'Elige si es el precio pactado')
+        self.assertFalse(GastoSubcontrata.objects.exists())
+
+    def test_trabajo_que_no_existe(self):
+        self.assertContains(self.client.post(self.url, self.datos(trabajo='Zzz')), 'No hay ningún trabajo con ese nombre')
+        self.assertFalse(Subcontrata.objects.exists())
+
+    def test_desde_la_ficha_sale_el_trabajo_puesto_y_solo_lo_suyo(self):
+        self.client.post(self.url, self.datos())
+        self.client.post(self.url, self.datos(trabajo=self.terminada.nombre, empresa='Pladur'))
+        url = f'{self.url}?proyecto={self.obra.pk}'
+        respuesta = self.client.get(url)
+        self.assertEqual(respuesta.context['formulario']['trabajo'].value(), self.obra.nombre)
+        self.assertEqual([g.empresa.nombre for g in respuesta.context['gastos']], ['Energy'])
+        self.assertRedirects(self.client.post(url, self.datos()), url)
+
+    def test_filtrar_y_buscar(self):
+        self.client.post(self.url, self.datos())
+        self.client.post(self.url, self.datos(empresa='Pladur', forma='FAC', importe='200'))
+        respuesta = self.client.get(self.url, {'estado': 'PAC'})
+        self.assertEqual((len(respuesta.context['gastos']), respuesta.context['total']), (1, Decimal('1500')))
+        self.assertEqual(len(self.client.get(self.url, {'q': 'pladur'}).context['gastos']), 1)
+
+    def test_borrar(self):
+        self.client.post(self.url, self.datos())
+        self.client.post(reverse('gasto_subcontrata_eliminar', args=[GastoSubcontrata.objects.get().pk]))
+        self.assertFalse(GastoSubcontrata.objects.exists())
+
+    def test_un_operario_no_entra(self):
+        gasto = GastoSubcontrata.objects.create(proyecto=self.obra, empresa=subcontrata('Energy'), importe=Decimal('5'))
+        self.client.force_login(self.oficial)
+        self.client.post(self.url, self.datos())
+        self.client.post(reverse('gasto_subcontrata_editar', args=[gasto.pk]), self.datos())
+        self.client.post(reverse('gasto_subcontrata_eliminar', args=[gasto.pk]))
+        self.assertEqual(GastoSubcontrata.objects.get().importe, Decimal('5'))

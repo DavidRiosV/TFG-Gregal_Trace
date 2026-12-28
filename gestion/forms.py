@@ -175,7 +175,7 @@ class HorasForm(ApunteForm):
         self.fields['material'].queryset = horas
         self.fields['material'].label = 'Puesto'
         self.fields['material'].error_messages['invalid_choice'] = (
-            'Este puesto no se puede apuntar por horas. Las subcontratas se añaden en la ficha del trabajo, con su importe.')
+            'Este puesto no se puede apuntar por horas. Las subcontratas se añaden en Gestión → Subcontratas, con su importe.')
         if puesto_fijo:
             # El puesto va oculto: la plantilla solo lo enseña como texto
             self.fields['material'].widget = forms.HiddenInput()
@@ -510,7 +510,7 @@ class PuestoForm(forms.Form):
         if not nombre:
             raise forms.ValidationError('Escribe el nombre del puesto.')
         if f'Hora {nombre}'.lower().startswith(PUESTO_SUBCONTRATA.lower()):
-            raise forms.ValidationError('Las subcontratas no van por horas: se añaden en la ficha del trabajo, con su importe.')
+            raise forms.ValidationError('Las subcontratas no van por horas: se añaden en Gestión → Subcontratas, con su importe.')
         if Material.objects.filter(nombre__iexact=f'Hora {nombre}').exists():
             raise forms.ValidationError('Ya existe ese puesto.')
         return nombre
@@ -606,6 +606,25 @@ class EmpleadoForm(forms.ModelForm):
         return empleado
 
 
+def elegir_trabajo(texto, trabajos, si_no_hay):
+    """El trabajo que corresponde a lo escrito en un campo con sugerencias; ValidationError si no es uno solo."""
+    texto = ' '.join(texto.split())
+    buscado = sin_tildes(texto)
+    # 1) El nombre exacto (lo que pone la sugerencia al elegirla)
+    exactos = [t for t in trabajos if sin_tildes(t.nombre) == buscado]
+    if len(exactos) == 1:
+        return exactos[0]
+    # 2) Si no, lo escrito tiene que estar en un solo trabajo (código, nombre o cliente)
+    palabras = buscado.split()
+    coinciden = [t for t in trabajos if all(p in sin_tildes(f'{t.nombre} {t.cliente}') for p in palabras)]
+    if not coinciden:
+        raise forms.ValidationError(si_no_hay)
+    if len(coinciden) > 1:
+        raise forms.ValidationError(f'Hay {len(coinciden)} trabajos que coinciden con «{texto}». '
+                                    'Elige el que es de la lista de sugerencias.')
+    return coinciden[0]
+
+
 # ---------------------------------------------------------------------------
 # Agenda de empleados (Oficina): a qué trabajo va cada oficial o peón cada día
 # ---------------------------------------------------------------------------
@@ -638,23 +657,8 @@ class AsignacionForm(forms.ModelForm):
         self.trabajos = list(Proyecto.objects.filter(estado='PRO').order_by('tipo', 'nombre'))
 
     def clean_trabajo(self):
-        texto = ' '.join(self.cleaned_data['trabajo'].split())
-        buscado = sin_tildes(texto)
-        # 1) El nombre exacto (lo que pone la sugerencia al elegirla)
-        exactos = [t for t in self.trabajos if sin_tildes(t.nombre) == buscado]
-        if len(exactos) == 1:
-            proyecto = exactos[0]
-        else:
-            # 2) Si no, lo escrito tiene que estar en un solo trabajo (código, nombre o cliente)
-            palabras = buscado.split()
-            coinciden = [t for t in self.trabajos
-                         if all(p in sin_tildes(f'{t.nombre} {t.cliente}') for p in palabras)]
-            if not coinciden:
-                raise forms.ValidationError('No hay ningún trabajo abierto con ese nombre. Elige uno de la lista.')
-            if len(coinciden) > 1:
-                raise forms.ValidationError(f'Hay {len(coinciden)} trabajos que coinciden con «{texto}». '
-                                            'Elige el que es de la lista de sugerencias.')
-            proyecto = coinciden[0]
+        proyecto = elegir_trabajo(self.cleaned_data['trabajo'], self.trabajos,
+                                  'No hay ningún trabajo abierto con ese nombre. Elige uno de la lista.')
         self.instance.proyecto = proyecto
         return proyecto.nombre
 
@@ -879,26 +883,47 @@ class SubcontrataForm(forms.ModelForm):
 
 
 class GastoSubcontrataForm(forms.ModelForm):
-    # Se escribe y se elige de las sugerencias (<datalist> con la lista de subcontratas).
-    # Si no está en la lista, se añade al guardar
+    """Gasto de una subcontrata: se añade y se cambia solo en el apartado Subcontratas."""
+    # Trabajo y empresa se escriben y se eligen de las sugerencias (<datalist>).
+    # Si la empresa no está en la lista, se añade al guardar
+    trabajo = forms.CharField(label='Trabajo', max_length=200, error_messages={'required': 'Escribe y elige el trabajo.'},
+                              widget=forms.TextInput(attrs={'list': 'trabajos', 'autocomplete': 'off',
+                                                            'placeholder': 'Escribe el nombre, el código o el cliente'}))
     empresa = forms.CharField(label='Empresa', max_length=120, widget=forms.TextInput(
         attrs={'list': 'subcontratas', 'autocomplete': 'off', 'placeholder': 'Escribe o elige de la lista'}))
-    field_order = ['fecha', 'empresa', 'importe', 'concepto']
+    field_order = ['trabajo', 'empresa', 'forma', 'importe', 'fecha', 'concepto']
 
     class Meta:
         model = GastoSubcontrata
-        fields = ['fecha', 'importe', 'concepto']
+        fields = ['forma', 'importe', 'fecha', 'concepto']
         widgets = {
+            'forma': forms.RadioSelect(),
             'fecha': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
             'importe': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'inputmode': 'decimal'}),
             'concepto': forms.TextInput(attrs={'placeholder': 'Ej.: Falso techo planta baja'}),
         }
+        error_messages = {'forma': {'required': 'Elige si es el precio pactado o la factura recibida.'}}
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, proyecto=None, **kwargs):
+        """proyecto: el trabajo que sale ya puesto (al llegar desde su ficha)."""
         super().__init__(*args, **kwargs)
         self.empresa_nueva = False
+        # También los terminados: la factura puede llegar después
+        self.trabajos = list(Proyecto.objects.order_by('estado', 'tipo', 'nombre'))
+        self.subcontratas = Subcontrata.objects.all()
+        self.proyecto = self.instance.proyecto if self.instance.pk else proyecto
+        if self.proyecto:
+            self.initial['trabajo'] = self.proyecto.nombre
         if self.instance.pk:
             self.initial['empresa'] = self.instance.empresa.nombre
+        else:
+            self.initial['forma'] = None   # hay que elegirla: no se da ninguna por buena
+
+    def clean_trabajo(self):
+        texto = self.cleaned_data['trabajo']
+        if not (self.proyecto and texto == self.proyecto.nombre):
+            self.proyecto = elegir_trabajo(texto, self.trabajos, 'No hay ningún trabajo con ese nombre. Elige uno de la lista.')
+        return self.proyecto.nombre
 
     def clean_empresa(self):
         return limpiar_texto(self.cleaned_data['empresa'])
@@ -910,6 +935,9 @@ class GastoSubcontrataForm(forms.ModelForm):
             empresa = Subcontrata.objects.create(nombre=nombre)
             self.empresa_nueva = True
         self.instance.empresa = empresa
+        self.instance.proyecto = self.proyecto
+        if self.instance.forma == GastoSubcontrata.PACTADO:
+            self.instance.pactado = self.instance.importe
         return super().save(commit)
 
     def clean_importe(self):

@@ -271,32 +271,15 @@
                                 {% endif %}
                                 {% for g in gastos_subcontrata %}
                                     <li class="fila fila--economia">
-                                        <span class="fila__principal"><span class="fila__titulo">{{ g.empresa }} · {{ g.importe|floatformat:"2g" }} €</span><span class="fila__meta">{{ g.fecha|date:"d/m/Y" }}{% if g.concepto %} · {{ g.concepto }}{% endif %}</span></span>
-                                        <a class="boton-tabla" href="{% url 'economia_editar' 'subcontrata' g.pk %}" aria-label="Editar gasto de subcontrata" title="Editar">{% include "gestion/icono.html" with nombre="editar" %}</a>
-                                        <form method="post" action="{% url 'economia_eliminar' 'subcontrata' g.pk %}">{% csrf_token %}<button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Borrar gasto de subcontrata" onclick="return confirm('¿Borrar el gasto de {{ g.empresa|escapejs }}?')">{% include "gestion/icono.html" with nombre="borrar" %}</button></form>
+                                        <span class="fila__principal"><span class="fila__titulo">{{ g.empresa }} · {{ g.importe|floatformat:"2g" }} €{% if g.forma == 'PAC' %} <span class="etiqueta etiqueta--aviso">Pactado</span>{% endif %}</span><span class="fila__meta">{{ g.fecha|date:"d/m/Y" }}{% if g.concepto %} · {{ g.concepto }}{% endif %}</span></span>
                                     </li>
                                 {% endfor %}
                             </ul>
                         {% else %}
                             <p class="vacio">Sin subcontratas.</p>
                         {% endif %}
-                        <details class="economia-apuntes__nuevo"{% if formulario_subcontrata.errors %} open{% endif %}>
-                            <summary>Añadir gasto de subcontrata</summary>
-                            <form method="post" class="formulario" novalidate>
-                                {% csrf_token %}
-                                <input type="hidden" name="apunte" value="subcontrata">
-                                <datalist id="subcontratas">{% for s in subcontratas %}<option value="{{ s.nombre }}">{% endfor %}</datalist>
-                                <div class="formulario__fila">
-                                    {% include "gestion/campo_widget.html" with campo=formulario_subcontrata.empresa %}
-                                    {% include "gestion/campo_widget.html" with campo=formulario_subcontrata.importe %}
-                                </div>
-                                <div class="formulario__fila">
-                                    {% include "gestion/campo_widget.html" with campo=formulario_subcontrata.fecha %}
-                                    {% include "gestion/campo_widget.html" with campo=formulario_subcontrata.concepto %}
-                                </div>
-                                <button type="submit" class="boton">Añadir</button>
-                            </form>
-                        </details>
+                        {# Se añaden y se cambian solo en el apartado Subcontratas #}
+                        <p class="economia-apuntes__nuevo"><a href="{% url 'subcontratas' %}?proyecto={{ proyecto.pk }}">Añadir o cambiar en Subcontratas</a></p>
                     </section>
 
                     <section class="economia-apuntes__bloque">

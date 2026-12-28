@@ -31,7 +31,7 @@ class SubcontrataPorImporte(PruebaBase):
         self.assertNotIn(self.puesto, puestos)
         respuesta = self.client.post(self.ficha, {'apunte': 'horas', 'material': self.puesto.pk, 'campo': self.electricidad.pk,
                                                   'cantidad': '2', 'fecha': '2026-12-02'})
-        self.assertContains(respuesta, 'Las subcontratas se añaden en la ficha del trabajo')
+        self.assertContains(respuesta, 'Las subcontratas se añaden en Gestión → Subcontratas')
         self.assertEqual(self.obra.consumos.count(), 1)
 
     def test_tampoco_sin_conexion_ni_en_precios(self):

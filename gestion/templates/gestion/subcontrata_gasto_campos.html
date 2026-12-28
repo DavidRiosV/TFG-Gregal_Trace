@@ -1,0 +1,18 @@
+{# Campos del gasto de una subcontrata: los mismos al añadirlo y al editarlo #}
+{% csrf_token %}
+<datalist id="trabajos">{% for t in formulario.trabajos %}<option value="{{ t.nombre }}">{{ t.get_tipo_display }}{% if t.cliente %} · {{ t.cliente }}{% endif %}</option>{% endfor %}</datalist>
+<datalist id="subcontratas">{% for s in formulario.subcontratas %}<option value="{{ s.nombre }}">{{ s.oficio }}</option>{% endfor %}</datalist>
+{% include "gestion/campo_widget.html" with campo=formulario.trabajo %}
+{% include "gestion/campo_widget.html" with campo=formulario.empresa %}
+<div class="campo">
+    <span class="campo__titulo">{{ formulario.forma.label }}</span>
+    <div class="familias familias--formulario" role="radiogroup" aria-label="{{ formulario.forma.label }}">
+        {% for opcion in formulario.forma %}<label class="familia familia--opcion">{{ opcion.tag }} {{ opcion.choice_label }}</label>{% endfor %}
+    </div>
+    {% for error in formulario.forma.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
+</div>
+<div class="formulario__fila">
+    {% include "gestion/campo_widget.html" with campo=formulario.importe %}
+    {% include "gestion/campo_widget.html" with campo=formulario.fecha %}
+</div>
+{% include "gestion/campo_widget.html" with campo=formulario.concepto %}

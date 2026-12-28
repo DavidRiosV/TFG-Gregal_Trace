@@ -331,12 +331,18 @@ class Subcontrata(models.Model):
 
 
 class GastoSubcontrata(models.Model):
-    """Lo que se le paga a otra empresa por hacer parte del trabajo (pladur, albañilería, grúa...)."""
+    """Lo que se le paga a otra empresa por hacer parte del trabajo (pladur, albañilería, grúa...).
+    Cuenta como gasto desde que se pacta el precio. Al llegar la factura, su importe sustituye al pactado."""
+    PACTADO, FACTURA = 'PAC', 'FAC'
+    FORMAS = [(PACTADO, 'Precio pactado'), (FACTURA, 'Factura recibida')]
     proyecto = models.ForeignKey(Proyecto, on_delete=models.CASCADE, related_name='subcontratas')
     fecha = models.DateField('Fecha', default=timezone.now)
     empresa = models.ForeignKey(Subcontrata, on_delete=models.PROTECT, related_name='gastos', verbose_name='Empresa')
     concepto = models.CharField('Concepto', max_length=120, blank=True)
-    importe = models.DecimalField('Importe (€)', max_digits=10, decimal_places=2)
+    forma = models.CharField('Qué tienes', max_length=3, choices=FORMAS, default=FACTURA)
+    importe = models.DecimalField('Importe (€)', max_digits=10, decimal_places=2)   # lo que cuenta como gasto
+    # Lo que se pactó: se conserva al llegar la factura, para compararlos. Vacío si se apuntó ya con factura
+    pactado = models.DecimalField('Precio pactado (€)', max_digits=10, decimal_places=2, null=True, blank=True)
     creado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                    related_name='+')
 
