@@ -11,8 +11,17 @@
     </div>
     {% for error in formulario.forma.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
 </div>
+{# Por unidades: main.js enseña unidades y precio en vez del importe, y calcula el total #}
+<label class="casilla">{{ formulario.por_unidades }}<span><strong>{{ formulario.por_unidades.label }}</strong><span class="ayuda-campo">{{ formulario.por_unidades.help_text }}</span></span></label>
+<div data-unidades>
+    <div class="formulario__fila">
+        {% include "gestion/campo_widget.html" with campo=formulario.unidades %}
+        {% include "gestion/campo_widget.html" with campo=formulario.precio_unidad %}
+    </div>
+    <p class="ayuda-campo" data-unidades-total aria-live="polite"></p>
+</div>
 <div class="formulario__fila">
-    {% include "gestion/campo_widget.html" with campo=formulario.importe %}
+    <div data-importe-total>{% include "gestion/campo_widget.html" with campo=formulario.importe %}</div>
     {% include "gestion/campo_widget.html" with campo=formulario.fecha %}
 </div>
 {% include "gestion/campo_widget.html" with campo=formulario.concepto %}

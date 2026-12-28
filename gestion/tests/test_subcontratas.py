@@ -152,6 +152,57 @@ class PactadoYFactura(PruebaBase):
         self.assertEqual(GastoSubcontrata.objects.get().importe, Decimal('5'))
 
 
+class PrecioPorUnidad(PruebaBase):
+    """Como un material: unidades x precio. El importe se calcula al guardar."""
+    def setUp(self):
+        self.client.force_login(self.oficina)
+        self.url = reverse('subcontratas')
+
+    def datos(self, **cambios):
+        return {'trabajo': self.obra.nombre, 'empresa': 'Energy', 'forma': 'PAC', 'por_unidades': 'on', 'unidades': '120.5',
+                'precio_unidad': '18', 'importe': '', 'fecha': '2026-05-10', 'concepto': 'Falso techo', **cambios}
+
+    def test_el_importe_se_calcula(self):
+        # Aunque llegue otro importe, manda la cuenta
+        self.assertRedirects(self.client.post(self.url, self.datos(importe='7')), self.url)
+        gasto = GastoSubcontrata.objects.get()
+        self.assertEqual((gasto.importe, gasto.pactado), (Decimal('2169'), Decimal('2169')))
+        self.assertEqual(resumen(self.obra).gastado, Decimal('2169'))
+        for url in (self.url, reverse('detalle_proyecto', args=[self.obra.pk])):
+            self.assertContains(self.client.get(url), '120,50 ud × 18,00 €')
+
+    def test_desde_la_ficha(self):
+        self.client.post(reverse('detalle_proyecto', args=[self.obra.pk]), {'apunte': 'subcontrata', **self.datos()})
+        self.assertEqual(GastoSubcontrata.objects.get().importe, Decimal('2169'))
+
+    def test_faltan_datos(self):
+        respuesta = self.client.post(self.url, self.datos(unidades='', precio_unidad='0'))
+        self.assertContains(respuesta, 'Pon cuántas unidades son.')
+        self.assertContains(respuesta, 'Pon el precio de cada unidad.')
+        self.assertContains(self.client.post(self.url, self.datos(unidades='0.01', precio_unidad='0.01')), 'el importe no es válido')
+        self.assertContains(self.client.post(self.url, self.datos(unidades='99999999', precio_unidad='99')), 'el importe no es válido')
+        self.assertContains(self.client.post(self.url, self.datos(por_unidades='')), 'Pon el importe.')
+        self.assertFalse(GastoSubcontrata.objects.exists())
+
+    def test_la_factura_con_otras_unidades(self):
+        self.client.post(self.url, self.datos())
+        gasto = GastoSubcontrata.objects.get()
+        url = reverse('gasto_subcontrata_editar', args=[gasto.pk]) + '?factura=1'
+        formulario = self.client.get(url).context['formulario']
+        self.assertTrue(formulario['por_unidades'].value())
+        self.client.post(url, self.datos(forma='FAC', unidades='130'))
+        gasto.refresh_from_db()
+        self.assertEqual((gasto.importe, gasto.pactado), (Decimal('2340'), Decimal('2169')))
+
+    def test_pasar_a_importe_total(self):
+        self.client.post(self.url, self.datos())
+        gasto = GastoSubcontrata.objects.get()
+        self.client.post(reverse('gasto_subcontrata_editar', args=[gasto.pk]), self.datos(por_unidades='', importe='2000'))
+        gasto.refresh_from_db()
+        self.assertEqual((gasto.importe, gasto.unidades, gasto.precio_unidad), (Decimal('2000'), None, None))
+        self.assertNotContains(self.client.get(self.url), ' ud × ')
+
+
 class DesdeLaFicha(PruebaBase):
     """Las subcontratas se añaden, cambian y borran sin salir de la ficha del trabajo."""
     def setUp(self):

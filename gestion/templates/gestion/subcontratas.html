@@ -47,7 +47,7 @@
                     <li class="fila">
                         <span class="fila__principal">
                             <span class="fila__titulo">{{ g.empresa }} · {{ g.importe|floatformat:"2g" }} € <span class="etiqueta{% if g.forma == 'PAC' %} etiqueta--aviso{% endif %}">{% if g.forma == 'PAC' %}Pactado{% else %}Factura{% endif %}</span></span>
-                            <span class="fila__meta">{% if not proyecto %}<a href="{% url 'detalle_proyecto' g.proyecto_id %}#economia">{{ g.proyecto.nombre }}</a> · {% endif %}{{ g.fecha|date:"d/m/Y" }}{% if g.concepto %} · {{ g.concepto }}{% endif %}</span>
+                            <span class="fila__meta">{% if not proyecto %}<a href="{% url 'detalle_proyecto' g.proyecto_id %}#economia">{{ g.proyecto.nombre }}</a> · {% endif %}{{ g.fecha|date:"d/m/Y" }}{% if g.precio_unidad is not None %} · {{ g.unidades|floatformat:"-2g" }} ud × {{ g.precio_unidad|floatformat:"2g" }} €{% endif %}{% if g.concepto %} · {{ g.concepto }}{% endif %}</span>
                             {% if g.forma == 'FAC' and g.pactado is not None %}<span class="fila__meta">Se pactó en {{ g.pactado|floatformat:"2g" }} €</span>{% endif %}
                         </span>
                         {% if g.forma == 'PAC' %}

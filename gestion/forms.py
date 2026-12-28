@@ -1,5 +1,7 @@
 import os
 
+from decimal import Decimal, ROUND_HALF_UP
+
 from django import forms
 from django.core.validators import MaxLengthValidator
 from django.contrib.auth.password_validation import validate_password
@@ -925,13 +927,17 @@ class GastoSubcontrataForm(forms.ModelForm):
                                                             'placeholder': 'Escribe el nombre, el código o el cliente'}))
     empresa = forms.CharField(label='Empresa', max_length=120, widget=forms.TextInput(
         attrs={'list': 'subcontratas', 'autocomplete': 'off', 'placeholder': 'Escribe o elige de la lista'}))
-    field_order = ['trabajo', 'empresa', 'forma', 'importe', 'fecha', 'concepto']
+    por_unidades = forms.BooleanField(label='Precio por unidad', required=False,
+                                      help_text='Pones las unidades y el precio de cada una y el importe se calcula solo.')
+    field_order = ['trabajo', 'empresa', 'forma', 'por_unidades', 'unidades', 'precio_unidad', 'importe', 'fecha', 'concepto']
 
     class Meta:
         model = GastoSubcontrata
-        fields = ['forma', 'importe', 'fecha', 'concepto']
+        fields = ['forma', 'unidades', 'precio_unidad', 'importe', 'fecha', 'concepto']
         widgets = {
             'forma': forms.RadioSelect(),
+            'unidades': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'inputmode': 'decimal'}),
+            'precio_unidad': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'inputmode': 'decimal'}),
             'fecha': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
             'importe': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'inputmode': 'decimal'}),
             'concepto': forms.TextInput(attrs={'placeholder': 'Ej.: Falso techo planta baja'}),
@@ -945,6 +951,8 @@ class GastoSubcontrataForm(forms.ModelForm):
         # También los terminados: la factura puede llegar después
         self.trabajos = list(Proyecto.objects.order_by('estado', 'tipo', 'nombre'))
         self.subcontratas = Subcontrata.objects.all()
+        self.fields['importe'].required = False   # por unidades no se escribe: lo comprueba clean()
+        self.initial.setdefault('por_unidades', self.instance.precio_unidad is not None)
         self.proyecto = self.instance.proyecto if self.instance.pk else proyecto
         if self.proyecto:
             self.initial['trabajo'] = self.proyecto.nombre
@@ -976,8 +984,25 @@ class GastoSubcontrataForm(forms.ModelForm):
             self.instance.pactado = self.instance.importe
         return super().save(commit)
 
-    def clean_importe(self):
-        importe = self.cleaned_data['importe']
-        if importe is not None and importe <= 0:
-            raise forms.ValidationError('El importe tiene que ser mayor que 0.')
-        return importe
+    def clean(self):
+        datos = super().clean()
+        if datos.get('por_unidades'):
+            self._errors.pop('importe', None)   # no se ve: lo que hubiera escrito no cuenta
+            for campo, falta in (('unidades', 'Pon cuántas unidades son.'), ('precio_unidad', 'Pon el precio de cada unidad.')):
+                if campo not in self.errors and (datos.get(campo) is None or datos[campo] <= 0):
+                    self.add_error(campo, falta)
+            if 'unidades' not in self.errors and 'precio_unidad' not in self.errors:
+                importe = (datos['unidades'] * datos['precio_unidad']).quantize(Decimal('0.01'), ROUND_HALF_UP)
+                if not 0 < importe < 10 ** 8:
+                    self.add_error('unidades', 'Revisa las unidades y el precio: el importe no es válido.')
+                datos['importe'] = importe
+        else:
+            for campo in ('unidades', 'precio_unidad'):
+                self._errors.pop(campo, None)
+                datos[campo] = None
+            if 'importe' not in self.errors:
+                if datos.get('importe') is None:
+                    self.add_error('importe', 'Pon el importe.')
+                elif datos['importe'] <= 0:
+                    self.add_error('importe', 'El importe tiene que ser mayor que 0.')
+        return datos

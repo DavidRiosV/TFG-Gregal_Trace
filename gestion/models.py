@@ -392,6 +392,9 @@ class GastoSubcontrata(models.Model):
     importe = models.DecimalField('Importe (€)', max_digits=10, decimal_places=2)   # lo que cuenta como gasto
     # Lo que se pactó: se conserva al llegar la factura, para compararlos. Vacío si se apuntó ya con factura
     pactado = models.DecimalField('Precio pactado (€)', max_digits=10, decimal_places=2, null=True, blank=True)
+    # Solo si se cobra a un precio fijo por unidad (como un material): el importe es unidades x precio
+    unidades = models.DecimalField('Unidades', max_digits=10, decimal_places=2, null=True, blank=True)
+    precio_unidad = models.DecimalField('Precio por unidad (€)', max_digits=10, decimal_places=2, null=True, blank=True)
     creado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                    related_name='+')
 

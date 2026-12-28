@@ -633,3 +633,20 @@ if ("serviceWorker" in navigator) {
         });
     }
 })();
+
+// Subcontratas: con «Precio por unidad» se piden unidades y precio en vez del importe, y se ve el total
+document.querySelectorAll("[data-unidades]").forEach(function (zona) {
+    var formulario = zona.closest("form");
+    var casilla = formulario.querySelector('[name="por_unidades"]');
+    var importe = formulario.querySelector("[data-importe-total]");
+    var total = zona.querySelector("[data-unidades-total]");
+    function pintar() {
+        zona.style.display = casilla.checked ? "" : "none";
+        importe.style.display = casilla.checked ? "none" : "";
+        var cuenta = Number(formulario.elements.unidades.value) * Number(formulario.elements.precio_unidad.value);
+        total.textContent = cuenta > 0 ? "Importe: " + cuenta.toLocaleString("es-ES", { style: "currency", currency: "EUR", useGrouping: "always" }) : "";
+    }
+    formulario.addEventListener("input", pintar);
+    formulario.addEventListener("change", pintar);
+    pintar();
+});
