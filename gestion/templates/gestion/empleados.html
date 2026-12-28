@@ -101,9 +101,6 @@
     {% else %}
         <div class="vacio"><p>{% if busqueda %}Nadie coincide con «{{ busqueda }}».{% elif vista == 'oficina' %}No hay nadie de oficina. Da de alta el primero.{% else %}Todavía no hay oficiales ni peones. Da de alta el primero.{% endif %}</p></div>
     {% endif %}
-    {% if empleados %}
-        <p class="pagina__texto panel__nota">Quien tiene apuntes no se puede eliminar (se perderían sus horas): edítalo y desmarca «Puede entrar en la aplicación» para darle de baja.</p>
-    {% endif %}
 </section>
 
 {% include "gestion/volver.html" with volver_url=url_inicio volver_texto="Volver al inicio" %}
