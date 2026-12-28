@@ -1,0 +1,49 @@
+{% extends "gestion/principal.html" %}
+
+{% block titulo %}Contactos · Gregal Trace{% endblock %}
+
+{% block contenido %}
+{% url 'index' as url_inicio %}
+<header class="pagina">
+    {% include "gestion/migas.html" with miga_actual="Contactos" %}
+    <div class="pagina__fila">
+        <h1 class="pagina__titulo">Contactos</h1>
+        <div class="pagina__acciones">
+            <a class="boton" href="{{ url_nuevo }}">{% include "gestion/icono.html" with nombre="mas" %}{{ texto_nuevo }}</a>
+        </div>
+    </div>
+    <nav class="apartados" aria-label="Apartados de contactos">
+        <a class="apartado{% if apartado == 'clientes' %} apartado--activo{% endif %}" href="{% url 'contactos' 'clientes' %}"{% if apartado == 'clientes' %} aria-current="page"{% endif %}>Clientes</a>
+        <a class="apartado{% if apartado == 'proveedores' %} apartado--activo{% endif %}" href="{% url 'contactos' 'proveedores' %}"{% if apartado == 'proveedores' %} aria-current="page"{% endif %}>Proveedores</a>
+        <a class="apartado{% if apartado == 'subcontratas' %} apartado--activo{% endif %}" href="{% url 'contactos' 'subcontratas' %}"{% if apartado == 'subcontratas' %} aria-current="page"{% endif %}>Subcontratas</a>
+    </nav>
+</header>
+
+<section class="panel panel--lista">
+    <div class="barra-herramientas">
+        {% include "gestion/buscador.html" with texto_buscador="Buscar por nombre, teléfono o correo" %}
+    </div>
+    {% if filas %}
+        <ul class="filas">
+            {% for f in filas %}
+                <li class="fila">
+                    <span class="fila__principal">
+                        <span class="fila__titulo">{{ f.nombre }}</span>
+                        {% if f.detalle or f.direccion %}<span class="fila__meta">{{ f.detalle }}{% if f.detalle and f.direccion %} · {% endif %}{{ f.direccion }}</span>{% endif %}
+                        {% if f.telefono or f.correo %}<span class="fila__meta">{% if f.telefono %}<a href="tel:{{ f.telefono }}">{{ f.telefono }}</a>{% endif %}{% if f.telefono and f.correo %} · {% endif %}{% if f.correo %}<a href="mailto:{{ f.correo }}">{{ f.correo }}</a>{% endif %}</span>{% endif %}
+                        {% if f.uso or f.sin_datos %}<span class="fila__meta">{{ f.uso }}{% if f.sin_datos %} · sin datos{% endif %}</span>{% endif %}
+                    </span>
+                    <a class="boton-tabla" href="{{ f.url_editar }}" aria-label="Editar {{ f.nombre }}" title="Editar">{% include "gestion/icono.html" with nombre="editar" %}</a>
+                    {% if f.url_eliminar %}
+                        <form method="post" action="{{ f.url_eliminar }}">{% csrf_token %}<button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar {{ f.nombre }}" title="Eliminar" onclick="return confirm('¿Eliminar «{{ f.nombre|escapejs }}» de Contactos?')">{% include "gestion/icono.html" with nombre="borrar" %}</button></form>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <div class="vacio"><p>{% if busqueda %}Nadie coincide con «{{ busqueda }}».{% else %}Todavía no hay contactos.{% endif %}</p></div>
+    {% endif %}
+</section>
+
+{% include "gestion/volver.html" with volver_url=url_inicio volver_texto="Volver al inicio" %}
+{% endblock %}

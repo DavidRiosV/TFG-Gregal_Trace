@@ -1,0 +1,156 @@
+"""Contactos (Oficina): clientes, proveedores y subcontratas en un mismo sitio, con su teléfono y su correo.
+Salen también los clientes y proveedores ya escritos en trabajos y materiales, aunque aún no tengan datos."""
+from urllib.parse import urlencode
+
+from django.contrib import messages
+from django.contrib.auth.decorators import permission_required
+from django.db.models import Count
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+
+from ..forms import ContactoForm
+from ..models import clave_nombre, Contacto, Material, Proyecto, sin_tildes, Subcontrata
+from .comun import datos_menu
+
+__all__ = ['contactos', 'contacto_crear', 'contacto_editar', 'contacto_eliminar']
+
+APARTADOS = {'clientes': Contacto.CLIENTE, 'proveedores': Contacto.PROVEEDOR}
+# Dónde está escrito el nombre de cada tipo: modelo, campo y cómo se cuentan
+USOS = {
+    Contacto.CLIENTE: (Proyecto, 'cliente', 'trabajo', 'trabajos'),
+    Contacto.PROVEEDOR: (Material, 'proveedor', 'material', 'materiales'),
+}
+
+
+def slug_de(tipo):
+    return next(slug for slug, codigo in APARTADOS.items() if codigo == tipo)
+
+
+def usos_de(tipo):
+    """{clave del nombre: (nombre escrito, cuántas veces)} de los trabajos o materiales."""
+    modelo, campo, _, _ = USOS[tipo]
+    usos = {}
+    for fila in modelo.objects.exclude(**{campo: ''}).values(campo).annotate(n=Count('pk')).order_by('-n'):
+        clave = clave_nombre(fila[campo])
+        nombre, n = usos.get(clave, (fila[campo], 0))
+        usos[clave] = (nombre, n + fila['n'])
+    return usos
+
+
+def filas_de_contactos(tipo):
+    _, _, uno, varios = USOS[tipo]
+    usos = usos_de(tipo)
+    filas = []
+    for contacto in Contacto.objects.filter(tipo=tipo):
+        _, n = usos.pop(clave_nombre(contacto.nombre), ('', 0))
+        filas.append({'nombre': contacto.nombre, 'detalle': contacto.persona, 'telefono': contacto.telefono,
+                      'correo': contacto.correo, 'direccion': contacto.direccion, 'n': n,
+                      'url_editar': reverse('contacto_editar', args=[contacto.pk]),
+                      'url_eliminar': '' if n else reverse('contacto_eliminar', args=[contacto.pk])})
+    # Los que están escritos en trabajos o materiales y aún no tienen datos
+    for nombre, n in usos.values():
+        filas.append({'nombre': nombre, 'n': n, 'sin_datos': True,
+                      'url_editar': reverse('contacto_crear', args=[slug_de(tipo)]) + '?' + urlencode({'nombre': nombre})})
+    for fila in filas:
+        fila['uso'] = f"{fila['n']} {uno if fila['n'] == 1 else varios}" if fila['n'] else ''
+    return filas
+
+
+def filas_de_subcontratas():
+    filas = []
+    for s in Subcontrata.objects.annotate(n=Count('gastos__proyecto', distinct=True)):
+        filas.append({'nombre': s.nombre, 'detalle': s.oficio, 'telefono': s.telefono, 'correo': s.correo,
+                      'uso': f"{s.n} {'trabajo' if s.n == 1 else 'trabajos'}" if s.n else '',
+                      'url_editar': reverse('subcontrata_editar', args=[s.pk]) + '?contactos=1'})
+    return filas
+
+
+@permission_required('gestion.change_material')
+def contactos(request, apartado='clientes'):
+    if apartado == 'subcontratas':
+        filas = filas_de_subcontratas()
+        url_nuevo, texto_nuevo = reverse('lista_subcontratas'), 'Nueva subcontrata'
+    elif apartado in APARTADOS:
+        filas = filas_de_contactos(APARTADOS[apartado])
+        url_nuevo = reverse('contacto_crear', args=[apartado])
+        texto_nuevo = 'Nuevo cliente' if apartado == 'clientes' else 'Nuevo proveedor'
+    else:
+        raise Http404('Apartado no encontrado')
+    busqueda = request.GET.get('q', '').strip()
+    palabras = sin_tildes(busqueda).split()
+    campos = ('nombre', 'detalle', 'telefono', 'correo', 'direccion')
+    filas = [f for f in filas if all(p in sin_tildes(' '.join(f.get(c, '') for c in campos)) for p in palabras)]
+    filas.sort(key=lambda f: clave_nombre(f['nombre']))
+    return render(request, 'gestion/contactos.html', {
+        'filas': filas,
+        'apartado': apartado,
+        'url_nuevo': url_nuevo,
+        'texto_nuevo': texto_nuevo,
+        'busqueda': busqueda,
+        'nav_tipos': datos_menu(),
+        'seccion': 'contactos',
+    })
+
+
+def pagina_formulario(request, formulario, titulo, apartado):
+    return render(request, 'gestion/catalogo_form.html', {
+        'formulario': formulario,
+        'titulo': titulo,
+        'url_lista': reverse('contactos', args=[apartado]),
+        'texto_lista': 'Contactos',
+        'nav_tipos': datos_menu(),
+        'seccion': 'contactos',
+    })
+
+
+def cambiar_nombre(tipo, antes, ahora):
+    """Pone el nombre nuevo en los trabajos o materiales que tenían el anterior. Devuelve cuántos cambia."""
+    modelo, campo, _, _ = USOS[tipo]
+    pks = [pk for pk, nombre in modelo.objects.exclude(**{campo: ''}).exclude(**{campo: ahora}).values_list('pk', campo)
+           if clave_nombre(nombre) == clave_nombre(antes)]
+    return modelo.objects.filter(pk__in=pks).update(**{campo: ahora})
+
+
+@permission_required('gestion.change_material')
+def contacto_crear(request, apartado):
+    if apartado not in APARTADOS:
+        raise Http404('Apartado no encontrado')
+    tipo = APARTADOS[apartado]
+    # ?nombre=: el de un cliente o proveedor que ya está en uso y aún no tiene datos
+    nombre = request.GET.get('nombre', '')
+    formulario = ContactoForm(request.POST or None, instance=Contacto(tipo=tipo), initial={'nombre': nombre})
+    if request.method == 'POST' and formulario.is_valid():
+        contacto = formulario.save()
+        if nombre:
+            cambiar_nombre(tipo, nombre, contacto.nombre)
+        messages.success(request, f'«{contacto.nombre}» guardado en Contactos.')
+        return redirect('contactos', apartado)
+    titulo = f'Datos de «{nombre}»' if nombre else f'Nuevo {Contacto(tipo=tipo).get_tipo_display().lower()}'
+    return pagina_formulario(request, formulario, titulo, apartado)
+
+
+@permission_required('gestion.change_material')
+def contacto_editar(request, pk):
+    contacto = get_object_or_404(Contacto, pk=pk)
+    apartado, antes = slug_de(contacto.tipo), contacto.nombre
+    formulario = ContactoForm(request.POST or None, instance=contacto)
+    if request.method == 'POST' and formulario.is_valid():
+        formulario.save()
+        # Si no, los trabajos o materiales seguirían con el nombre anterior
+        cambiar_nombre(contacto.tipo, antes, contacto.nombre)
+        messages.success(request, f'«{contacto.nombre}» actualizado.')
+        return redirect('contactos', apartado)
+    return pagina_formulario(request, formulario, f'Editar «{antes}»', apartado)
+
+
+@permission_required('gestion.change_material')
+def contacto_eliminar(request, pk):
+    contacto = get_object_or_404(Contacto, pk=pk)
+    if request.method == 'POST':
+        if clave_nombre(contacto.nombre) in usos_de(contacto.tipo):
+            messages.error(request, f'«{contacto.nombre}» no se puede eliminar porque está en uso.')
+        else:
+            contacto.delete()
+            messages.success(request, f'«{contacto.nombre}» eliminado de Contactos.')
+    return redirect('contactos', slug_de(contacto.tipo))

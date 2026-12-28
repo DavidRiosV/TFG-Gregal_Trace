@@ -61,6 +61,10 @@
                     {% include "gestion/icono.html" with nombre="herramienta" %}
                     <span>Subcontratas</span>
                 </a>
+                <a class="menu__enlace{% if seccion == 'contactos' %} menu__enlace--activo{% endif %}" href="{% url 'contactos' %}"{% if seccion == 'contactos' %} aria-current="page"{% endif %}>
+                    {% include "gestion/icono.html" with nombre="agenda" %}
+                    <span>Contactos</span>
+                </a>
             {% endif %}
             {% if perms.gestion.change_albaran and perms.gestion.add_material %}
                 <a class="menu__enlace{% if seccion == 'por_revisar' %} menu__enlace--activo{% endif %}" href="{% url 'materiales_por_revisar' %}"{% if seccion == 'por_revisar' %} aria-current="page"{% endif %}>

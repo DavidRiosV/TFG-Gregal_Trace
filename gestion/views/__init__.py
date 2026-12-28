@@ -5,6 +5,7 @@ from .proyectos import *  # noqa: F401,F403
 from .apuntes import *  # noqa: F401,F403
 from .economia import *  # noqa: F401,F403
 from .subcontratas import *  # noqa: F401,F403
+from .contactos import *  # noqa: F401,F403
 from .microsoft import *  # noqa: F401,F403
 from .citas import *  # noqa: F401,F403
 from .albaranes import *  # noqa: F401,F403

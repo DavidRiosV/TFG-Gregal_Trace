@@ -36,7 +36,7 @@
     {% endif %}
 
     <details class="pestana-grupo">
-        <summary class="pestana{% if seccion == 'materiales' or seccion == 'subcontratas' or seccion == 'por_revisar' or seccion == 'precios_horas' or seccion == 'citas' or seccion == 'empleados' or seccion == 'albaranes' %} pestana--activa{% endif %}">
+        <summary class="pestana{% if seccion == 'materiales' or seccion == 'subcontratas' or seccion == 'contactos' or seccion == 'por_revisar' or seccion == 'precios_horas' or seccion == 'citas' or seccion == 'empleados' or seccion == 'albaranes' %} pestana--activa{% endif %}">
             {% include "gestion/icono.html" with nombre="materiales" %}<span>Gestión</span>
         </summary>
         <div class="pestana-grupo__panel">
@@ -44,6 +44,7 @@
             {% if perms.gestion.change_material %}
                 <a class="pestana-grupo__enlace{% if seccion == 'materiales' or seccion == 'precios_horas' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'lista_materiales' %}">{% include "gestion/icono.html" with nombre="materiales" %}<span>Materiales</span></a>
                 <a class="pestana-grupo__enlace{% if seccion == 'subcontratas' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'subcontratas' %}">{% include "gestion/icono.html" with nombre="herramienta" %}<span>Subcontratas</span></a>
+                <a class="pestana-grupo__enlace{% if seccion == 'contactos' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'contactos' %}">{% include "gestion/icono.html" with nombre="agenda" %}<span>Contactos</span></a>
             {% endif %}
             {% if perms.gestion.change_albaran and perms.gestion.add_material %}
                 <a class="pestana-grupo__enlace{% if seccion == 'por_revisar' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'materiales_por_revisar' %}">{% include "gestion/icono.html" with nombre="hecho" %}<span>Por revisar</span>{% if num_por_revisar %}<span class="pestana-grupo__numero">{{ num_por_revisar }}</span>{% endif %}</a>

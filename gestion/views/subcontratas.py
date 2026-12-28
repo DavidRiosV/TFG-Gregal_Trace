@@ -141,18 +141,21 @@ def lista_subcontratas(request):
 def subcontrata_editar(request, pk):
     subcontrata = get_object_or_404(Subcontrata, pk=pk)
     nombre = subcontrata.nombre
+    # Se puede llegar desde Contactos: se vuelve al mismo sitio
+    contactos = request.GET.get('contactos') == '1'
+    url_volver = reverse('contactos', args=['subcontratas']) if contactos else reverse('lista_subcontratas')
     formulario = SubcontrataForm(request.POST or None, instance=subcontrata)
     if request.method == 'POST' and formulario.is_valid():
         formulario.save()
         messages.success(request, f'Subcontrata «{subcontrata.nombre}» actualizada.')
-        return redirect('lista_subcontratas')
+        return redirect(url_volver)
     return render(request, 'gestion/catalogo_form.html', {
         'formulario': formulario,
         'titulo': f'Editar «{nombre}»',
-        'url_lista': reverse('lista_subcontratas'),
-        'texto_lista': 'Empresas',
+        'url_lista': url_volver,
+        'texto_lista': 'Contactos' if contactos else 'Empresas',
         'nav_tipos': datos_menu(),
-        'seccion': 'subcontratas',
+        'seccion': 'contactos' if contactos else 'subcontratas',
     })
 
 

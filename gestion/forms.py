@@ -1,9 +1,10 @@
 import os
 
 from django import forms
+from django.core.validators import MaxLengthValidator
 from django.contrib.auth.password_validation import validate_password
 
-from .models import Asignacion, Certificacion, GastoSubcontrata, Ingreso, Kilometraje, NotaVehiculo, RevisionVehiculo, Vehiculo, Albaran, CampoHora, Categoria, Cita, Consumo, Material, Nota, Proyecto, Tipo, Usuario, FORMATOS_ALBARAN, buscar_materiales, puestos_de_horas, PUESTO_SUBCONTRATA, sin_tildes, Subcontrata
+from .models import clave_nombre, Contacto, Asignacion, Certificacion, GastoSubcontrata, Ingreso, Kilometraje, NotaVehiculo, RevisionVehiculo, Vehiculo, Albaran, CampoHora, Categoria, Cita, Consumo, Material, Nota, Proyecto, Tipo, Usuario, FORMATOS_ALBARAN, buscar_materiales, puestos_de_horas, PUESTO_SUBCONTRATA, sin_tildes, Subcontrata
 from .tipos import CERTIFICACIONES
 
 
@@ -17,7 +18,8 @@ def limpiar_cliente(cliente):
     # Si ya existe el mismo cliente con otras mayúsculas («juan pérez» y «Juan Pérez»), se usa el que ya existe
     cliente = limpiar_texto(cliente)
     if cliente:
-        existente = Proyecto.objects.filter(cliente__iexact=cliente).values_list('cliente', flat=True).first()
+        existente = (Proyecto.objects.filter(cliente__iexact=cliente).values_list('cliente', flat=True).first()
+                     or Contacto.objects.filter(tipo=Contacto.CLIENTE, nombre__iexact=cliente).values_list('nombre', flat=True).first())
         if existente:
             return existente
     return cliente
@@ -417,7 +419,9 @@ class MaterialForm(forms.ModelForm):
         # Proveedor: si ya existe escrito con otras mayúsculas, se usa el que ya hay
         proveedor = limpiar_texto(self.cleaned_data.get('proveedor', ''))
         if proveedor:
-            existente = Material.objects.filter(proveedor__iexact=proveedor).values_list('proveedor', flat=True).first()
+            existente = (Material.objects.filter(proveedor__iexact=proveedor).values_list('proveedor', flat=True).first()
+                         or Contacto.objects.filter(tipo=Contacto.PROVEEDOR, nombre__iexact=proveedor)
+                         .values_list('nombre', flat=True).first())
             proveedor = existente or proveedor
         self.cleaned_data['proveedor'] = proveedor
         return self.cleaned_data
@@ -861,6 +865,29 @@ class IngresoForm(forms.ModelForm):
         if importe is not None and importe <= 0:
             raise forms.ValidationError('El importe tiene que ser mayor que 0.')
         return importe
+
+
+class ContactoForm(forms.ModelForm):
+    """Cliente o proveedor (Oficina). El tipo lo pone la vista en la instancia."""
+    class Meta:
+        model = Contacto
+        fields = ['nombre', 'persona', 'telefono', 'correo', 'direccion']
+        widgets = {'telefono': forms.TextInput(attrs={'type': 'tel', 'inputmode': 'tel'})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.tipo == Contacto.PROVEEDOR:
+            self.fields['nombre'].max_length = 100   # lo que cabe en el proveedor de un material
+            self.fields['nombre'].validators.append(MaxLengthValidator(100))
+            self.fields['nombre'].widget.attrs['maxlength'] = 100
+
+    def clean_nombre(self):
+        nombre = limpiar_texto(self.cleaned_data['nombre'])
+        otros = Contacto.objects.filter(tipo=self.instance.tipo).exclude(pk=self.instance.pk)
+        repetido = next((o for o in otros if clave_nombre(o.nombre) == clave_nombre(nombre)), None)
+        if repetido:
+            raise forms.ValidationError(f'«{repetido.nombre}» ya está en Contactos.')
+        return nombre
 
 
 class SubcontrataForm(forms.ModelForm):

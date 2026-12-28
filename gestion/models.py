@@ -139,6 +139,11 @@ def sin_tildes(texto):
     return ''.join(c for c in unicodedata.normalize('NFD', texto) if unicodedata.category(c) != 'Mn').lower()
 
 
+def clave_nombre(nombre):
+    """Para saber si dos nombres son el mismo: sin tildes, mayúsculas ni espacios de más."""
+    return ' '.join(sin_tildes(nombre).split())
+
+
 def buscar_materiales(materiales, texto):
     """Materiales cuyo nombre o proveedor contiene todas las palabras buscadas, sin importar tildes
     («valvula 1/2» encuentra «Válvula de esfera 1/2"»)."""
@@ -308,6 +313,26 @@ class Ingreso(models.Model):
         return f'{self.proyecto.nombre} · {self.fecha:%d/%m/%Y} · {self.importe} €'
 
 
+class Contacto(models.Model):
+    """Datos de un cliente o de un proveedor. Los trabajos y los materiales guardan solo el nombre (texto libre,
+    también llega de Notion): el contacto es suyo si se llama igual. Las subcontratas tienen su propia lista."""
+    CLIENTE, PROVEEDOR = 'CLI', 'PRO'
+    TIPOS = [(CLIENTE, 'Cliente'), (PROVEEDOR, 'Proveedor')]
+    tipo = models.CharField(max_length=3, choices=TIPOS)
+    nombre = models.CharField('Nombre', max_length=150)
+    persona = models.CharField('Persona de contacto', max_length=120, blank=True)
+    telefono = models.CharField('Teléfono', max_length=30, blank=True)
+    correo = models.EmailField('Correo', blank=True)
+    direccion = models.CharField('Dirección', max_length=200, blank=True)
+
+    class Meta:
+        ordering = ['nombre']
+        constraints = [models.UniqueConstraint(fields=['tipo', 'nombre'], name='contacto_unico')]
+
+    def __str__(self):
+        return self.nombre
+
+
 class Subcontrata(models.Model):
     """Empresa que hace parte de un trabajo (pladur, grúa, excavación...). Se elige de esta lista al añadir el gasto."""
     nombre = models.CharField('Nombre', max_length=120, unique=True)
@@ -326,8 +351,7 @@ class Subcontrata(models.Model):
     @classmethod
     def buscar_nombre(cls, nombre):
         """La subcontrata con ese nombre, sin importar tildes, mayúsculas ni espacios de más; None si no está."""
-        clave = ' '.join(sin_tildes(nombre).split())
-        return next((s for s in cls.objects.all() if ' '.join(sin_tildes(s.nombre).split()) == clave), None)
+        return next((s for s in cls.objects.all() if clave_nombre(s.nombre) == clave_nombre(nombre)), None)
 
 
 class GastoSubcontrata(models.Model):

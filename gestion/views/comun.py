@@ -4,7 +4,7 @@ from urllib.parse import urlencode
 from django.db.models import Count, Q
 from django.urls import reverse
 
-from ..models import Categoria, Material, Proyecto, Tipo
+from ..models import clave_nombre, Categoria, Contacto, Material, Proyecto, Tipo
 
 
 # Apartados de listado: traduce la palabra de la URL al código guardado en la base de datos
@@ -35,14 +35,21 @@ def datos_menu():
     return nav_tipos
 
 
+def con_contactos(tipo, usados):
+    # Los nombres de Contactos y los ya usados, sin repetir (de dos formas de escribirlo, vale la de Contactos)
+    nombres = {clave_nombre(n): n for n in usados}
+    nombres.update({clave_nombre(n): n for n in Contacto.objects.filter(tipo=tipo).values_list('nombre', flat=True)})
+    return [nombres[clave] for clave in sorted(nombres)]
+
+
 def clientes_existentes():
-    # Clientes ya escritos en algún proyecto, para sugerirlos al crear o editar (<datalist>)
-    return Proyecto.objects.exclude(cliente='').values_list('cliente', flat=True).distinct().order_by('cliente')
+    # Clientes de Contactos o ya escritos en algún proyecto, para sugerirlos al crear o editar (<datalist>)
+    return con_contactos(Contacto.CLIENTE, Proyecto.objects.exclude(cliente='').values_list('cliente', flat=True))
 
 
 def proveedores_existentes():
-    # Proveedores ya escritos en algún material, para sugerirlos al crear o editar (<datalist>)
-    return Material.objects.exclude(proveedor='').values_list('proveedor', flat=True).distinct().order_by('proveedor')
+    # Proveedores de Contactos o ya escritos en algún material, para sugerirlos al crear o editar (<datalist>)
+    return con_contactos(Contacto.PROVEEDOR, Material.objects.exclude(proveedor='').values_list('proveedor', flat=True))
 
 
 def slug_del_tipo(proyecto):

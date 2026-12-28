@@ -62,6 +62,12 @@ urlpatterns = [
     path('subcontratas/empresas/', views.lista_subcontratas, name='lista_subcontratas'),
     path('subcontrata/<int:pk>/editar/', views.subcontrata_editar, name='subcontrata_editar'),
     path('subcontrata/<int:pk>/eliminar/', views.subcontrata_eliminar, name='subcontrata_eliminar'),
+    # Contactos: clientes, proveedores y subcontratas
+    path('contactos/', views.contactos, name='contactos'),
+    path('contactos/<int:pk>/editar/', views.contacto_editar, name='contacto_editar'),
+    path('contactos/<int:pk>/eliminar/', views.contacto_eliminar, name='contacto_eliminar'),
+    path('contactos/<slug:apartado>/', views.contactos, name='contactos'),
+    path('contactos/<slug:apartado>/nuevo/', views.contacto_crear, name='contacto_crear'),
     # Vehículos: kilometraje, revisiones (taller e ITV) y anotaciones
     path('vehiculos/', views.lista_vehiculos, name='lista_vehiculos'),
     path('vehiculos/nuevo/', views.vehiculo_crear, name='vehiculo_crear'),
