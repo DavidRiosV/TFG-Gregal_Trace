@@ -7,10 +7,11 @@ from django.db.models import Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
-from ..economia import anios_de_proyecto, material_por_clase, reparto_presupuesto, resumen
+from ..economia import anios_de_proyecto, en_cuotas, material_por_clase, reparto_presupuesto, resumen
 from ..forms import AlbaranForm, CertificacionForm, CitaForm, ConsumoForm, EconomiaForm, GastoSubcontrataForm, HorasForm, IngresoForm, NotaForm
 from ..lector import lanzar_lecturas
 from ..models import Certificacion, Consumo, GastoSubcontrata, horas_texto, Ingreso, Material, Nota, precio_hora, Proyecto, Usuario
+from ..tipos import CUOTAS
 from .comun import datos_menu, filtros_material, slug_del_tipo, url_con_filtros
 
 
@@ -281,6 +282,9 @@ def detalle_proyecto(request, pk):
                                         'importes': [float(g['importe']) for g in materiales['grupos']],
                                         'porcentajes': [float(g['porcentaje']) for g in materiales['grupos']]}
         contexto['formulario_economia'] = formulario_economia
+        # Mantenimientos: cuánto sería cada mes si el importe se paga en 12 cuotas
+        if cobros is CUOTAS and proyecto.presupuesto:
+            contexto['cuotas_mensuales'] = en_cuotas(proyecto.presupuesto)
         contexto['reparto'] = reparto_presupuesto(economia)
         # Estructura de gastos (queso) y avance de la obra (barras), en la página «Presupuesto»
         partes = [('Materiales', economia.material), ('Trabajadores', economia.mano_obra), ('Subcontratas', economia.en_subcontratas)]

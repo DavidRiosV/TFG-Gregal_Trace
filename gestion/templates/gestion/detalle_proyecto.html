@@ -464,6 +464,7 @@
                             {% csrf_token %}
                             <input type="hidden" name="apunte" value="economia">
                             {% include "gestion/campo_widget.html" with campo=formulario_economia.presupuesto %}
+                            {% if cuotas_mensuales %}<p class="ayuda-campo">En {{ cuotas_mensuales.meses }} cuotas: <strong>{{ cuotas_mensuales.cuota|floatformat:"2g" }} € al mes</strong>{% if cuotas_mensuales.ultima != cuotas_mensuales.cuota %} (la última, {{ cuotas_mensuales.ultima|floatformat:"2g" }} €){% endif %}.</p>{% endif %}
                             <button type="submit" class="boton">Guardar</button>
                         </form>
                     </section>

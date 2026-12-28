@@ -269,6 +269,12 @@ def meses_de_proyecto(proyecto):
     return resultado
 
 
+def en_cuotas(importe, meses=12):
+    """Un importe pagado en cuotas mensuales iguales, al céntimo. La última lleva lo que sobra del redondeo."""
+    cuota = (importe / meses).quantize(Decimal('0.01'))
+    return {'meses': meses, 'cuota': cuota, 'ultima': importe - cuota * (meses - 1)}
+
+
 def reparto_presupuesto(economia):
     """Cómo se reparte el presupuesto: materiales, trabajadores, subcontratas y lo que queda (beneficio).
     Si lo gastado pasa del presupuesto, no queda beneficio y se indica la pérdida."""
