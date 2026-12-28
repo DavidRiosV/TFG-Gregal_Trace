@@ -1883,6 +1883,7 @@ a.agenda__cuerpo:hover .agenda__titulo { color: var(--verde-accion); text-decora
 .rol--3 { background: #FFF3D6; color: #8A5A00; }
 .rol--2 { background: #E7EEF8; color: #2F5C8F; }
 .rol--4 { background: #EEE8F7; color: #5B3F8C; }
+.rol--5 { background: #E0F2F1; color: #1F6360; }
 
 .estado-empleado { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
 .estado-empleado::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--verde-marca); }
@@ -1903,6 +1904,7 @@ a.agenda__cuerpo:hover .agenda__titulo { color: var(--verde-accion); text-decora
 :where(:root[data-tema="oscuro"]) .rol--3 { background: #3A2E12; color: #F2C76B; }
 :where(:root[data-tema="oscuro"]) .rol--2 { background: #1A2A38; color: #8DBCE6; }
 :where(:root[data-tema="oscuro"]) .rol--4 { background: #2A2238; color: #C2A8EC; }
+:where(:root[data-tema="oscuro"]) .rol--5 { background: #14302F; color: #7FCFC9; }
 :where(:root[data-tema="oscuro"]) .panel--peligro { border-color: #5A2A24; }
 
 @media (max-width: 760px) {

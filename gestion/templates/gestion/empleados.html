@@ -19,7 +19,7 @@
     {# Los dos apartados: obra (oficiales y peones) y oficina #}
     <nav class="apartados" aria-label="Apartados de empleados">
         <a class="apartado{% if vista == 'obra' %} apartado--activo{% endif %}" href="{% url 'lista_empleados' %}"{% if vista == 'obra' %} aria-current="page"{% endif %}>Oficiales y peones</a>
-        <a class="apartado{% if vista == 'oficina' %} apartado--activo{% endif %}" href="{% url 'empleados_oficina' %}"{% if vista == 'oficina' %} aria-current="page"{% endif %}>Oficina</a>
+        <a class="apartado{% if vista == 'oficina' %} apartado--activo{% endif %}" href="{% url 'empleados_oficina' %}"{% if vista == 'oficina' %} aria-current="page"{% endif %}>Oficina e ingenieros</a>
     </nav>
 </header>
 
@@ -99,7 +99,7 @@
             </table>
         </div>
     {% else %}
-        <div class="vacio"><p>{% if busqueda %}Nadie coincide con «{{ busqueda }}».{% elif vista == 'oficina' %}No hay nadie de oficina. Da de alta el primero.{% else %}Todavía no hay oficiales ni peones. Da de alta el primero.{% endif %}</p></div>
+        <div class="vacio"><p>{% if busqueda %}Nadie coincide con «{{ busqueda }}».{% elif vista == 'oficina' %}No hay nadie de oficina ni ingenieros. Da de alta el primero.{% else %}Todavía no hay oficiales ni peones. Da de alta el primero.{% endif %}</p></div>
     {% endif %}
 </section>
 

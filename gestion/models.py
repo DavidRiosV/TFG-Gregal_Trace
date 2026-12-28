@@ -17,15 +17,19 @@ class Usuario(AbstractUser):
     OFICINA = 2
     PEON = 3
     ADMIN = 4
+    INGENIERO = 5
     OPERARIO = OFICIAL   # nombre antiguo, para el código que aún lo usa
     ROLES = (
         (OFICIAL, 'Oficial'),
         (PEON, 'Peón'),
         (OFICINA, 'Oficina'),
+        (INGENIERO, 'Ingeniero'),
         (ADMIN, 'Administrador'),
     )
     # Los que trabajan en obra: apuntan horas, notas y albaranes
     ROLES_OPERARIO = (OFICIAL, PEON)
+    # Los que gestionan. El ingeniero tiene, por ahora, los mismos permisos que Oficina (grupo «Oficina»)
+    ROLES_OFICINA = (OFICINA, INGENIERO)
     # Por defecto Oficial (un rol con pocos permisos)
     rol = models.PositiveSmallIntegerField(choices=ROLES, default=OFICIAL)
     # Móvil del empleado, para avisarle por WhatsApp cuando se le agenda un trabajo

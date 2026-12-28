@@ -546,12 +546,13 @@ class TarifaForm(forms.Form):
 # Empleados (Oficina): alta, edición y baja de oficiales y peones
 # ---------------------------------------------------------------------------
 class EmpleadoForm(forms.ModelForm):
-    """Datos de un empleado (oficial, peón u oficina). Las cuentas solo las crea Oficina:
+    """Datos de un empleado (oficial, peón, oficina o ingeniero). Las cuentas solo las crea Oficina:
     ya no hay registro público. La contraseña es obligatoria al crearlo;
     al editarlo solo se cambia si se escribe una nueva."""
     rol = forms.TypedChoiceField(
         label='Rol', coerce=int, widget=forms.RadioSelect(),
-        choices=[(Usuario.OFICIAL, 'Oficial'), (Usuario.PEON, 'Peón'), (Usuario.OFICINA, 'Oficina')],
+        choices=[(Usuario.OFICIAL, 'Oficial'), (Usuario.PEON, 'Peón'), (Usuario.OFICINA, 'Oficina'),
+                 (Usuario.INGENIERO, 'Ingeniero')],
     )
     password1 = forms.CharField(label='Contraseña', required=False, strip=False, widget=forms.PasswordInput())
     password2 = forms.CharField(label='Repite la contraseña', required=False, strip=False, widget=forms.PasswordInput())
@@ -744,7 +745,7 @@ class VehiculoForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         # Responsable: cualquier empleado en activo (oficial, peón u Oficina)
         self.fields['responsable'].queryset = Usuario.objects.filter(
-            rol__in=(*Usuario.ROLES_OPERARIO, Usuario.OFICINA), is_active=True).order_by('first_name', 'last_name')
+            rol__in=(*Usuario.ROLES_OPERARIO, *Usuario.ROLES_OFICINA), is_active=True).order_by('first_name', 'last_name')
         self.fields['responsable'].label_from_instance = lambda u: u.get_full_name() or u.username
         self.fields['responsable'].empty_label = 'Sin responsable'
 

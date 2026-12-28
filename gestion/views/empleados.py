@@ -21,9 +21,11 @@ from .comun import datos_menu
 # Empleados (Oficina): Oficina da de alta, edita y da de baja a oficiales, peones
 # y a la gente de oficina. Nadie se crea la cuenta él mismo (ya no hay registro público).
 # ---------------------------------------------------------------------------
-ROLES_EN_URL = {'oficial': Usuario.OFICIAL, 'peon': Usuario.PEON, 'oficina': Usuario.OFICINA}
+ROLES_EN_URL = {'oficial': Usuario.OFICIAL, 'peon': Usuario.PEON, 'oficina': Usuario.OFICINA,
+                'ingeniero': Usuario.INGENIERO}
 # Grupo de permisos de cada rol (grupos.json)
-GRUPOS_ROL = {Usuario.OFICIAL: 'Operarios', Usuario.PEON: 'Operarios', Usuario.OFICINA: 'Oficina'}
+GRUPOS_ROL = {Usuario.OFICIAL: 'Operarios', Usuario.PEON: 'Operarios', Usuario.OFICINA: 'Oficina',
+              Usuario.INGENIERO: 'Oficina'}
 
 
 def empleados_gestionables():
@@ -38,7 +40,7 @@ def guardar_empleado(formulario):
     with transaction.atomic():
         empleado = formulario.save()
         # Perfil: el de su rol. Si ha cambiado de rol, se quita el otro
-        if empleado.rol == Usuario.OFICINA:
+        if empleado.rol in Usuario.ROLES_OFICINA:
             Operario.objects.filter(usuario=empleado).delete()
             Oficina.objects.get_or_create(usuario=empleado)
         else:
@@ -112,7 +114,7 @@ def lista_empleados(request):
 
 @permission_required('gestion.view_usuario')
 def empleados_oficina(request):
-    empleados = (empleados_gestionables().filter(rol=Usuario.OFICINA)
+    empleados = (empleados_gestionables().filter(rol__in=Usuario.ROLES_OFICINA)
                  .annotate(num_apuntes=Count('consumos'))
                  .order_by('-is_active', 'first_name', 'last_name'))
     return render(request, 'gestion/empleados.html', {
@@ -125,7 +127,7 @@ def empleados_oficina(request):
 
 
 def url_lista_de(empleado):
-    return 'empleados_oficina' if empleado.rol == Usuario.OFICINA else 'lista_empleados'
+    return 'empleados_oficina' if empleado.rol in Usuario.ROLES_OFICINA else 'lista_empleados'
 
 
 @permission_required('gestion.add_usuario')
@@ -159,11 +161,11 @@ def empleado_editar(request, pk):
     es_el_mismo = empleado == request.user
     if request.method == 'POST':
         formulario = EmpleadoForm(request.POST, instance=empleado)
-        # Uno mismo no puede quitarse el acceso ni el rol de Oficina: se quedaría sin poder gestionar nada
+        # Uno mismo no puede quitarse el acceso ni un rol de gestión (Oficina o Ingeniero): se quedaría sin poder gestionar nada
         if es_el_mismo and formulario.is_valid():
             if not formulario.cleaned_data['is_active']:
                 formulario.add_error('is_active', 'No puedes quitarte el acceso a ti mismo.')
-            if formulario.cleaned_data['rol'] != Usuario.OFICINA:
+            if formulario.cleaned_data['rol'] not in Usuario.ROLES_OFICINA:
                 formulario.add_error('rol', 'No puedes quitarte el rol de Oficina a ti mismo.')
         if formulario.is_valid():
             try:
