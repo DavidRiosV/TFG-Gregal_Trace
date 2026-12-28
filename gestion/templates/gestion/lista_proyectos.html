@@ -39,6 +39,12 @@
                         <span class="fila__meta">
                             {% if proyecto.cliente %}<span class="fila__cliente">{{ proyecto.cliente }}</span> · {% endif %}Inicio {{ proyecto.fecha_inicio|date:"d/m/Y" }}{% if proyecto.fecha_fin %}, fin {{ proyecto.fecha_fin|date:"d/m/Y" }}{% endif %}
                         </span>
+                        {# Resumen económico (solo Oficina), si ya hay algún ingreso o gasto #}
+                        {% with e=proyecto.economia %}
+                            {% if e and e.gastado or e and e.ingreso_real is not None %}
+                                <span class="fila__meta">Ingresos {% if e.ingreso_real is not None %}{{ e.ingreso_real|floatformat:"0g" }} €{% else %}—{% endif %} · Gastos {{ e.gastado|floatformat:"0g" }} € · Margen {% if e.margen is not None %}<span{% if e.margen < 0 %} class="importe--negativo"{% endif %}>{{ e.margen|floatformat:"1" }} %</span>{% else %}—{% endif %}</span>
+                            {% endif %}
+                        {% endwith %}
                     </span>
                     {# Próxima cita junto al estado (en ámbar si es hoy o mañana). Los proyectos van ordenados por ella #}
                     {% with cita=proyecto.siguiente_cita %}

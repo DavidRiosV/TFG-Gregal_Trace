@@ -9,6 +9,7 @@ from django.db.models import F, Min, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
+from ..economia import completar, con_importes
 from ..forms import ProyectoForm, UrgenciaForm
 from ..models import Cita, Proyecto
 from .comun import clientes_existentes, datos_menu, slug_del_tipo, TIPOS
@@ -53,6 +54,12 @@ def lista_proyectos(request, tipo):
         siguientes.setdefault(cita.proyecto_id, cita)
     for proyecto in proyectos:
         proyecto.siguiente_cita = siguientes.get(proyecto.pk)
+
+    # Resumen económico de cada proyecto de la página, en una sola consulta. Solo Oficina (los operarios no ven importes)
+    if request.user.has_perm('gestion.change_material'):
+        importes = {p.pk: completar(p) for p in con_importes(Proyecto.objects.filter(pk__in=[p.pk for p in proyectos]))}
+        for proyecto in proyectos:
+            proyecto.economia = importes.get(proyecto.pk)
 
     return render(request, 'gestion/lista_proyectos.html', {
         'proyectos': proyectos,
