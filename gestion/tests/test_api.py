@@ -94,6 +94,26 @@ class PruebasApi(PruebaBase):
         self.assertEqual(self.post_json('api_trabajo', {'numero': 'INT26092', 'nombre': 'x',
                                                         'fecha_inicio': 'ayer'}).status_code, 400)
 
+    def test_proyecto_de_ingenieria_con_su_estado(self):
+        datos = {'numero': 'ING26001', 'nombre': 'PA Local', 'tipo': 'Ingeniería', 'estado': 'TER',
+                 'fecha_inicio': '2026-01-13', 'fecha_fin': '2026-02-05'}
+        proyecto = Proyecto.objects.get(pk=self.post_json('api_trabajo', datos).json()['id'])
+        self.assertEqual((proyecto.tipo, proyecto.estado, str(proyecto.fecha_fin)), ('ING', 'TER', '2026-02-05'))
+        # Al repetirlo no se cambia el estado que haya puesto Oficina
+        Proyecto.objects.filter(pk=proyecto.pk).update(estado='PRO', fecha_fin=None)
+        self.post_json('api_trabajo', datos)
+        proyecto.refresh_from_db()
+        self.assertEqual((proyecto.estado, proyecto.fecha_fin), ('PRO', None))
+
+    def test_estado_por_defecto_y_estado_o_fechas_que_no_valen(self):
+        datos = {'numero': 'ING26002', 'nombre': 'PA Bar', 'tipo': 'ING'}
+        self.assertEqual(self.post_json('api_trabajo', dict(datos, estado='XXX')).status_code, 400)
+        self.assertEqual(self.post_json('api_trabajo', dict(datos, estado='TER', fecha_fin='ayer')).status_code, 400)
+        self.assertEqual(self.post_json('api_trabajo', dict(datos, estado='TER', fecha_inicio='2026-03-02',
+                                                            fecha_fin='2026-03-01')).status_code, 400)
+        proyecto = Proyecto.objects.get(pk=self.post_json('api_trabajo', dict(datos, fecha_fin='2026-03-01')).json()['id'])
+        self.assertEqual((proyecto.estado, proyecto.fecha_fin), ('PRO', None))   # solo los terminados llevan fecha de fin
+
     def test_sube_el_albaran_a_su_trabajo_una_sola_vez(self):
         self.obra.numero = 'INT26087'
         self.obra.save()

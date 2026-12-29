@@ -22,7 +22,8 @@ __all__ = ['api_trabajo', 'api_albaran']
 
 # Lo que puede llegar como tipo desde Notion: el código o el nombre
 TIPOS_API = {'OBR': 'OBR', 'OBRA': 'OBR', 'INT': 'INT', 'INTERVENCION': 'INT', 'INTERVENCIÓN': 'INT',
-             'MAN': 'MAN', 'MANTENIMIENTO': 'MAN', 'URG': 'URG', 'URGENCIA': 'URG'}
+             'MAN': 'MAN', 'MANTENIMIENTO': 'MAN', 'URG': 'URG', 'URGENCIA': 'URG',
+             'ING': 'ING', 'INGENIERIA': 'ING', 'INGENIERÍA': 'ING'}
 
 # Usuario que figura como autor de lo que entra por n8n. No puede iniciar sesión
 USUARIO_AUTOMATICO = 'automatico'
@@ -64,7 +65,8 @@ def normalizar_numero(numero):
 def api_trabajo(request):
     """Crea el trabajo de una intervención de Notion. JSON:
     {"numero": "INT26087", "nombre": "FV Baterías Sa Sinia", "cliente": "Stephan Herman",
-     "tipo": "Obra", "fecha_inicio": "2026-12-21", "descripcion": "..."}
+     "tipo": "Obra", "fecha_inicio": "2026-12-21", "descripcion": "...", "estado": "TER", "fecha_fin": "2026-12-28"}
+    «estado» (PRE, PRO, TER o REC; si falta, en proceso) y «fecha_fin» solo cuentan al crearlo.
     Si no hay ningún trabajo con ese número lo crea (201). Si ya existe y lo creó n8n, le pone el nombre y el
     cliente que tenga ahora en Notion (n8n lo llama cada vez que se edita la página, también a medio escribir);
     si lo creó Oficina a mano, no lo toca (200)."""
@@ -101,12 +103,20 @@ def api_trabajo(request):
     tipo = TIPOS_API.get(str(datos.get('tipo') or '').strip().upper(), 'INT')
     try:
         fecha = date.fromisoformat(str(datos.get('fecha_inicio'))[:10]) if datos.get('fecha_inicio') else date.today()
+        fecha_fin = date.fromisoformat(str(datos.get('fecha_fin'))[:10]) if datos.get('fecha_fin') else None
     except ValueError:
-        return JsonResponse({'error': '«fecha_inicio» tiene que ser AAAA-MM-DD'}, status=400)
+        return JsonResponse({'error': '«fecha_inicio» y «fecha_fin» tienen que ser AAAA-MM-DD'}, status=400)
+    estado = str(datos.get('estado') or 'PRO').strip().upper()
+    if estado not in dict(Proyecto.ESTADOS):
+        return JsonResponse({'error': '«estado» tiene que ser PRE, PRO, TER o REC'}, status=400)
+    if estado != 'TER':
+        fecha_fin = None
+    elif fecha_fin and fecha_fin < fecha:
+        return JsonResponse({'error': '«fecha_fin» no puede ser anterior a «fecha_inicio»'}, status=400)
     # El nombre lleva delante el número, como los trabajos creados a mano: «INT26087 · FV Baterías Sa Sinia»
     proyecto = Proyecto.objects.create(
         numero=numero, nombre=nombre_completo, cliente=cliente,
-        tipo=tipo, fecha_inicio=fecha, descripcion=str(datos.get('descripcion') or '').strip(),
+        tipo=tipo, fecha_inicio=fecha, estado=estado, fecha_fin=fecha_fin, descripcion=str(datos.get('descripcion') or '').strip(),
         creado_por=usuario_automatico())
     return JsonResponse({'id': proyecto.pk, 'creado': True}, status=201)
 
