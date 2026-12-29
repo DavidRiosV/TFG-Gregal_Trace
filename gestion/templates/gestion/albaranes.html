@@ -41,7 +41,7 @@
             <li class="lectura-albaran">
                 <form method="post" action="{% url 'albaran_asignar' albaran.pk %}" class="linea-albaran__elegir sin-obra__asignar">
                     {% csrf_token %}
-                    <select name="proyecto" data-buscar aria-label="Trabajo de «{{ albaran.descripcion|default:albaran.nombre_archivo }}»" required>
+                    <select name="proyecto" aria-label="Trabajo de «{{ albaran.descripcion|default:albaran.nombre_archivo }}»" required>
                         <option value="">¿De qué trabajo es?</option>
                         {% for tipo, trabajos in trabajos_abiertos %}
                             <optgroup label="{{ tipo }}">

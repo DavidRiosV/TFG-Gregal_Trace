@@ -58,6 +58,7 @@
             formulario.elements.categoria.value = ultimaFamilia();
             opciones.style.display = "none";
             opciones.after(formulario);
+            Desplegables.preparar(formulario);
             formulario.elements.categoria.focus();
             return;
         }

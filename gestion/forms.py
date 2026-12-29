@@ -384,7 +384,6 @@ class CitaGestionForm(CitaForm):
         trabajos = trabajos.order_by('nombre')
         self.fields['proyecto'].queryset = trabajos
         self.fields['proyecto'].widget.choices = trabajos_agrupados(trabajos)
-        self.fields['proyecto'].widget.attrs['data-buscar'] = ''   # con buscador (desplegables.js)
 
 
 # ---------------------------------------------------------------------------

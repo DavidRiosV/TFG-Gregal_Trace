@@ -3162,6 +3162,7 @@ a.flujo__linea:hover { text-decoration: underline; }
 .desplegable { position: relative; display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; }
 .desplegable input { cursor: pointer; text-overflow: ellipsis; }
 .desplegable input:focus { cursor: text; }
+.desplegable input::placeholder { color: var(--texto-suave); }   /* «Todas» o «Sin tipo» también es una respuesta: que se lea bien */
 .desplegable::after {
     content: ""; flex: none; width: 7px; height: 7px; margin: -4px 4px 0 0;
     border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none;

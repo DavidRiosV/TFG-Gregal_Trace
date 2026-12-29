@@ -1,6 +1,6 @@
 // Desplegables con buscador: al pulsarlos se abre la lista, agrupada por tipos, y al escribir se queda en
 // lo que coincide (sin tildes, en cualquier orden). Vale para dos casos:
-//   · <select data-buscar>: solo se puede elegir algo de la lista. El <select> sigue ahí, escondido, y es lo que se envía.
+//   · Todos los <select>: solo se puede elegir algo de la lista. El <select> sigue ahí, escondido, y es lo que se envía.
 //   · <input list="...">: campo con sugerencias (<datalist>). Con data-solo-lista en el <datalist>, hay que elegir una;
 //     sin él se puede escribir algo nuevo (un cliente o una empresa que no estaba).
 // Sin JavaScript quedan los del navegador, que también funcionan.
@@ -18,6 +18,11 @@ var Desplegables = (function () {
         return elemento;
     }
     function esSelect(lista) { return lista.tagName === "SELECT"; }
+    // La opción sin valor («Todas», «Sin tipo»): si se puede dejar así, sale la primera de la lista
+    function opcionVacia(select) {
+        return Array.prototype.find.call(select.options, function (o) { return !o.value; });
+    }
+    function sinRayas(texto) { return /^-*$/.test(texto) ? "" : texto; }   // Django pone «---------»
     function textoElegido(select) {
         var opcion = select.options[select.selectedIndex];
         return opcion && opcion.value ? opcion.textContent.trim() : "";
@@ -25,7 +30,8 @@ var Desplegables = (function () {
 
     // ---------- La lista ----------
     function leerOpciones(lista) {
-        return Array.prototype.filter.call(lista.querySelectorAll("option"), function (o) { return o.value; }).map(function (o) {
+        // Las escondidas o apagadas no se pueden elegir (los tipos de otra familia, por ejemplo)
+        var opciones = Array.prototype.filter.call(lista.querySelectorAll("option"), function (o) { return o.value && !o.hidden && !o.disabled; }).map(function (o) {
             var grupo = o.parentElement.tagName === "OPTGROUP" ? o.parentElement.label : "";
             // En un <select> el texto es el nombre; en un <datalist> el nombre es el valor y el texto, una aclaración
             var nombre = esSelect(lista) ? o.textContent.trim() : o.value;
@@ -33,12 +39,15 @@ var Desplegables = (function () {
             return { valor: o.value, nombre: nombre, detalle: detalle === nombre ? "" : detalle, grupo: grupo,
                      buscar: sinTildes(nombre + " " + detalle + " " + grupo) };
         });
+        var vacia = esSelect(lista) && !lista.required && opcionVacia(lista);
+        if (vacia) { opciones.unshift({ valor: "", nombre: sinRayas(vacia.textContent.trim()) || "Sin elegir", detalle: "", grupo: "", buscar: "" }); }
+        return opciones;
     }
 
     function coincidencias() {
         var palabras = actual.escribiendo ? sinTildes(actual.entrada.value).split(/\s+/).filter(Boolean) : [];
         return actual.opciones.filter(function (o) {
-            return palabras.every(function (p) { return o.buscar.indexOf(p) !== -1; });
+            return (o.valor || !palabras.length) && palabras.every(function (p) { return o.buscar.indexOf(p) !== -1; });
         });
     }
 
@@ -130,7 +139,7 @@ var Desplegables = (function () {
     function elegir(opcion) {
         var entrada = actual.entrada, lista = actual.lista;
         cerrar();
-        entrada.value = opcion.nombre;
+        entrada.value = opcion.valor ? opcion.nombre : "";
         if (esSelect(lista)) {
             lista.value = opcion.valor;
             lista.dispatchEvent(new Event("change", { bubbles: true }));
@@ -147,7 +156,7 @@ var Desplegables = (function () {
         if (panel && actual.entrada === entrada) {
             var vacio = !entrada.value.trim();
             if (actual.escribiendo && actual.soloLista && !vacio && actual.visibles.length === 1) { elegir(actual.visibles[0]); return; }
-            if (actual.escribiendo && vacio && esSelect(lista) && lista.value) {
+            if (actual.escribiendo && vacio && esSelect(lista) && lista.value && opcionVacia(lista)) {
                 lista.value = "";
                 lista.dispatchEvent(new Event("change", { bubbles: true }));
             }
@@ -189,20 +198,32 @@ var Desplegables = (function () {
         });
     }
 
-    // ---------- <select data-buscar>: delante se pone el campo donde se escribe ----------
+    // ---------- <select>: delante se pone el campo donde se escribe ----------
+    // Su nombre para el lector de pantalla. La etiqueta puede tener el <select> dentro: sus opciones no cuentan
+    function nombreDe(select) {
+        var etiqueta = select.labels && select.labels[0];
+        if (select.getAttribute("aria-label") || !etiqueta) { return select.getAttribute("aria-label"); }
+        var copia = etiqueta.cloneNode(true);
+        copia.querySelectorAll("select").forEach(function (s) { s.remove(); });
+        return copia.textContent.trim();
+    }
+
     function prepararSelect(select) {
-        if (select.dataset.buscar === "listo") { return; }
-        select.dataset.buscar = "listo";
+        if (select.dataset.desplegable) { return; }
+        select.dataset.desplegable = "listo";
         var caja = crear("span", select.closest(".entrada") ? "desplegable" : "desplegable entrada desplegable--suelto");
         var entrada = document.createElement("input");
-        var etiqueta = select.labels && select.labels[0];
+        var titulo = nombreDe(select);
         entrada.type = "text";
         function ponerAyuda() {
-            var primera = select.options[0];
-            entrada.placeholder = primera && !primera.value ? primera.textContent.trim() : "Elige…";
+            var vacia = opcionVacia(select);
+            entrada.placeholder = vacia && sinRayas(vacia.textContent.trim()) || "Elige…";
+            // Con pocas opciones no hace falta escribir: en el móvil no se abre el teclado, que taparía la lista
+            entrada.inputMode = select.options.length > 8 ? "text" : "none";
         }
         ponerAyuda();
-        entrada.setAttribute("aria-label", select.getAttribute("aria-label") || (etiqueta ? etiqueta.textContent.trim() : entrada.placeholder));
+        entrada.setAttribute("aria-label", titulo || entrada.placeholder);
+        entrada.disabled = select.disabled;
         select.before(caja);
         caja.appendChild(entrada);
         caja.appendChild(select);
@@ -213,13 +234,19 @@ var Desplegables = (function () {
         select.addEventListener("focus", function () { entrada.focus(); });
         function alDia() { if (document.activeElement !== entrada) { entrada.value = textoElegido(select); } }
         select.addEventListener("change", function () { entrada.value = textoElegido(select); });
+        // Cuando otro código de la página le pone un valor, también se ve
+        var valor = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value");
+        Object.defineProperty(select, "value", {
+            get: function () { return valor.get.call(select); },
+            set: function (nuevo) { valor.set.call(select, nuevo); entrada.value = textoElegido(select); },
+        });
         new MutationObserver(function () { ponerAyuda(); alDia(); }).observe(select, { childList: true });   // la página sin conexión lo rellena después
         if (select.form) { select.form.addEventListener("reset", function () { setTimeout(alDia); }); }
         alDia();
         conectar(entrada, select);
     }
 
-    function preparar(raiz) { raiz.querySelectorAll("select[data-buscar]").forEach(prepararSelect); }
+    function preparar(raiz) { raiz.querySelectorAll("select:not([multiple])").forEach(prepararSelect); }
 
     // ---------- <input list>: se prepara al entrar en él (en Almacén hay uno por material) ----------
     document.addEventListener("focusin", function (evento) {

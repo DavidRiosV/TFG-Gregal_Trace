@@ -1,5 +1,5 @@
 """Elegir un trabajo: siempre con buscador y agrupado por tipo. El buscador lo pone desplegables.js sobre
-los <select data-buscar> y los campos con sugerencias; aquí se comprueba lo que recibe del servidor."""
+los <select> y los campos con sugerencias; aquí se comprueba lo que recibe del servidor."""
 from django.urls import reverse
 
 from gestion.forms import agrupar_por_tipo
@@ -28,7 +28,7 @@ class ElegirTrabajo(PruebaBase):
 
     def test_cita_con_un_solo_campo_y_tambien_ingenieria(self):
         respuesta = self.client.get(reverse('lista_citas'))
-        self.assertContains(respuesta, 'data-buscar')
+        self.assertContains(respuesta, 'js/desplegables.js')
         self.assertNotContains(respuesta, 'data-filtrar-select')
         self.assertContains(respuesta, '<optgroup label="Ingeniería">')
         self.assertContains(respuesta, 'INT26040 · Cala Blanca · Hotel Mar')
@@ -57,7 +57,6 @@ class ElegirTrabajo(PruebaBase):
     def test_albaran_sin_obra(self):
         Albaran.objects.create(archivo='albaranes/x.pdf', subido_por=self.oficina)
         respuesta = self.client.get(reverse('lista_albaranes'))
-        self.assertContains(respuesta, 'data-buscar')
         self.assertEqual(self.grupos(respuesta), ['Obras', 'Intervenciones'])
 
     def test_la_pagina_sin_conexion_lleva_el_buscador(self):
