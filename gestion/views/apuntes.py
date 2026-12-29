@@ -7,8 +7,8 @@ from django.db.models import Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
-from ..economia import anios_de_proyecto, en_cuotas, material_por_clase, reparto_presupuesto, resumen
-from ..forms import AlbaranForm, CertificacionForm, CitaForm, ConsumoForm, EconomiaForm, GastoSubcontrataForm, HorasForm, IngresoForm, NotaForm
+from ..economia import anios_de_proyecto, en_cuotas, estimado_y_real, material_por_clase, reparto_presupuesto, resumen
+from ..forms import AlbaranForm, CertificacionForm, CitaForm, ConsumoForm, EconomiaForm, EstimacionForm, GastoSubcontrataForm, HorasForm, IngresoForm, NotaForm
 from ..lector import lanzar_lecturas
 from ..models import Certificacion, Consumo, horas_texto, Ingreso, Material, Nota, precio_hora, Proyecto, puesto_ingeniero, Usuario
 from ..tipos import CUOTAS
@@ -131,6 +131,8 @@ def detalle_proyecto(request, pk):
     # auto_id: la página tiene varios formularios con «fecha» e «importe»
     opciones_subcontrata = {'proyecto': proyecto, 'con_trabajo': False, 'auto_id': 'subcontrata_%s'}
     formulario_subcontrata = GastoSubcontrataForm(**opciones_subcontrata)
+    opciones_estimacion = {'proyecto': proyecto, 'auto_id': 'estimar_%s'}
+    formulario_estimacion = None   # se crea abajo: solo lo ve Oficina
     # Pestaña que se abre al cargar: Balance en Oficina; los operarios, Horas si pueden apuntar o Apuntes.
     # Si un formulario vuelve con errores, se abre su pestaña
     if request.user.has_perm('gestion.change_material'):
@@ -192,6 +194,16 @@ def detalle_proyecto(request, pk):
             formulario_subcontrata = GastoSubcontrataForm(request.POST, **opciones_subcontrata)
             if formulario_subcontrata.is_valid():
                 guardar_gasto(request, formulario_subcontrata)
+                return redirect(reverse('detalle_proyecto', args=[proyecto.pk]) + '#economia')
+
+        elif enviado == 'estimacion' and request.user.has_perm('gestion.change_material'):
+            # Pestaña «Presupuestar»: lo que se piensa gastar en cada campo (Oficina)
+            pestana = 'presupuestar'
+            formulario_estimacion = EstimacionForm(request.POST, **opciones_estimacion)
+            if formulario_estimacion.is_valid():
+                formulario_estimacion.save()
+                messages.success(request, 'Presupuesto de gastos guardado. Abajo, en «Estimado y real», lo tienes comparado con lo gastado.'
+                                 if proyecto.estimaciones.exists() else 'Presupuesto de gastos vacío: no hay nada que comparar.')
                 return redirect(reverse('detalle_proyecto', args=[proyecto.pk]) + '#economia')
 
         elif enviado == 'nota' and request.user.has_perm('gestion.add_nota'):
@@ -304,6 +316,8 @@ def detalle_proyecto(request, pk):
         contexto['grafico_material'] = {'nombres': [g['nombre'] for g in materiales['grupos']],
                                         'importes': [float(g['importe']) for g in materiales['grupos']],
                                         'porcentajes': [float(g['porcentaje']) for g in materiales['grupos']]}
+        contexto['formulario_estimacion'] = formulario_estimacion or EstimacionForm(**opciones_estimacion)
+        contexto['estimado'] = estimado_y_real(proyecto)
         contexto['formulario_economia'] = formulario_economia
         # Mantenimientos: cuánto sería cada mes si el importe se paga en 12 cuotas
         if cobros is CUOTAS and proyecto.presupuesto:

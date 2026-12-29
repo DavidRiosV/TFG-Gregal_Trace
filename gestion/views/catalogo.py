@@ -233,6 +233,8 @@ def categoria_eliminar(request, pk):
         # PROTECT: no se puede borrar una familia que aún tiene materiales o tipos
         if categoria.materiales.exists() or categoria.tipos.exists():
             messages.error(request, f'«{categoria.nombre}» no se puede eliminar porque tiene materiales o tipos. Pásalos antes a otra familia.')
+        elif categoria.estimaciones.exists():
+            messages.error(request, f'«{categoria.nombre}» no se puede eliminar porque está en la pestaña «Presupuestar» de algún trabajo.')
         else:
             categoria.delete()
             messages.success(request, f'Familia «{categoria.nombre}» eliminada.')
@@ -424,7 +426,9 @@ def campo_hora_eliminar(request, pk):
     campo = get_object_or_404(CampoHora, pk=pk)
     if request.method == 'POST':
         num_apuntes = campo.consumos.count()
-        if num_apuntes:
+        if campo.estimaciones.exists():
+            messages.error(request, f'«{campo.nombre}» no se puede eliminar porque está en la pestaña «Presupuestar» de algún trabajo.')
+        elif num_apuntes:
             messages.error(request, f'«{campo.nombre}» no se puede eliminar porque tiene {num_apuntes} apuntes de horas.')
         else:
             nombre = campo.nombre

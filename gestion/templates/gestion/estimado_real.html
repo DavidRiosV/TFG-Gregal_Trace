@@ -1,0 +1,22 @@
+{# Balance: lo que se pensaba gastar (pestaña «Presupuestar») frente a lo gastado. Recibe: estimado #}
+<section class="estimado">
+    <div class="estimado__cabecera">
+        <h3 class="economia__titulo">Estimado y real</h3>
+        <a href="#presupuestar" data-ir-pestana="presupuestar">{% if estimado %}Cambiar lo estimado{% else %}Presupuestar{% endif %}</a>
+    </div>
+    {% if estimado %}
+        <table class="estimado__tabla">
+            <thead><tr><th scope="col">Campo</th><th scope="col" class="num">Estimado</th><th scope="col" class="num">Real</th><th scope="col" class="num">Diferencia</th></tr></thead>
+            {% for g in estimado.grupos %}
+                <tbody>
+                    {% if g.nombre != g.filas.0.nombre %}{% include "gestion/estimado_fila.html" with f=g clase="grupo" %}{% endif %}
+                    {% for f in g.filas %}{% if g.nombre == f.nombre %}{% include "gestion/estimado_fila.html" with clase="grupo" %}{% else %}{% include "gestion/estimado_fila.html" with clase="campo" %}{% endif %}{% endfor %}
+                </tbody>
+            {% endfor %}
+            <tfoot>{% include "gestion/estimado_fila.html" with f=estimado.total clase="total" %}</tfoot>
+        </table>
+        {% if estimado.beneficio is not None %}<p class="ayuda-campo">{% if not estimado.perdida %}Si gastas lo estimado, ganas <strong>{{ estimado.beneficio|floatformat:"2g" }} €</strong> ({{ estimado.margen|floatformat:"1" }} % del presupuesto acordado).{% else %}Lo estimado pasa del presupuesto acordado en <strong class="importe--negativo">{{ estimado.perdida|floatformat:"2g" }} €</strong>.{% endif %}</p>{% endif %}
+    {% else %}
+        <p class="vacio">Todavía no has presupuestado lo que vas a gastar en este trabajo.</p>
+    {% endif %}
+</section>

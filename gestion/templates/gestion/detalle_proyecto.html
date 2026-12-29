@@ -97,6 +97,7 @@
     <div class="pestanas-proyecto__barra" role="tablist" aria-label="Apartados del proyecto">
         {% if economia %}
             <a class="pestana-proyecto" href="#economia" role="tab" data-pestana="economia">{% include "gestion/icono.html" with nombre="euro" %}<span>{% if ingenieria %}Subcontratas{% else %}Balance{% endif %}</span></a>
+            <a class="pestana-proyecto" href="#presupuestar" role="tab" data-pestana="presupuestar">{% include "gestion/icono.html" with nombre="calculadora" %}<span>Presupuestar</span></a>
         {% endif %}
         {% if puede_apuntar %}
             <a class="pestana-proyecto" href="#horas" role="tab" data-pestana="horas">{% include "gestion/icono.html" with nombre="reloj" %}<span>{% if ingenieria %}Ingeniero{% else %}Horas{% endif %}</span></a>
@@ -231,6 +232,8 @@
                 {% endif %}
 
                 {% endif %}
+
+                {% include "gestion/estimado_real.html" %}
 
                 {# ---------- Certificaciones, anticipos o cuotas; subcontratas; otros ingresos; presupuesto. En Ingeniería, solo subcontratas ---------- #}
                 <div class="economia-apuntes">
@@ -491,6 +494,33 @@
                 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
                 <script src="{% static 'js/grafico_trabajo.js' %}?v=11" defer></script>
                 {% endif %}
+            </div>
+        </div>
+        {# Presupuestar (Oficina): lo que se piensa gastar en cada campo; se compara en Balance #}
+        <div class="pestanas-proyecto__panel" id="presupuestar" role="tabpanel">
+            <h2 class="panel__titulo pestanas-proyecto__titulo">Presupuestar</h2>
+            <div class="panel__cuerpo">
+                <p class="ayuda-campo">Pon lo que crees que vas a gastar en cada campo, sin IVA. Deja vacío lo que no toque. En {% if ingenieria %}Subcontratas{% else %}Balance{% endif %} lo verás comparado con lo gastado de verdad.</p>
+                <form method="post" class="formulario estimar" novalidate data-estimar{% if proyecto.presupuesto %} data-presupuesto="{{ proyecto.presupuesto|stringformat:'f' }}"{% endif %}>
+                    {% csrf_token %}
+                    <input type="hidden" name="apunte" value="estimacion">
+                    {% for grupo in formulario_estimacion.grupos %}
+                        <fieldset class="estimar__grupo">
+                            <legend class="estimar__titulo"><span>{{ grupo.nombre }}</span><strong data-estimar-grupo></strong></legend>
+                            {% for campo in grupo.campos %}
+                                <div class="estimar__fila">
+                                    <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                                    <div class="entrada{% if campo.errors %} entrada--error{% endif %}">{{ campo }}<span aria-hidden="true">€</span></div>
+                                    {% for error in campo.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
+                                </div>
+                            {% endfor %}
+                        </fieldset>
+                    {% endfor %}
+                    <div class="estimar__pie">
+                        <p class="estimar__total" aria-live="polite"><span>Total previsto</span><strong data-estimar-total></strong><small data-estimar-beneficio></small></p>
+                        <button type="submit" class="boton">Guardar</button>
+                    </div>
+                </form>
             </div>
         </div>
     {% endif %}

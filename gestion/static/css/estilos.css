@@ -3106,3 +3106,49 @@ a.flujo__linea:hover { text-decoration: underline; }
     .flujo__mes--vacio:not(.flujo__mes--actual) { padding: 8px 14px; }
     .flujo__mes--vacio:not(.flujo__mes--actual) .flujo__linea:not(.flujo__saldo) { display: none; }
 }
+
+/* --- Presupuestar y «Estimado y real» --- */
+.estimar { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; align-items: start; margin-top: 14px; }
+.estimar__grupo { min-width: 0; margin: 0; padding: 14px 16px; border: 1px solid var(--linea); border-radius: 10px; }
+.estimar__titulo { float: left; width: 100%; display: flex; justify-content: space-between; gap: 10px; margin-bottom: 10px; padding: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.estimar__fila { clear: both; display: grid; grid-template-columns: 1fr 140px; gap: 4px 12px; align-items: center; padding: 5px 0; }
+.estimar__fila label { margin: 0; font-size: 14px; font-weight: 500; }
+.estimar__fila input { width: 100%; min-width: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.estimar__fila .error-campo { grid-column: 1 / -1; margin: 0; }
+.estimar__pie { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.estimar__total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; }
+.estimar__total strong { font-size: 22px; font-variant-numeric: tabular-nums; }
+.estimar__total small { color: var(--texto-suave); font-size: 13px; }
+.estimado { margin-bottom: 20px; padding: 14px 16px; border: 1px solid var(--linea); border-radius: 10px; }
+.estimado__cabecera { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 14px; }
+.estimado__cabecera .economia__titulo { margin: 0 0 8px; }
+.estimado .vacio, .estimado .ayuda-campo { margin-bottom: 0; }
+.estimado__tabla { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.estimado__tabla th, .estimado__tabla td { padding: 8px 6px; border-bottom: 1px solid var(--linea); text-align: left; vertical-align: top; }
+.estimado__tabla .num { text-align: right; }
+.estimado__tabla thead th { color: var(--texto-suave); font-size: 12px; font-weight: 600; }
+.estimado__tabla thead th:first-child { width: 34%; }
+.estimado__fila--campo th { padding-left: 18px; font-weight: 500; }
+.estimado__fila--grupo, .estimado__fila--total { font-weight: 700; }
+.estimado__fila--total th, .estimado__fila--total td { border-top: 2px solid var(--linea); border-bottom: 0; }
+.estimado__barra { display: block; height: 5px; margin-top: 6px; border-radius: 999px; background: var(--fondo); overflow: hidden; }
+.estimado__barra span { display: block; height: 100%; border-radius: 999px; background: var(--verde-accion); }
+.estimado__fila--pasada .estimado__barra span { background: var(--rojo); }
+.estimado__diferencia small { display: block; color: var(--texto-suave); font-size: 12px; font-weight: 400; }
+.estimado__fila--pasada .estimado__diferencia { color: var(--rojo); }
+@media (max-width: 760px) {
+    .estimado__tabla thead { display: none; }
+    .estimado__tabla, .estimado__tabla tbody, .estimado__tabla tfoot { display: block; }
+    .estimado__fila { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; padding: 10px 0; border-bottom: 1px solid var(--linea); }
+    .estimado__fila--campo { padding-left: 12px; }
+    .estimado__fila--total { border-top: 2px solid var(--linea); border-bottom: 0; }
+    .estimado__tabla th, .estimado__tabla td, .estimado__fila--total th, .estimado__fila--total td { padding: 0; border: 0; }
+    .estimado__fila th, .estimado__fila .estimado__diferencia { grid-column: 1 / -1; }
+    .estimado__fila td.num { text-align: left; }
+    .estimado__fila td[data-etiqueta]::before { content: attr(data-etiqueta); display: block; font-size: 12px; color: var(--texto-suave); font-weight: 400; }
+    .estimado__diferencia small { display: inline; margin-left: 6px; }
+}
+/* Con «Presupuestar» hay ocho pestañas en la ficha: sin iconos caben todas en un portátil */
+@media (min-width: 761px) and (max-width: 1500px) {
+    .pestana-proyecto .icono { display: none; }
+}

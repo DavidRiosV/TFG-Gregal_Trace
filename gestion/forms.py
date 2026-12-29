@@ -5,10 +5,11 @@ from decimal import Decimal, ROUND_HALF_UP
 from calendar import monthrange
 
 from django import forms
+from django.db import transaction
 from django.core.validators import MaxLengthValidator
 from django.contrib.auth.password_validation import validate_password
 
-from .models import clave_nombre, Contacto, Asignacion, Certificacion, GastoSubcontrata, Ingreso, Kilometraje, NotaVehiculo, RevisionVehiculo, Vehiculo, Albaran, CampoHora, Categoria, Cita, Consumo, Material, Nota, Proyecto, Tipo, Usuario, FORMATOS_ALBARAN, buscar_materiales, puestos_de_horas, PUESTO_SUBCONTRATA, sin_tildes, Subcontrata, Pago, SaldoBanco
+from .models import clave_nombre, Contacto, Asignacion, Certificacion, GastoSubcontrata, Ingreso, Kilometraje, NotaVehiculo, RevisionVehiculo, Vehiculo, Albaran, CampoHora, Categoria, Cita, Consumo, Estimacion, Material, Nota, Proyecto, Tipo, Usuario, FORMATOS_ALBARAN, buscar_materiales, puestos_de_horas, PUESTO_SUBCONTRATA, sin_tildes, Subcontrata, Pago, SaldoBanco
 from .tipos import CERTIFICACIONES
 
 
@@ -713,6 +714,45 @@ class EconomiaForm(forms.ModelForm):
         if presupuesto is not None and presupuesto < 0:
             raise forms.ValidationError('No puede ser negativo.')
         return presupuesto
+
+
+class EstimacionForm(forms.Form):
+    """Pestaña «Presupuestar»: una casilla por cada campo de horas, familia de material y las subcontratas.
+    Vacía o a 0 = no se piensa gastar nada en eso."""
+    def __init__(self, *args, proyecto, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.proyecto = proyecto
+        if proyecto.es_ingenieria():
+            horas = [('horas_0', 'Ingeniero', None)]
+            familias = []
+        else:
+            horas = [(f'horas_{c.pk}', c.nombre, c) for c in CampoHora.objects.all()]
+            familias = Categoria.objects.exclude(pk='MOB')   # «Mano de obra» son las horas
+        self.partes = {nombre: {'clase': Estimacion.HORAS, 'campo': campo} for nombre, _, campo in horas}
+        self.partes.update({f'material_{f.pk}': {'clase': Estimacion.MATERIAL, 'familia': f} for f in familias})
+        self.partes['subcontratas'] = {'clase': Estimacion.SUBCONTRATAS}
+        textos = {nombre: texto for nombre, texto, _ in horas}
+        textos.update({f'material_{f.pk}': f.nombre for f in familias}, subcontratas='Subcontratas')
+        guardado = {(e.clase, e.campo_id, e.familia_id): e.importe for e in proyecto.estimaciones.all()}
+        for nombre, parte in self.partes.items():
+            clave = (parte['clase'], getattr(parte.get('campo'), 'pk', None), getattr(parte.get('familia'), 'pk', None))
+            self.fields[nombre] = forms.DecimalField(
+                label=textos[nombre], required=False, min_value=0, max_digits=10, decimal_places=2, initial=guardado.get(clave),
+                error_messages={'min_value': 'No puede ser negativo.'},
+                widget=forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'inputmode': 'decimal', 'placeholder': '0'}))
+
+    def grupos(self):
+        """Las casillas separadas en mano de obra, materiales y subcontratas, para la plantilla."""
+        grupos = [(titulo, [self[n] for n, parte in self.partes.items() if parte['clase'] == clase])
+                  for clase, titulo in Estimacion.CLASES]
+        return [{'nombre': titulo, 'campos': campos} for titulo, campos in grupos if campos]
+
+    @transaction.atomic
+    def save(self):
+        self.proyecto.estimaciones.all().delete()
+        Estimacion.objects.bulk_create([
+            Estimacion(proyecto=self.proyecto, importe=self.cleaned_data[nombre], **parte)
+            for nombre, parte in self.partes.items() if self.cleaned_data[nombre]])
 
 
 # ---------------------------------------------------------------------------

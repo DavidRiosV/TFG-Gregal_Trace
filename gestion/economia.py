@@ -19,7 +19,7 @@ from decimal import Decimal
 from django.db.models import DecimalField, ExpressionWrapper, F, OuterRef, Q, Subquery, Sum, Value
 from django.db.models.functions import Coalesce, ExtractMonth
 
-from .models import Certificacion, Consumo, GastoSubcontrata, Ingreso, Proyecto, PUESTO_SUBCONTRATA
+from .models import Certificacion, Consumo, Estimacion, GastoSubcontrata, Ingreso, Proyecto, PUESTO_SUBCONTRATA
 
 CERO = Decimal('0.00')
 MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
@@ -295,6 +295,56 @@ def reparto_presupuesto(economia):
         'filas': [{'nombre': n, 'importe': i, 'porcentaje': porcentaje(i, base)} for n, i in partes],
         'perdida': -queda if queda < 0 else None,
     }
+
+
+def estimado_y_real(proyecto):
+    """Lo que se pensaba gastar (pestaña «Presupuestar») frente a lo gastado, campo a campo. None si no hay estimación.
+    Lo gastado en algo que no se había estimado también sale, con 0 estimado: así el total es el gasto del Balance."""
+    estimaciones = list(proyecto.estimaciones.select_related('campo', 'familia'))
+    if not estimaciones:
+        return None
+    sin_campo = 'Ingeniero' if proyecto.es_ingenieria() else 'Sin campo'
+    partes = {clase: {} for clase, _ in Estimacion.CLASES}   # clase -> nombre -> [estimado, real]
+
+    def sumar(clase, nombre, estimado=CERO, real=CERO):
+        fila = partes[clase].setdefault(nombre, [CERO, CERO])
+        fila[0] += estimado
+        fila[1] += real
+
+    for e in estimaciones:
+        nombres = {Estimacion.HORAS: e.campo.nombre if e.campo else sin_campo,
+                   Estimacion.MATERIAL: e.familia.nombre if e.familia else 'Otros'}
+        sumar(e.clase, nombres.get(e.clase, 'Subcontratas'), estimado=e.importe)
+    for a in (proyecto.consumos.values('material__unidad', 'material__nombre', 'material__categoria__nombre', 'campo__nombre')
+              .annotate(total=Sum(IMPORTE_APUNTE)).order_by()):
+        clase = clase_de_gasto(a['material__unidad'], a['material__nombre'])
+        if clase == 'material':
+            sumar(Estimacion.MATERIAL, a['material__categoria__nombre'], real=a['total'])
+        elif clase == 'personal':
+            sumar(Estimacion.HORAS, a['campo__nombre'] or sin_campo, real=a['total'])
+        else:
+            sumar(Estimacion.SUBCONTRATAS, 'Subcontratas', real=a['total'])
+    pagado = proyecto.subcontratas.aggregate(total=Sum('importe'))['total']
+    if pagado:
+        sumar(Estimacion.SUBCONTRATAS, 'Subcontratas', real=pagado)
+
+    def comparar(nombre, estimado, real):
+        """porcentaje: lo gastado sobre lo estimado (None si no se había estimado nada)."""
+        parte = round(real * 100 / estimado) if estimado else None
+        return {'nombre': nombre, 'estimado': estimado, 'real': real, 'diferencia': abs(estimado - real),
+                'pasado': real > estimado, 'porcentaje': parte, 'ancho': min(parte, 100) if parte is not None else (100 if real else 0)}
+
+    grupos = []
+    for clase, titulo in Estimacion.CLASES:
+        filas = [comparar(nombre, *importes) for nombre, importes in sorted(partes[clase].items()) if any(importes)]
+        if filas:
+            suma_grupo = comparar(titulo, sum(f['estimado'] for f in filas), sum(f['real'] for f in filas))
+            grupos.append({**suma_grupo, 'filas': filas})
+    total = comparar('Total', sum(g['estimado'] for g in grupos), sum(g['real'] for g in grupos))
+    beneficio = proyecto.presupuesto - total['estimado'] if proyecto.presupuesto else None
+    return {'grupos': grupos, 'total': total, 'beneficio': beneficio,
+            'perdida': -beneficio if beneficio is not None and beneficio < 0 else None,
+            'margen': porcentaje(beneficio, proyecto.presupuesto) if beneficio is not None else None}
 
 
 def material_por_clase(proyecto):

@@ -514,6 +514,23 @@ class GastoSubcontrata(DatosPago):
         return f'{self.empresa} · {self.proyecto.nombre} · {self.importe} €'
 
 
+class Estimacion(models.Model):
+    """Lo que Oficina cree que se va a gastar en una parte de un trabajo (pestaña «Presupuestar»): las horas de un
+    campo, el material de una familia o las subcontratas. En Balance se compara con lo gastado de verdad."""
+    HORAS, MATERIAL, SUBCONTRATAS = 'HOR', 'MAT', 'SUB'
+    CLASES = [(HORAS, 'Mano de obra'), (MATERIAL, 'Materiales'), (SUBCONTRATAS, 'Subcontratas')]
+    proyecto = models.ForeignKey(Proyecto, on_delete=models.CASCADE, related_name='estimaciones')
+    clase = models.CharField(max_length=3, choices=CLASES)
+    # Solo en las horas (vacío: horas sin campo, como las de ingeniero)
+    campo = models.ForeignKey(CampoHora, on_delete=models.PROTECT, null=True, blank=True, related_name='estimaciones')
+    # Solo en el material
+    familia = models.ForeignKey(Categoria, on_delete=models.PROTECT, null=True, blank=True, related_name='estimaciones')
+    importe = models.DecimalField('Importe', max_digits=10, decimal_places=2)
+
+    def __str__(self):
+        return f'{self.campo or self.familia or self.get_clase_display()}: {self.importe} €'
+
+
 class Consumo(models.Model):
     proyecto = models.ForeignKey(Proyecto, on_delete=models.CASCADE, related_name='consumos')
     material = models.ForeignKey(Material, on_delete=models.PROTECT, related_name='consumos')

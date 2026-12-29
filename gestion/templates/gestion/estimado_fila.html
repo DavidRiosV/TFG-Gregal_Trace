@@ -1,0 +1,7 @@
+{# Una fila de «Estimado y real». Recibe: f y clase (grupo, campo o total) #}
+<tr class="estimado__fila estimado__fila--{{ clase }}{% if f.pasado %} estimado__fila--pasada{% endif %}">
+    <th scope="row">{{ f.nombre }}<span class="estimado__barra" aria-hidden="true"><span style="width: {{ f.ancho }}%"></span></span></th>
+    <td class="num" data-etiqueta="Estimado">{% if f.estimado %}{{ f.estimado|floatformat:"2g" }} €{% else %}<span class="tabla__nada">Sin estimar</span>{% endif %}</td>
+    <td class="num" data-etiqueta="Real">{{ f.real|floatformat:"2g" }} €</td>
+    <td class="num estimado__diferencia">{% if f.pasado %}{{ f.diferencia|floatformat:"2g" }} € de más{% elif f.diferencia %}quedan {{ f.diferencia|floatformat:"2g" }} €{% else %}justo{% endif %}{% if f.porcentaje is not None %}<small>{{ f.porcentaje }} % gastado</small>{% endif %}</td>
+</tr>

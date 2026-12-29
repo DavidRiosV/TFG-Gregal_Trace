@@ -675,3 +675,26 @@ document.querySelectorAll("[data-unidades]").forEach(function (zona) {
         });
     } catch (error) { /* Sin sessionStorage, la lista se abre por arriba */ }
 })();
+
+// Presupuestar: el total de cada grupo y el de todo cambian mientras se escribe
+document.querySelectorAll("[data-estimar]").forEach(function (formulario) {
+    function euros(importe) { return importe.toLocaleString("es-ES", { style: "currency", currency: "EUR", useGrouping: "always" }); }
+    function pintar() {
+        var total = 0;
+        formulario.querySelectorAll("fieldset").forEach(function (grupo) {
+            var suma = 0;
+            grupo.querySelectorAll("input").forEach(function (casilla) { suma += Number(casilla.value) || 0; });
+            grupo.querySelector("[data-estimar-grupo]").textContent = euros(suma);
+            total += suma;
+        });
+        formulario.querySelector("[data-estimar-total]").textContent = euros(total);
+        var acordado = Number(formulario.dataset.presupuesto);
+        if (acordado) {
+            var queda = acordado - total;
+            formulario.querySelector("[data-estimar-beneficio]").textContent = queda >= 0
+                ? "Quedarían " + euros(queda) + " de beneficio" : "Pasa del presupuesto acordado en " + euros(-queda);
+        }
+    }
+    formulario.addEventListener("input", pintar);
+    pintar();
+});
