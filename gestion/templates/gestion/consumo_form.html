@@ -30,6 +30,7 @@
                 {% include "gestion/campo_cantidad.html" %}
                 {% include "gestion/campo_widget.html" with campo=formulario.fecha %}
             </div>
+            {% include "gestion/casilla_almacen.html" %}
             <div class="formulario__botones">
                 <button type="submit" class="boton">Guardar cambios</button>
                 <a class="boton boton--secundario" href="{{ url_proyecto }}">Cancelar</a>

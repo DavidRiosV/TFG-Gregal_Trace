@@ -9,9 +9,9 @@ Lista de materiales para elegir con un toque, agrupada por tipo. Cada opción es
             <p class="lista-materiales__grupo">{{ tipo }}</p>
             {% for material in materiales %}
                 <label class="opcion-material">
-                    <input type="radio" name="{{ formulario.material.html_name }}" value="{{ material.pk }}" data-unidad="{{ material.abreviatura }}"{% if formulario.material.value|stringformat:"s" == material.pk|stringformat:"s" %} checked{% endif %}>
+                    <input type="radio" name="{{ formulario.material.html_name }}" value="{{ material.pk }}" data-unidad="{{ material.abreviatura }}" data-stock="{{ material.disponible }}"{% if formulario.material.value|stringformat:"s" == material.pk|stringformat:"s" %} checked{% endif %}>
                     <span class="opcion-material__nombre">{{ material.nombre }}</span>
-                    <span class="opcion-material__unidad">{{ material.get_unidad_display|lower }}</span>
+                    {% if material.disponible %}<span class="opcion-material__stock">{{ material.disponible }} en almacén</span>{% else %}<span class="opcion-material__unidad">{{ material.get_unidad_display|lower }}</span>{% endif %}
                 </label>
             {% endfor %}
         {% empty %}

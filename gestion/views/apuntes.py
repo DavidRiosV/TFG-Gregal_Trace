@@ -3,10 +3,12 @@ from datetime import date
 
 from django.contrib import messages
 from django.contrib.auth.decorators import permission_required
+from django.db import transaction
 from django.db.models import Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
+from .. import existencias
 from ..economia import anios_de_proyecto, en_cuotas, estimado_y_real, material_por_clase, reparto_presupuesto, resumen
 from ..forms import AlbaranForm, CertificacionForm, CitaForm, ConsumoForm, EconomiaForm, EstimacionForm, GastoSubcontrataForm, HorasForm, IngresoForm, NotaForm
 from ..lector import lanzar_lecturas
@@ -253,10 +255,18 @@ def detalle_proyecto(request, pk):
                 consumo.trabajador = request.user
                 # El precio se congela: si mañana cambia el catálogo, este apunte no cambia
                 consumo.precio_unitario = consumo.material.precio
-                consumo.save()
-                messages.success(request, f'Apuntado: {consumo.cantidad_texto()} de {consumo.material.nombre}.')
-                # Vuelve con la misma familia y tipo abiertos, para seguir apuntando de ellos
-                return redirect(url_con_filtros(proyecto.pk, filtros, '#apuntar'))
+                try:
+                    existencias.guardar(consumo)
+                except existencias.NoHaySuficiente as error:
+                    # Otra persona lo ha sacado mientras tanto
+                    formulario.add_error('cantidad', error.mensaje)
+                else:
+                    texto = f'Apuntado: {consumo.cantidad_texto()} de {consumo.material.nombre}.'
+                    if consumo.del_almacen:
+                        texto += ' ' + existencias.lo_que_queda(consumo.material)
+                    messages.success(request, texto)
+                    # Vuelve con la misma familia y tipo abiertos, para seguir apuntando de ellos
+                    return redirect(url_con_filtros(proyecto.pk, filtros, '#apuntar'))
 
         elif enviado == 'material':
             # Un operario no puede apuntar material aunque envíe el formulario a mano
@@ -402,9 +412,16 @@ def consumo_editar(request, pk):
                 consumo.precio_unitario = precio_hora(consumo.material, consumo.campo)
             elif consumo.material != material_antes:
                 consumo.precio_unitario = consumo.material.precio
-            consumo.save()
-            messages.success(request, f'Apunte de {consumo.descripcion()} actualizado.')
-            return redirect('detalle_proyecto', pk=consumo.proyecto.pk)
+            try:
+                existencias.guardar(consumo)
+            except existencias.NoHaySuficiente as error:
+                formulario.add_error('cantidad', error.mensaje)
+            else:
+                texto = f'Apunte de {consumo.descripcion()} actualizado.'
+                if consumo.del_almacen:
+                    texto += ' ' + existencias.lo_que_queda(consumo.material)
+                messages.success(request, texto)
+                return redirect('detalle_proyecto', pk=consumo.proyecto.pk)
     else:
         if es_horas:
             formulario = HorasForm(instance=consumo, puesto_fijo=puesto_fijo)
@@ -425,13 +442,16 @@ def consumo_editar(request, pk):
 
 
 @permission_required('gestion.delete_consumo')
+@transaction.atomic
 def consumo_eliminar(request, pk):
-    consumo = get_object_or_404(Consumo.objects.select_related('proyecto', 'material'), pk=pk)
+    # Bloqueado hasta borrarlo: con dos clics seguidos, el almacén no lo recupera dos veces
+    consumo = get_object_or_404(Consumo.objects.select_for_update(), pk=pk)
     if request.method == 'POST':
         if puede_tocar_apunte(request.user, consumo):
             nombre = consumo.descripcion()
             consumo.delete()
-            messages.success(request, f'Apunte de {nombre} eliminado.')
+            vuelve = f' Vuelve al almacén: {consumo.cantidad_texto()}.' if consumo.del_almacen else ''
+            messages.success(request, f'Apunte de {nombre} eliminado.{vuelve}')
         else:
             messages.error(request, 'Solo puedes eliminar tus apuntes de horas, y en proyectos que sigan en proceso.')
     return redirect(reverse('detalle_proyecto', args=[consumo.proyecto.pk]) + '#apuntes')
@@ -453,10 +473,18 @@ def consumo_repetir(request, pk):
             # Precio de hoy, como cualquier apunte nuevo (en las horas, el del puesto + campo)
             precio = (precio_hora(original.material, original.campo) if original.material.unidad == 'H'
                       else original.material.precio)
-            nuevo = Consumo.objects.create(proyecto=proyecto, material=original.material, campo=original.campo,
-                                           cantidad=original.cantidad, precio_unitario=precio,
-                                           trabajador=request.user, fecha=date.today())
-            messages.success(request, f'Repetido: {nuevo.cantidad_texto()} de {nuevo.descripcion()}, con fecha de hoy.')
+            nuevo = Consumo(proyecto=proyecto, material=original.material, campo=original.campo,
+                            cantidad=original.cantidad, precio_unitario=precio, del_almacen=original.del_almacen,
+                            trabajador=request.user, fecha=date.today())
+            try:
+                existencias.guardar(nuevo)
+            except existencias.NoHaySuficiente as error:
+                messages.error(request, f'No se ha repetido. {error.mensaje}')
+            else:
+                texto = f'Repetido: {nuevo.cantidad_texto()} de {nuevo.descripcion()}, con fecha de hoy.'
+                if nuevo.del_almacen:
+                    texto += ' ' + existencias.lo_que_queda(nuevo.material)
+                messages.success(request, texto)
     return redirect(reverse('detalle_proyecto', args=[proyecto.pk]) + '#apuntes')
 
 

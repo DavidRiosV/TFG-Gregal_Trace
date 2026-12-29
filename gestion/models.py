@@ -4,8 +4,10 @@ from datetime import date, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 
 from django.db import models
+from django.db.models.signals import post_delete
 from django.contrib.auth.models import AbstractUser
 from django.conf import settings
+from django.dispatch import receiver
 from django.utils import timezone
 
 from .tipos import cobros_de
@@ -259,6 +261,10 @@ class Material(models.Model):
 
     def hay_en_almacen(self):
         return self.stock > 0
+
+    def cantidad_texto(self, cantidad):
+        # «3 ud», «12,5 m»
+        return f'{cantidad.normalize():f}'.replace('.', ',') + ' ' + self.abreviatura()
 
     def abreviatura(self):
         # Unidad corta para mostrar junto a la cantidad: 2 h, 3 ud, 40 m
@@ -559,6 +565,9 @@ class Consumo(models.Model):
     # Solo en las horas: campo del trabajo (Electricidad, Fontanería...). Con el puesto decide el precio.
     # PROTECT: no se puede borrar un campo que ya tiene horas apuntadas (se perderían en las estadísticas).
     campo = models.ForeignKey(CampoHora, on_delete=models.PROTECT, null=True, blank=True, related_name='consumos')
+    # Material que ha salido del almacén: sus unidades ya están descontadas de Material.stock.
+    # Se guarda con existencias.guardar(), que hace la cuenta.
+    del_almacen = models.BooleanField('Sale del almacén', default=False)
 
     def total(self):
         return self.cantidad * self.precio_unitario
@@ -573,10 +582,21 @@ class Consumo(models.Model):
         # Las horas como «2 h 30 min»; el resto como «3 ud» o «12,5 m»
         if self.material.unidad == 'H':
             return horas_texto(self.cantidad)
-        return f'{self.cantidad.normalize():f}'.replace('.', ',') + ' ' + self.material.abreviatura()
+        return self.material.cantidad_texto(self.cantidad)
 
     def __str__(self):
         return f"{self.cantidad} {self.material.nombre} - {self.proyecto.nombre}"
+
+
+@receiver(post_delete, sender=Consumo)
+def devolver_al_almacen(sender, instance, origin=None, **kwargs):
+    """Al borrar un apunte, lo que había salido del almacén vuelve. Si lo que se borra es un trabajo
+    ya terminado no vuelve nada: ese material está puesto en la obra."""
+    if isinstance(origin, Proyecto) and origin.esta_terminado():
+        return
+    if instance.del_almacen:
+        Material.objects.filter(pk=instance.material_id).update(stock=models.F('stock') + instance.cantidad)
+
 
 class EnvioMovil(models.Model):
     """Código de cada apunte de horas hecho sin cobertura que ya se ha recibido. El móvil lo crea al apuntar

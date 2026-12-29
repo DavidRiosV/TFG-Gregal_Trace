@@ -515,7 +515,7 @@ input[type="search"]::-webkit-search-cancel-button:hover { background: var(--tex
 .formulario--consumo {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-    align-items: end;
+    align-items: start;
     gap: 14px;
 }
 
@@ -738,6 +738,7 @@ input[type="search"]::-webkit-search-cancel-button:hover { background: var(--tex
 .opcion-material:has(input:focus-visible) { box-shadow: inset var(--foco); }
 .opcion-material__nombre { flex: 1; min-width: 0; }
 .opcion-material__unidad { flex: none; font-size: 13px; color: var(--texto-suave); }
+.opcion-material__stock { flex: none; font-size: 13px; font-weight: 600; color: var(--verde-accion); }
 .lista-materiales__vacio { margin: 0; padding: 28px 16px; text-align: center; color: var(--texto-suave); }
 
 /* Cantidad con su unidad al lado */
@@ -1911,6 +1912,8 @@ a.agenda__cuerpo:hover .agenda__titulo { color: var(--verde-accion); text-decora
 .casilla input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--verde-accion); flex: none; }
 .casilla strong { display: block; font-size: 14px; }
 .casilla .ayuda-campo { margin: 2px 0 0; }
+.casilla--apagada { cursor: default; }
+.casilla--apagada strong { color: var(--texto-suave); }
 .panel--peligro { margin-top: 20px; border-color: #F2C9C4; }
 .panel--peligro .pagina__texto { margin: 0 0 14px; }
 

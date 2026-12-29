@@ -134,9 +134,19 @@ document.querySelectorAll("[data-reloj]").forEach(function (reloj) {
 // Al elegir un material de la lista, se escribe su unidad junto a la cantidad (m, ud, kg...)
 document.querySelectorAll("[data-opciones-material]").forEach(function (formulario) {
     var unidad = formulario.querySelector("[data-unidad-cantidad]");
+    var almacen = formulario.querySelector("[data-casilla-almacen]");
     function poner() {
         var elegido = formulario.querySelector("input[name=material]:checked");
         unidad.textContent = elegido ? elegido.dataset.unidad : "";
+        // «Sale del almacén»: cuánto queda del elegido; si no queda, no se puede marcar
+        if (!almacen) { return; }
+        var casilla = almacen.querySelector("input");
+        var queda = elegido ? elegido.dataset.stock : "";
+        casilla.disabled = !queda;
+        if (elegido && !queda) { casilla.checked = false; }
+        almacen.classList.toggle("casilla--apagada", !queda);
+        almacen.querySelector("[data-almacen-queda]").textContent = !elegido ? "Elige antes el material."
+            : queda ? "Hay " + queda + ". Lo que apuntes se descuenta." : "No queda de este material en el almacén.";
     }
     formulario.addEventListener("change", poner);
     poner();

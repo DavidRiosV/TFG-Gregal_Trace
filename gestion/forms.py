@@ -9,6 +9,7 @@ from django.db import transaction
 from django.core.validators import MaxLengthValidator
 from django.contrib.auth.password_validation import validate_password
 
+from . import existencias
 from .models import clave_nombre, Contacto, Asignacion, Certificacion, GastoSubcontrata, Ingreso, Kilometraje, NotaVehiculo, RevisionVehiculo, Vehiculo, Albaran, CampoHora, Categoria, Cita, Consumo, Estimacion, Material, Nota, Proyecto, Tipo, Usuario, FORMATOS_ALBARAN, buscar_materiales, puestos_de_horas, PUESTO_SUBCONTRATA, sin_tildes, Subcontrata, Pago, SaldoBanco
 from .tipos import CERTIFICACIONES
 
@@ -227,8 +228,19 @@ class ConsumoForm(ApunteForm):
     """Apuntar material (Oficina). Se le pasan la familia, el tipo y lo buscado para filtrar
     la lista, igual que el formulario que recibe datos extra (Sesiones, diapositivas 26-27)."""
 
+    class Meta(ApunteForm.Meta):
+        fields = ApunteForm.Meta.fields + ['del_almacen']
+        labels = dict(ApunteForm.Meta.labels, del_almacen='Sale del almacén')
+        help_texts = {'del_almacen': 'Se descuenta de las unidades que quedan.'}
+
     def __init__(self, *args, categoria=None, tipo=None, busqueda=None, **kwargs):
         super().__init__(*args, **kwargs)
+        # Lo que este apunte ya había sacado del almacén cuenta como disponible al corregirlo
+        apunte = self.instance
+        self.sacado = {apunte.material_id: apunte.cantidad} if apunte.pk and apunte.del_almacen else {}
+        # Lo que entró por un albarán se compró para el trabajo: no sale del almacén
+        if apunte.pk and hasattr(apunte, 'linea_albaran'):
+            del self.fields['del_almacen']
         materiales = Material.objects.exclude(unidad='H').select_related('tipo').order_by('tipo__nombre', 'nombre')
         if busqueda:
             # El buscador mira en todo el catálogo, sin importar la familia
@@ -247,9 +259,21 @@ class ConsumoForm(ApunteForm):
         for material in materiales:
             nombre_tipo = material.tipo.nombre if material.tipo else 'Otros'
             self.agrupados.setdefault(nombre_tipo, []).append(material)
+            disponible = self.disponible(material)
+            material.disponible = material.cantidad_texto(disponible) if disponible > 0 else ''
         # Si solo hay un material posible, se deja marcado
         if len(materiales) == 1 and not self.is_bound and not self.instance.pk:
             self.initial['material'] = materiales[0].pk
+
+    def disponible(self, material):
+        return material.stock + self.sacado.get(material.pk, 0)
+
+    def clean(self):
+        super().clean()
+        material, cantidad = self.cleaned_data.get('material'), self.cleaned_data.get('cantidad')
+        if self.cleaned_data.get('del_almacen') and material and cantidad and cantidad > self.disponible(material):
+            self.add_error('cantidad', existencias.aviso(material, self.disponible(material)))
+        return self.cleaned_data
 
 
 # ---------------------------------------------------------------------------

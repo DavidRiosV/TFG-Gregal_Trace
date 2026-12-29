@@ -1,0 +1,4 @@
+{# «Sale del almacén»: main.js dice cuánto queda del material elegido y la apaga si no hay #}
+{% if formulario.del_almacen %}
+    <label class="casilla casilla--almacen" data-casilla-almacen>{{ formulario.del_almacen }}<span><strong>{{ formulario.del_almacen.label }}</strong><span class="ayuda-campo" data-almacen-queda aria-live="polite">{{ formulario.del_almacen.help_text }}</span></span></label>
+{% endif %}
