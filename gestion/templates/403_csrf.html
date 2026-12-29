@@ -1,0 +1,7 @@
+{% extends "gestion/error.html" %}
+{# Al enviar un formulario que llevaba mucho tiempo abierto o con otra sesión #}
+{% block titulo %}La página ha caducado{% endblock %}
+{% block numero %}403{% endblock %}
+{% block encabezado %}La página ha caducado{% endblock %}
+{% block texto %}<p>Llevaba demasiado tiempo abierta y no se ha guardado nada. Ábrela otra vez y repite el envío.</p>{% endblock %}
+{% block botones %}<a class="boton" href="">Abrirla otra vez</a><a class="boton boton--secundario" href="/">Ir al inicio</a>{% endblock %}

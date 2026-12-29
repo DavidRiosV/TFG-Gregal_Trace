@@ -1,0 +1,11 @@
+{% extends "gestion/error.html" %}
+{# Django la enseña cuando algo falla en el servidor, también mientras se reinicia #}
+{% block titulo %}Algo ha fallado{% endblock %}
+{% block numero %}500{% endblock %}
+{% block encabezado %}Algo ha fallado{% endblock %}
+{% block texto %}
+<p>Puede que la aplicación se esté actualizando. Espera un minuto y vuelve a intentarlo.</p>
+<p>Si estabas guardando algo, comprueba si se ha guardado antes de repetirlo. Si sigue fallando, avisa a quien lleva la aplicación.</p>
+{% endblock %}
+{# href vacío: abre otra vez esta misma dirección, sin volver a enviar el formulario #}
+{% block botones %}<a class="boton" href="">Volver a intentarlo</a><a class="boton boton--secundario" href="/">Ir al inicio</a>{% endblock %}
