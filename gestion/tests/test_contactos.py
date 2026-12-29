@@ -115,10 +115,65 @@ class ContactosTests(PruebaBase):
     def test_la_direccion_antigua_de_empresas_lleva_a_contactos(self):
         self.assertRedirects(self.client.get('/subcontratas/empresas/'), reverse('contactos', args=['subcontratas']))
 
+    def test_un_cliente_abre_sus_trabajos(self):
+        Proyecto.objects.filter(pk=self.terminada.pk).update(cliente='MARTA  pons')
+        otro = Proyecto.objects.create(nombre='INT26001 · Otra', tipo='INT', cliente='Otro')
+        mantenimiento = Proyecto.objects.create(nombre='MAN26001 · Caldera', tipo='MAN', cliente='Marta Pons')
+        Contacto.objects.create(tipo='CLI', nombre='Marta Pons', telefono='971111111')
+        url = reverse('cliente_ver') + '?nombre=Marta+Pons'
+        self.assertContains(self.client.get(self.clientes), f'href="{url}"')
+        respuesta = self.client.get(url)
+        # Agrupados por tipo y, dentro, primero los que están en proceso
+        self.assertEqual([(g['titulo'], list(g['trabajos'])) for g in respuesta.context['grupos']],
+                         [('Obras', [self.obra, self.terminada]), ('Mantenimientos', [mantenimiento])])
+        self.assertContains(respuesta, 'tel:971111111')
+        for trabajo in (self.obra, self.terminada, mantenimiento):
+            self.assertContains(respuesta, f'href="{reverse("detalle_proyecto", args=[trabajo.pk])}"')
+        self.assertNotContains(respuesta, otro.nombre)
+
+    def test_un_cliente_sin_datos_tambien_se_abre(self):
+        respuesta = self.client.get(reverse('cliente_ver') + '?nombre=Marta+Pons')
+        self.assertContains(respuesta, self.obra.nombre)
+        self.assertContains(respuesta, 'Añadir datos')
+
+    def test_un_cliente_sin_trabajos(self):
+        Contacto.objects.create(tipo='CLI', nombre='Hotel Nuevo')
+        self.assertContains(self.client.get(reverse('cliente_ver') + '?nombre=Hotel+Nuevo'), 'no tiene trabajos')
+        for nombre in ('', '?nombre=Nadie'):
+            self.assertEqual(self.client.get(reverse('cliente_ver') + nombre).status_code, 404)
+
+    def test_una_subcontrata_abre_sus_trabajos(self):
+        s = subcontrata('Energy')
+        for importe in ('1000', '600'):   # dos gastos en el mismo trabajo: sale una vez, con la suma
+            GastoSubcontrata.objects.create(proyecto=self.obra, empresa=s, importe=Decimal(importe))
+        GastoSubcontrata.objects.create(proyecto=self.terminada, empresa=subcontrata('Otra'), importe=Decimal('5'))
+        url = reverse('subcontrata_ver', args=[s.pk])
+        self.assertContains(self.client.get(reverse('contactos', args=['subcontratas'])), f'href="{url}"')
+        respuesta = self.client.get(url)
+        self.assertEqual([list(g['trabajos']) for g in respuesta.context['grupos']], [[self.obra]])
+        self.assertContains(respuesta, '1.600,00 €')
+        self.assertContains(respuesta, f'href="{reverse("detalle_proyecto", args=[self.obra.pk])}"')
+        self.assertNotContains(respuesta, self.terminada.nombre)
+
+    def test_al_editar_desde_su_pagina_se_vuelve_a_ella(self):
+        contacto = Contacto.objects.create(tipo='CLI', nombre='Marta Pons')
+        url = reverse('contacto_editar', args=[contacto.pk]) + '?ver=1'
+        self.assertContains(self.client.get(reverse('cliente_ver') + '?nombre=Marta+Pons'), f'href="{url}"')
+        self.assertRedirects(self.client.post(url, {'nombre': 'Marta Vidal'}), reverse('cliente_ver') + '?nombre=Marta+Vidal')
+        nuevo = self.nuevo + '?nombre=Marta+Vidal&ver=1'
+        contacto.delete()
+        self.assertRedirects(self.client.post(nuevo, {'nombre': 'Marta Vidal'}), reverse('cliente_ver') + '?nombre=Marta+Vidal')
+        s = subcontrata('Energy')
+        url = reverse('subcontrata_editar', args=[s.pk]) + '?ver=1'
+        self.assertRedirects(self.client.post(url, {'nombre': 'Energy SL'}), reverse('subcontrata_ver', args=[s.pk]))
+
     def test_un_operario_no_entra(self):
         contacto = Contacto.objects.create(tipo='CLI', nombre='Privado', telefono='600000000')
         self.client.force_login(self.oficial)
         self.assertNotEqual(self.client.get(self.clientes).status_code, 200)
+        self.assertNotEqual(self.client.get(reverse('cliente_ver') + '?nombre=Privado').status_code, 200)
+        self.assertNotEqual(self.client.get(reverse('subcontrata_ver', args=[subcontrata('E').pk])).status_code, 200)
+        Subcontrata.objects.all().delete()
         self.client.post(self.nuevo, {'nombre': 'X'})
         self.client.post(reverse('contacto_crear', args=['subcontratas']), {'nombre': 'X'})
         self.assertFalse(Subcontrata.objects.exists())

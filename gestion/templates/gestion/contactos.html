@@ -29,7 +29,7 @@
             {% for f in filas %}
                 <li class="fila">
                     <span class="fila__principal">
-                        <span class="fila__titulo">{{ f.nombre }}</span>
+                        {% if f.url_ver %}<a class="fila__titulo" href="{{ f.url_ver }}">{{ f.nombre }}</a>{% else %}<span class="fila__titulo">{{ f.nombre }}</span>{% endif %}
                         {% if f.detalle or f.direccion %}<span class="fila__meta">{{ f.detalle }}{% if f.detalle and f.direccion %} · {% endif %}{{ f.direccion }}</span>{% endif %}
                         {% if f.telefono or f.correo %}<span class="fila__meta">{% if f.telefono %}<a href="tel:{{ f.telefono }}">{{ f.telefono }}</a>{% endif %}{% if f.telefono and f.correo %} · {% endif %}{% if f.correo %}<a href="mailto:{{ f.correo }}">{{ f.correo }}</a>{% endif %}</span>{% endif %}
                         {% if f.uso or f.sin_datos %}<span class="fila__meta">{{ f.uso }}{% if f.sin_datos %} · sin datos{% endif %}</span>{% endif %}
@@ -38,6 +38,7 @@
                     {% if f.url_eliminar %}
                         <form method="post" action="{{ f.url_eliminar }}">{% csrf_token %}<button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar {{ f.nombre }}" title="Eliminar" onclick="return confirm('¿Eliminar «{{ f.nombre|escapejs }}» de Contactos?')">{% include "gestion/icono.html" with nombre="borrar" %}</button></form>
                     {% endif %}
+                    {% if f.url_ver %}<a class="boton-tabla" href="{{ f.url_ver }}" aria-label="Ver los trabajos de {{ f.nombre }}" title="Ver sus trabajos">{% include "gestion/icono.html" with nombre="siguiente" %}</a>{% endif %}
                 </li>
             {% endfor %}
         </ul>

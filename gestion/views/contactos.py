@@ -14,7 +14,7 @@ from ..forms import ContactoForm, SubcontrataForm
 from ..models import clave_nombre, Contacto, Material, Proyecto, sin_tildes, Subcontrata
 from .comun import datos_menu
 
-__all__ = ['contactos', 'contacto_crear', 'contacto_editar', 'contacto_eliminar']
+__all__ = ['contactos', 'cliente_ver', 'subcontrata_ver', 'contacto_crear', 'contacto_editar', 'contacto_eliminar']
 
 APARTADOS = {'clientes': Contacto.CLIENTE, 'proveedores': Contacto.PROVEEDOR}
 # Dónde está escrito el nombre de cada tipo: modelo, campo y cómo se cuentan
@@ -22,6 +22,10 @@ USOS = {
     Contacto.CLIENTE: (Proyecto, 'cliente', 'trabajo', 'trabajos'),
     Contacto.PROVEEDOR: (Material, 'proveedor', 'material', 'materiales'),
 }
+
+
+# Los trabajos de un cliente o una subcontrata se enseñan separados por tipo, en este orden
+GRUPOS = [('OBR', 'Obras'), ('INT', 'Intervenciones'), ('MAN', 'Mantenimientos'), ('ING', 'Ingeniería'), ('URG', 'Urgencias')]
 
 
 def slug_de(tipo):
@@ -39,6 +43,11 @@ def usos_de(tipo):
     return usos
 
 
+def url_cliente(nombre):
+    # Por el nombre y no por el pk: así también se abren los que aún no tienen datos en Contactos
+    return reverse('cliente_ver') + '?' + urlencode({'nombre': nombre})
+
+
 def filas_de_contactos(tipo):
     _, _, uno, varios = USOS[tipo]
     usos = usos_de(tipo)
@@ -54,6 +63,8 @@ def filas_de_contactos(tipo):
         filas.append({'nombre': nombre, 'n': n, 'sin_datos': True,
                       'url_editar': reverse('contacto_crear', args=[slug_de(tipo)]) + '?' + urlencode({'nombre': nombre})})
     for fila in filas:
+        if tipo == Contacto.CLIENTE:
+            fila['url_ver'] = url_cliente(fila['nombre'])
         fila['uso'] = f"{fila['n']} {uno if fila['n'] == 1 else varios}" if fila['n'] else ''
     return filas
 
@@ -63,6 +74,7 @@ def filas_de_subcontratas():
     for s in Subcontrata.objects.annotate(n=Count('gastos__proyecto', distinct=True), total=Sum('gastos__importe')):
         filas.append({'nombre': s.nombre, 'detalle': s.oficio, 'telefono': s.telefono, 'correo': s.correo,
                       'uso': f"{s.n} {'trabajo' if s.n == 1 else 'trabajos'} · {floatformat(s.total, '2g')} €" if s.n else '',
+                      'url_ver': reverse('subcontrata_ver', args=[s.pk]),
                       'url_editar': reverse('subcontrata_editar', args=[s.pk]),
                       'url_eliminar': '' if s.n else reverse('subcontrata_eliminar', args=[s.pk])})
     return filas
@@ -95,11 +107,47 @@ def contactos(request, apartado='clientes'):
     })
 
 
-def pagina_formulario(request, formulario, titulo, apartado):
+def pagina_de_trabajos(request, trabajos, **datos):
+    """Página de un cliente o una subcontrata: sus datos y sus trabajos, primero los que están en proceso."""
+    trabajos = sorted(trabajos, key=lambda p: (not p.esta_terminado(), p.fecha_inicio, p.pk), reverse=True)
+    grupos = [{'titulo': titulo, 'trabajos': [p for p in trabajos if p.tipo == tipo]} for tipo, titulo in GRUPOS]
+    return render(request, 'gestion/contacto_trabajos.html', {
+        'grupos': [g for g in grupos if g['trabajos']],
+        'nav_tipos': datos_menu(),
+        'seccion': 'contactos',
+        **datos,
+    })
+
+
+@permission_required('gestion.change_material')
+def cliente_ver(request):
+    clave = clave_nombre(request.GET.get('nombre', ''))
+    contacto = next((c for c in Contacto.objects.filter(tipo=Contacto.CLIENTE) if clave_nombre(c.nombre) == clave), None)
+    trabajos = [p for p in Proyecto.objects.exclude(cliente='') if clave_nombre(p.cliente) == clave]
+    if not clave or not (contacto or trabajos):
+        raise Http404('Cliente no encontrado')
+    if contacto:
+        nombre, url_editar = contacto.nombre, reverse('contacto_editar', args=[contacto.pk]) + '?ver=1'
+    else:
+        nombre = usos_de(Contacto.CLIENTE)[clave][0]
+        url_editar = reverse('contacto_crear', args=['clientes']) + '?' + urlencode({'nombre': nombre, 'ver': 1})
+    return pagina_de_trabajos(request, trabajos, nombre=nombre, contacto=contacto, persona=contacto and contacto.persona,
+                              url_editar=url_editar, apartado='clientes')
+
+
+@permission_required('gestion.change_material')
+def subcontrata_ver(request, pk):
+    subcontrata = get_object_or_404(Subcontrata, pk=pk)
+    trabajos = Proyecto.objects.filter(subcontratas__empresa=subcontrata).annotate(importe=Sum('subcontratas__importe'))
+    return pagina_de_trabajos(request, trabajos, nombre=subcontrata.nombre, contacto=subcontrata, persona=subcontrata.oficio,
+                              url_editar=reverse('subcontrata_editar', args=[pk]) + '?ver=1', apartado='subcontratas')
+
+
+def pagina_formulario(request, formulario, titulo, apartado, url_volver=''):
     return render(request, 'gestion/catalogo_form.html', {
         'formulario': formulario,
         'titulo': titulo,
-        'url_lista': reverse('contactos', args=[apartado]),
+        'url_lista': url_volver or reverse('contactos', args=[apartado]),
         'texto_lista': 'Contactos',
         'nav_tipos': datos_menu(),
         'seccion': 'contactos',
@@ -132,29 +180,32 @@ def contacto_crear(request, apartado):
     tipo = APARTADOS[apartado]
     # ?nombre=: el de un cliente o proveedor que ya está en uso y aún no tiene datos
     nombre = request.GET.get('nombre', '')
+    # ?ver=1: se ha llegado desde la página del cliente, y se vuelve a ella
+    ver = tipo == Contacto.CLIENTE and nombre and request.GET.get('ver') == '1'
     formulario = ContactoForm(request.POST or None, instance=Contacto(tipo=tipo), initial={'nombre': nombre})
     if request.method == 'POST' and formulario.is_valid():
         contacto = formulario.save()
         if nombre:
             cambiar_nombre(tipo, nombre, contacto.nombre)
         messages.success(request, f'«{contacto.nombre}» guardado en Contactos.')
-        return redirect('contactos', apartado)
+        return redirect(url_cliente(contacto.nombre)) if ver else redirect('contactos', apartado)
     titulo = f'Datos de «{nombre}»' if nombre else f'Nuevo {Contacto(tipo=tipo).get_tipo_display().lower()}'
-    return pagina_formulario(request, formulario, titulo, apartado)
+    return pagina_formulario(request, formulario, titulo, apartado, url_cliente(nombre) if ver else '')
 
 
 @permission_required('gestion.change_material')
 def contacto_editar(request, pk):
     contacto = get_object_or_404(Contacto, pk=pk)
     apartado, antes = slug_de(contacto.tipo), contacto.nombre
+    ver = contacto.tipo == Contacto.CLIENTE and request.GET.get('ver') == '1'
     formulario = ContactoForm(request.POST or None, instance=contacto)
     if request.method == 'POST' and formulario.is_valid():
         formulario.save()
         # Si no, los trabajos o materiales seguirían con el nombre anterior
         cambiar_nombre(contacto.tipo, antes, contacto.nombre)
         messages.success(request, f'«{contacto.nombre}» actualizado.')
-        return redirect('contactos', apartado)
-    return pagina_formulario(request, formulario, f'Editar «{antes}»', apartado)
+        return redirect(url_cliente(contacto.nombre)) if ver else redirect('contactos', apartado)
+    return pagina_formulario(request, formulario, f'Editar «{antes}»', apartado, url_cliente(antes) if ver else '')
 
 
 @permission_required('gestion.change_material')

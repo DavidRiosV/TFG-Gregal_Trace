@@ -61,12 +61,14 @@ urlpatterns = [
     path('subcontratas/<int:pk>/editar/', views.gasto_subcontrata_editar, name='gasto_subcontrata_editar'),
     path('subcontratas/<int:pk>/eliminar/', views.gasto_subcontrata_eliminar, name='gasto_subcontrata_eliminar'),
     path('subcontratas/empresas/', RedirectView.as_view(pattern_name='contactos'), {'apartado': 'subcontratas'}),
+    path('subcontrata/<int:pk>/', views.subcontrata_ver, name='subcontrata_ver'),
     path('subcontrata/<int:pk>/editar/', views.subcontrata_editar, name='subcontrata_editar'),
     path('subcontrata/<int:pk>/eliminar/', views.subcontrata_eliminar, name='subcontrata_eliminar'),
     # Contactos: clientes, proveedores y subcontratas
     path('contactos/', views.contactos, name='contactos'),
     path('contactos/<int:pk>/editar/', views.contacto_editar, name='contacto_editar'),
     path('contactos/<int:pk>/eliminar/', views.contacto_eliminar, name='contacto_eliminar'),
+    path('contactos/clientes/ver/', views.cliente_ver, name='cliente_ver'),
     path('contactos/<slug:apartado>/', views.contactos, name='contactos'),
     path('contactos/<slug:apartado>/nuevo/', views.contacto_crear, name='contacto_crear'),
     # Vehículos: kilometraje, revisiones (taller e ITV) y anotaciones
@@ -110,6 +112,7 @@ urlpatterns = [
     path('materiales/repetidos/<int:pk>/', views.repetido_resolver, name='repetido_resolver'),
     path('materiales/nuevo/', views.material_crear, name='material_crear'),
     path('material/<int:pk>/editar/', views.material_editar, name='material_editar'),
+    path('material/<int:pk>/precio/', views.material_precio, name='material_precio'),
     path('material/<int:pk>/eliminar/', views.material_eliminar, name='material_eliminar'),
     path('materiales/familias/', views.lista_categorias, name='lista_categorias'),
     path('materiales/familia/<str:pk>/editar/', views.categoria_editar, name='categoria_editar'),

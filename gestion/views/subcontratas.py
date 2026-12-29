@@ -126,15 +126,18 @@ def gasto_subcontrata_eliminar(request, pk):
 def subcontrata_editar(request, pk):
     subcontrata = get_object_or_404(Subcontrata, pk=pk)
     nombre = subcontrata.nombre
+    # ?ver=1: se ha llegado desde su página, y se vuelve a ella
+    url_volver = (reverse('subcontrata_ver', args=[pk]) if request.GET.get('ver') == '1'
+                  else reverse('contactos', args=['subcontratas']))
     formulario = SubcontrataForm(request.POST or None, instance=subcontrata)
     if request.method == 'POST' and formulario.is_valid():
         formulario.save()
         messages.success(request, f'Subcontrata «{subcontrata.nombre}» actualizada.')
-        return redirect('contactos', 'subcontratas')
+        return redirect(url_volver)
     return render(request, 'gestion/catalogo_form.html', {
         'formulario': formulario,
         'titulo': f'Editar «{nombre}»',
-        'url_lista': reverse('contactos', args=['subcontratas']),
+        'url_lista': url_volver,
         'texto_lista': 'Contactos',
         'nav_tipos': datos_menu(),
         'seccion': 'contactos',

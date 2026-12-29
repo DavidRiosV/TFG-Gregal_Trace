@@ -1,0 +1,49 @@
+{% extends "gestion/principal.html" %}
+
+{% block titulo %}{{ nombre }} · Gregal Trace{% endblock %}
+
+{% block contenido %}
+{# Un cliente o una subcontrata: sus datos y sus trabajos, separados por tipo #}
+{% url 'contactos' apartado as url_lista %}
+<header class="pagina">
+    {% include "gestion/migas.html" with miga_url=url_lista miga_texto="Contactos" miga_actual=nombre %}
+    <div class="pagina__fila">
+        <div>
+            <h1 class="pagina__titulo">{{ nombre }}</h1>
+            {% if persona or contacto.telefono or contacto.correo or contacto.direccion %}
+                <dl class="datos">
+                    {% if persona %}<div><dt>{% if apartado == 'subcontratas' %}A qué se dedica{% else %}Contacto{% endif %}</dt><dd>{{ persona }}</dd></div>{% endif %}
+                    {% if contacto.telefono %}<div><dt>Teléfono</dt><dd><a href="tel:{{ contacto.telefono }}">{{ contacto.telefono }}</a></dd></div>{% endif %}
+                    {% if contacto.correo %}<div><dt>Correo</dt><dd><a href="mailto:{{ contacto.correo }}">{{ contacto.correo }}</a></dd></div>{% endif %}
+                    {% if contacto.direccion %}<div><dt>Dirección</dt><dd>{{ contacto.direccion }}</dd></div>{% endif %}
+                </dl>
+            {% endif %}
+        </div>
+        <div class="pagina__acciones">
+            <a class="boton boton--secundario" href="{{ url_editar }}">{% include "gestion/icono.html" with nombre="editar" %}{% if contacto %}Editar datos{% else %}Añadir datos{% endif %}</a>
+        </div>
+    </div>
+</header>
+
+{% for grupo in grupos %}
+    <section class="panel panel--lista">
+        <h2 class="panel__titulo panel__titulo--con-margen">{{ grupo.titulo }} ({{ grupo.trabajos|length }})</h2>
+        <ul class="filas">
+            {% for proyecto in grupo.trabajos %}
+                <li>
+                    <a class="fila" href="{% url 'detalle_proyecto' proyecto.pk %}">
+                        <span class="fila__principal">
+                            <span class="fila__titulo">{{ proyecto.nombre }}</span>
+                            <span class="fila__meta">{% if apartado == 'subcontratas' %}{{ proyecto.importe|floatformat:"2g" }} € · {% if proyecto.cliente %}{{ proyecto.cliente }} · {% endif %}{% endif %}Inicio {{ proyecto.fecha_inicio|date:"d/m/Y" }}{% if proyecto.fecha_fin %}, fin {{ proyecto.fecha_fin|date:"d/m/Y" }}{% endif %}</span>
+                        </span>
+                        {% include "gestion/estado.html" %}
+                        <span class="fila__flecha">{% include "gestion/icono.html" with nombre="siguiente" %}</span>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    </section>
+{% empty %}
+    <section class="panel"><div class="vacio"><p>«{{ nombre }}» no tiene trabajos todavía.</p></div></section>
+{% endfor %}
+{% endblock %}
