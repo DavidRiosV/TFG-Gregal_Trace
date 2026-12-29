@@ -2814,9 +2814,13 @@ html { scrollbar-gutter: stable; }
     .tabla--fija .col-acciones { width: 120px; }
 
     .tabla--almacen .col-tipo { width: 26%; }
-    .tabla--almacen .col-precio { width: 130px; }
     .tabla--almacen .col-stock { width: 140px; }
-    .tabla--almacen .col-cambiar { width: 180px; }
+    .tabla--almacen:has(.col-proveedores) { min-width: 940px; }
+    .tabla--almacen:has(.col-proveedores) .col-tipo { width: 16%; }
+    .tabla--almacen .col-proveedores { width: 236px; }
+    .tabla--almacen .col-precio { width: 122px; }
+    .tabla--almacen:has(.col-proveedores) .col-stock { width: 112px; }
+    .tabla--almacen .col-cambiar { width: 164px; }
 
     .tabla--materiales { min-width: 940px; }
     .tabla--materiales .col-stock { width: 116px; }
@@ -3022,4 +3026,19 @@ html { scrollbar-gutter: stable; }
 @media (max-width: 760px) {
     .tabla--materiales td:has(> .precio-form) { grid-column: 1 / -1; }
     .precio-form input[type="number"] { width: 120px; }
+}
+
+/* --- Almacén: proveedores de cada material, con su precio --- */
+.proveedor-precio { display: flex; justify-content: space-between; gap: 10px; color: var(--texto-suave); font-size: 13px; line-height: 1.6; }
+.proveedor-precio__importe { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.proveedor-precio--elegido { color: var(--texto); font-weight: 700; }
+.proveedores-editar summary { width: fit-content; color: var(--verde-accion); font-size: 13px; font-weight: 600; cursor: pointer; }
+.proveedores-form { display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin-top: 8px; }
+.proveedores-form__fila { display: flex; align-items: center; gap: 6px; }
+.proveedores-form__nombre { flex: 1; min-width: 0; font-size: 13px; }
+.stock-form.proveedores-form input[type="text"] { flex: 1; width: auto; min-width: 0; text-align: left; }
+.stock-form.proveedores-form input[type="number"] { flex: none; width: 76px; }
+.proveedores-form__pie { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--texto-suave); font-size: 12px; }
+@media (max-width: 760px) {
+    .tabla--almacen .tabla__proveedores { grid-column: 1 / -1; }
 }

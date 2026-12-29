@@ -43,7 +43,10 @@
                     <tr>
                         <th scope="col">{% include "gestion/cabecera_orden.html" with cabecera=cabeceras.nombre texto="Material" %}</th>
                         <th scope="col" class="col-tipo">{% include "gestion/cabecera_orden.html" with cabecera=cabeceras.familia texto="Tipo y familia" %}</th>
-                        {% if perms.gestion.change_material %}<th scope="col" class="num col-precio">{% include "gestion/cabecera_orden.html" with cabecera=cabeceras.precio texto="Precio" %}</th>{% endif %}
+                        {% if perms.gestion.change_material %}
+                            <th scope="col" class="col-proveedores">Proveedores</th>
+                            <th scope="col" class="num col-precio">{% if proveedor_actual %}{% with "Precio de "|add:proveedor_actual as texto_precio %}{% include "gestion/cabecera_orden.html" with cabecera=cabeceras.precio texto=texto_precio %}{% endwith %}{% else %}{% include "gestion/cabecera_orden.html" with cabecera=cabeceras.precio texto="Precio" %}{% endif %}</th>
+                        {% endif %}
                         <th scope="col" class="num col-stock">{% include "gestion/cabecera_orden.html" with cabecera=cabeceras.cantidad texto="En almacén" %}</th>
                         {% if perms.gestion.change_material %}<th scope="col" class="num col-cambiar">Cambiar unidades</th>{% endif %}
                     </tr>
@@ -53,7 +56,34 @@
                         <tr>
                             <td class="tabla__material">{{ material.nombre }}</td>
                             <td class="tabla__doble"><span>{{ material.tipo.nombre|default:"Sin tipo" }}</span><span class="tabla__detalle">{{ material.categoria.nombre }}</span></td>
-                            {% if perms.gestion.change_material %}<td class="num">{% if material.precio %}{{ material.precio|floatformat:"2g" }} €/{{ material.abreviatura }}{% else %}<span class="precio-falta">Sin precio</span>{% endif %}</td>{% endif %}
+                            {% if perms.gestion.change_material %}
+                                <td class="tabla__proveedores">
+                                    {# Del más barato al más caro. Se cambian aquí mismo, sin salir de la lista #}
+                                    {% for p in material.proveedores %}
+                                        <span class="proveedor-precio{% if p.elegido %} proveedor-precio--elegido{% endif %}"{% if p.fecha %} title="Precio del {{ p.fecha|date:'d/m/Y' }}"{% endif %}><span>{{ p.proveedor }}</span><span class="proveedor-precio__importe">{% if p.precio %}{{ p.precio|floatformat:"2g" }} €{% else %}—{% endif %}</span></span>
+                                    {% endfor %}
+                                    <details class="proveedores-editar">
+                                        <summary>{% if material.proveedores %}Cambiar{% else %}Añadir proveedor{% endif %}</summary>
+                                        <form method="post" action="{% url 'material_proveedores' material.pk %}" class="stock-form proveedores-form">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="volver" value="{{ url_actual }}">
+                                            {% for p in material.proveedores %}{% if p.propio %}
+                                                <span class="proveedores-form__fila">
+                                                    <input type="hidden" name="proveedor" value="{{ p.proveedor }}">
+                                                    <span class="proveedores-form__nombre">{{ p.proveedor }}</span>
+                                                    <input type="number" name="precio" value="{{ p.precio|floatformat:'2u' }}" min="0.01" step="0.01" inputmode="decimal" aria-label="Precio de {{ p.proveedor }}">
+                                                </span>
+                                            {% endif %}{% endfor %}
+                                            <span class="proveedores-form__fila">
+                                                <input type="text" name="proveedor" list="proveedores" maxlength="100" autocomplete="off" placeholder="Proveedor" aria-label="Otro proveedor de {{ material.nombre }}">
+                                                <input type="number" name="precio" min="0.01" step="0.01" inputmode="decimal" placeholder="€" aria-label="Precio del otro proveedor">
+                                            </span>
+                                            <span class="proveedores-form__pie"><span>Vacía un precio para quitarlo</span><button type="submit" class="boton-tabla" title="Guardar" aria-label="Guardar proveedores de {{ material.nombre }}">✓</button></span>
+                                        </form>
+                                    </details>
+                                </td>
+                                <td class="num">{% if material.precio_lista %}{{ material.precio_lista|floatformat:"2g" }} €/{{ material.abreviatura }}{% else %}<span class="precio-falta">Sin precio</span>{% endif %}</td>
+                            {% endif %}
                             <td class="num">
                                 {% if material.hay_en_almacen %}
                                     <span class="stock stock--hay">{{ material.stock|floatformat:"-2g" }} {{ material.abreviatura }}</span>
@@ -76,6 +106,7 @@
                 </tbody>
             </table>
         </div>
+        {% if perms.gestion.change_material %}<datalist id="proveedores">{% for proveedor in proveedores %}<option value="{{ proveedor }}">{% endfor %}</datalist>{% endif %}
     {% else %}
         <div class="vacio">
             {% if busqueda %}

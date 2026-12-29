@@ -358,6 +358,23 @@ class Contacto(models.Model):
         return self.nombre
 
 
+class PrecioProveedor(models.Model):
+    """A qué precio vende un proveedor un material. Un material puede tener varios, para compararlos. El proveedor
+    va por su nombre, como en Material.proveedor. El precio de los apuntes sigue siendo Material.precio."""
+    material = models.ForeignKey(Material, on_delete=models.CASCADE, related_name='precios_proveedor')
+    proveedor = models.CharField('Proveedor', max_length=100)
+    precio = models.DecimalField('Precio', max_digits=10, decimal_places=2)
+    # Cuándo se compró a ese precio o se apuntó. Vacía si no se sabe
+    fecha = models.DateField('Fecha', null=True, blank=True)
+
+    class Meta:
+        ordering = ['precio', 'proveedor']
+        constraints = [models.UniqueConstraint(fields=['material', 'proveedor'], name='precio_proveedor_unico')]
+
+    def __str__(self):
+        return f'{self.material.nombre} · {self.proveedor} · {self.precio} €'
+
+
 class Subcontrata(models.Model):
     """Empresa que hace parte de un trabajo (pladur, grúa, excavación...). Se elige de esta lista al añadir el gasto."""
     nombre = models.CharField('Nombre', max_length=120, unique=True)

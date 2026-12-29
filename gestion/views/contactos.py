@@ -11,8 +11,9 @@ from django.template.defaultfilters import floatformat
 from django.urls import reverse
 
 from ..forms import ContactoForm, SubcontrataForm
-from ..models import clave_nombre, Contacto, Material, Proyecto, sin_tildes, Subcontrata
+from ..models import clave_nombre, Contacto, Material, PrecioProveedor, Proyecto, sin_tildes, Subcontrata
 from .comun import datos_menu
+from .proveedores import precios_por_material
 
 __all__ = ['contactos', 'cliente_ver', 'subcontrata_ver', 'contacto_crear', 'contacto_editar', 'contacto_eliminar']
 
@@ -34,8 +35,15 @@ def slug_de(tipo):
 
 def usos_de(tipo):
     """{clave del nombre: (nombre escrito, cuántas veces)} de los trabajos o materiales."""
-    modelo, campo, _, _ = USOS[tipo]
     usos = {}
+    if tipo == Contacto.PROVEEDOR:
+        # Cada material cuenta una vez por proveedor, sea el habitual o uno de los que tienen precio apuntado
+        for precios in precios_por_material().values():
+            for p in precios:
+                nombre, n = usos.get(p['clave'], (p['proveedor'], 0))
+                usos[p['clave']] = (nombre, n + 1)
+        return usos
+    modelo, campo, _, _ = USOS[tipo]
     for fila in modelo.objects.exclude(**{campo: ''}).values(campo).annotate(n=Count('pk')).order_by('-n'):
         clave = clave_nombre(fila[campo])
         nombre, n = usos.get(clave, (fila[campo], 0))
@@ -65,6 +73,9 @@ def filas_de_contactos(tipo):
     for fila in filas:
         if tipo == Contacto.CLIENTE:
             fila['url_ver'] = url_cliente(fila['nombre'])
+        elif fila['n']:
+            # Sus materiales, con su precio
+            fila['url_ver'] = reverse('almacen') + '?' + urlencode({'proveedor': fila['nombre']})
         fila['uso'] = f"{fila['n']} {uno if fila['n'] == 1 else varios}" if fila['n'] else ''
     return filas
 
@@ -156,6 +167,14 @@ def pagina_formulario(request, formulario, titulo, apartado, url_volver=''):
 
 def cambiar_nombre(tipo, antes, ahora):
     """Pone el nombre nuevo en los trabajos o materiales que tenían el anterior. Devuelve cuántos cambia."""
+    if tipo == Contacto.PROVEEDOR and ahora != antes:
+        for fila in PrecioProveedor.objects.exclude(proveedor=ahora):
+            if clave_nombre(fila.proveedor) == clave_nombre(antes):
+                if PrecioProveedor.objects.filter(material=fila.material_id, proveedor=ahora).exists():
+                    fila.delete()   # ese material ya tiene precio con el nombre nuevo
+                else:
+                    fila.proveedor = ahora
+                    fila.save(update_fields=['proveedor'])
     modelo, campo, _, _ = USOS[tipo]
     pks = [pk for pk, nombre in modelo.objects.exclude(**{campo: ''}).exclude(**{campo: ahora}).values_list('pk', campo)
            if clave_nombre(nombre) == clave_nombre(antes)]

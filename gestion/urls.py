@@ -94,6 +94,7 @@ urlpatterns = [
     # Almacén: qué hay y qué no (todos lo ven; Oficina cambia las unidades)
     path('almacen/', views.almacen, name='almacen'),
     path('almacen/<int:pk>/', views.almacen_cambiar, name='almacen_cambiar'),
+    path('almacen/<int:pk>/proveedores/', views.material_proveedores, name='material_proveedores'),
     # Catálogo (Oficina): materiales, familias y tipos
     path('materiales/', views.lista_materiales, name='lista_materiales'),
     # Materiales que salen en los albaranes y no están en el catálogo, y repetidos del catálogo

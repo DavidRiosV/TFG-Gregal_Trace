@@ -4,7 +4,7 @@ from urllib.parse import urlencode
 from django.db.models import Count, Q
 from django.urls import reverse
 
-from ..models import clave_nombre, Categoria, Contacto, Material, Proyecto, Tipo
+from ..models import clave_nombre, Categoria, Contacto, Material, PrecioProveedor, Proyecto, Tipo
 
 
 # Apartados de listado: traduce la palabra de la URL al código guardado en la base de datos
@@ -51,7 +51,9 @@ def clientes_existentes():
 
 def proveedores_existentes():
     # Proveedores de Contactos o ya escritos en algún material, para sugerirlos al crear o editar (<datalist>)
-    return con_contactos(Contacto.PROVEEDOR, Material.objects.exclude(proveedor='').values_list('proveedor', flat=True))
+    usados = [*PrecioProveedor.objects.values_list('proveedor', flat=True).distinct(),
+              *Material.objects.exclude(proveedor='').values_list('proveedor', flat=True).distinct()]
+    return con_contactos(Contacto.PROVEEDOR, usados)
 
 
 def slug_del_tipo(proyecto):

@@ -29,5 +29,18 @@
             </select>
         </span>
     </label>
+    {% if opciones_proveedor %}
+        <label class="filtro-lista">
+            <span class="filtro-lista__nombre">Proveedor</span>
+            <span class="entrada{% if proveedor_actual %} entrada--elegida{% endif %}">
+                <select name="proveedor" form="buscador-lista" data-filtro autocomplete="off">
+                    <option value="">Todos</option>
+                    {% for proveedor in opciones_proveedor %}
+                        <option value="{{ proveedor.nombre }}"{% if proveedor.nombre == proveedor_actual %} selected{% endif %}>{{ proveedor.nombre }} ({{ proveedor.n }})</option>
+                    {% endfor %}
+                </select>
+            </span>
+        </label>
+    {% endif %}
     {% include "gestion/ordenar_por.html" %}
 </div>
