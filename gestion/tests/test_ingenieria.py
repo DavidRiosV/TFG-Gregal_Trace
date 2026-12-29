@@ -53,7 +53,7 @@ class IngenieriaTests(PruebaBase):
         self.assertEqual((consumo.material, consumo.campo, consumo.precio_unitario), (self.puesto, None, Decimal('45')))
         GastoSubcontrata.objects.create(proyecto=self.trabajo, empresa=subcontrata('Topógrafo'), importe=Decimal('300'))
         self.assertEqual(resumen(self.trabajo).gastado, Decimal('390'))
-        self.assertContains(self.client.get(self.lista), 'Gastos 390 €')
+        self.assertContains(self.client.get(self.lista), '<td class="num" data-etiqueta="Gastos">390 €</td>', html=True)
 
     def test_corregir_las_horas(self):
         self.apuntar()

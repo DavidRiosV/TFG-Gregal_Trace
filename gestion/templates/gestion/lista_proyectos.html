@@ -21,60 +21,30 @@
         {% include "gestion/buscador.html" with texto_buscador="Buscar por nombre, cliente o descripción" %}
 
         <nav class="segmentos" aria-label="Filtrar por estado">
-            <a href="?estado=PRO{% if busqueda %}&q={{ busqueda|urlencode }}{% endif %}"
-               class="segmento{% if estado_actual == 'PRO' %} segmento--activo{% endif %}"{% if estado_actual == 'PRO' %} aria-current="true"{% endif %}>En proceso</a>
-            <a href="?estado=TER{% if busqueda %}&q={{ busqueda|urlencode }}{% endif %}"
-               class="segmento{% if estado_actual == 'TER' %} segmento--activo{% endif %}"{% if estado_actual == 'TER' %} aria-current="true"{% endif %}>Terminados</a>
-            <a href="?estado=todos{% if busqueda %}&q={{ busqueda|urlencode }}{% endif %}"
-               class="segmento{% if estado_actual == 'todos' %} segmento--activo{% endif %}"{% if estado_actual == 'todos' %} aria-current="true"{% endif %}>Todos</a>
+            {% for boton in botones_estado %}
+                <a href="{{ boton.url }}" class="segmento{% if boton.activa %} segmento--activo{% endif %}"{% if boton.activa %} aria-current="true"{% endif %}>{{ boton.texto }}</a>
+            {% endfor %}
         </nav>
+        {% include "gestion/ordenar_por.html" %}
     </div>
 
-    <ul class="filas">
-        {% for proyecto in proyectos %}
-            <li>
-                <a class="fila" href="{% url 'detalle_proyecto' proyecto.pk %}">
-                    <span class="fila__principal">
-                        <span class="fila__titulo">{{ proyecto.nombre }}</span>
-                        <span class="fila__meta">
-                            {% if proyecto.cliente %}<span class="fila__cliente">{{ proyecto.cliente }}</span> · {% endif %}Inicio {{ proyecto.fecha_inicio|date:"d/m/Y" }}{% if proyecto.fecha_fin %}, fin {{ proyecto.fecha_fin|date:"d/m/Y" }}{% endif %}
-                        </span>
-                        {# Resumen económico (solo Oficina), si ya hay algún ingreso o gasto #}
-                        {% with e=proyecto.economia %}
-                            {% if e and e.gastado or e and e.ingreso_real is not None %}
-                                <span class="fila__meta">{% if slug == 'ingenieria' %}Gastos {{ e.gastado|floatformat:"0g" }} €{% else %}Ingresos {% if e.ingreso_real is not None %}{{ e.ingreso_real|floatformat:"0g" }} €{% else %}—{% endif %} · Gastos {{ e.gastado|floatformat:"0g" }} € · Margen {% if e.margen is not None %}<span{% if e.margen < 0 %} class="importe--negativo"{% endif %}>{{ e.margen|floatformat:"1" }} %</span>{% else %}—{% endif %}{% endif %}</span>
-                            {% endif %}
-                        {% endwith %}
-                    </span>
-                    {# Próxima cita junto al estado (en ámbar si es hoy o mañana). Los proyectos van ordenados por ella #}
-                    {% with cita=proyecto.siguiente_cita %}
-                        {% if cita and not proyecto.esta_terminado %}
-                            <span class="entrega{% if cita.es_cercana %} entrega--cerca{% endif %}" title="Próxima cita{% if cita.motivo %}: {{ cita.motivo }}{% endif %}">
-                                {% include "gestion/icono.html" with nombre="cita" %}{{ cita.fecha|date:"d/m/Y" }}{% if cita.hora %} · {{ cita.hora|time:"H:i" }}{% endif %}
-                                <span class="entrega__dias">· {{ cita.dias }}</span>
-                            </span>
-                        {% endif %}
-                    {% endwith %}
-                    {% include "gestion/estado.html" %}
-                    <span class="fila__flecha">{% include "gestion/icono.html" with nombre="siguiente" %}</span>
-                </a>
-            </li>
-        {% empty %}
-            <li class="vacio">
-                {% if busqueda %}
-                    <p>No hay proyectos que coincidan con «{{ busqueda }}».</p>
-                    <a href="?estado={{ estado_actual }}">Quitar la búsqueda</a>
-                {% elif estado_actual == 'PRO' %}
-                    <p>No hay {{ titulo|lower }} en proceso ahora mismo.</p>
-                    <a href="?estado=TER">Ver las terminadas</a>
-                {% elif estado_actual == 'TER' %}
-                    <p>Todavía no hay {{ titulo|lower }} terminadas.</p>
-                {% else %}
-                    <p>Todavía no hay {{ titulo|lower }}.</p>
-                {% endif %}
-            </li>
-        {% endfor %}
-    </ul>
+    {% if proyectos %}
+        {% include "gestion/tabla_trabajos.html" %}
+    {% else %}
+        <div class="vacio">
+            {% if busqueda %}
+                <p>No hay proyectos que coincidan con «{{ busqueda }}».</p>
+                <a href="?estado={{ estado_actual }}">Quitar la búsqueda</a>
+            {% elif estado_actual == 'PRO' %}
+                <p>No hay {{ titulo|lower }} en proceso ahora mismo.</p>
+                <a href="?estado=TER">Ver las terminadas</a>
+            {% elif estado_actual == 'TER' %}
+                <p>Todavía no hay {{ titulo|lower }} terminadas.</p>
+            {% else %}
+                <p>Todavía no hay {{ titulo|lower }}.</p>
+            {% endif %}
+        </div>
+    {% endif %}
     {% include "gestion/paginas.html" %}
 </section>
 

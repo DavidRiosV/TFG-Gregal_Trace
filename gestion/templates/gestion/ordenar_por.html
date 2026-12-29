@@ -1,0 +1,14 @@
+{# Desplegable «Ordenar por». Los datos salen de datos_orden (views/listas.py) y se envían con id="buscador-lista" #}
+<div class="filtro-lista">
+    <label class="filtro-lista__nombre" for="orden-lista">Ordenar por</label>
+    <span class="filtro-lista__orden">
+        <span class="entrada">
+            <select id="orden-lista" name="orden" form="buscador-lista" data-filtro autocomplete="off">
+                {% for opcion in opciones_orden %}
+                    <option value="{{ opcion.valor }}"{% if opcion.elegida %} selected{% endif %}>{{ opcion.texto }}</option>
+                {% endfor %}
+            </select>
+        </span>
+        {% if url_invertir %}<a class="boton-tabla" href="{{ url_invertir }}" title="Invertir el orden" aria-label="Invertir el orden (ahora, {{ texto_orden }})">⇅</a>{% endif %}
+    </span>
+</div>

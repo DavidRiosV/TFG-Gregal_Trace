@@ -1,0 +1,50 @@
+{% comment %} Tabla de trabajos de los cinco listados. Recibe: proyectos y cabeceras (views/orden_trabajos.py).
+   En Urgencias no hay columna de estado (están todas abiertas) y se dice quién la abrió. {% endcomment %}
+<div class="tabla-contenedor">
+    <table class="tabla tabla--compacta tabla--fija tabla--trabajos{% if perms.gestion.change_material %} tabla--trabajos-importes{% endif %}">
+        <thead>
+            <tr>
+                <th scope="col">{% include "gestion/cabecera_orden.html" with cabecera=cabeceras.nombre texto="Nombre" %}</th>
+                <th scope="col" class="col-cliente">{% include "gestion/cabecera_orden.html" with cabecera=cabeceras.cliente texto="Cliente" %}</th>
+                <th scope="col" class="col-inicio">{% include "gestion/cabecera_orden.html" with cabecera=cabeceras.inicio texto="Inicio" %}</th>
+                {% if perms.gestion.change_material %}
+                    <th scope="col" class="num col-importe">{% include "gestion/cabecera_orden.html" with cabecera=cabeceras.ingresos texto="Ingresos" %}</th>
+                    <th scope="col" class="num col-importe">{% include "gestion/cabecera_orden.html" with cabecera=cabeceras.gastos texto="Gastos" %}</th>
+                    <th scope="col" class="num col-margen">{% include "gestion/cabecera_orden.html" with cabecera=cabeceras.margen texto="Margen" %}</th>
+                {% endif %}
+                {% if seccion != 'urgencias' %}<th scope="col" class="col-estado">Estado</th>{% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for proyecto in proyectos %}
+                <tr>
+                    <td class="tabla__material">
+                        <a href="{% url 'detalle_proyecto' proyecto.pk %}">{{ proyecto.nombre }}</a>
+                        {% if seccion == 'urgencias' %}
+                            <span class="tabla__detalle">{{ proyecto.get_tipo_destino_display }}, abierta por {% if proyecto.creado_por %}{{ proyecto.creado_por.get_full_name|default:proyecto.creado_por.username }}{% else %}un usuario eliminado{% endif %}</span>
+                        {% endif %}
+                        {# Próxima cita (en ámbar si es hoy o mañana). De entrada, los trabajos van ordenados por ella #}
+                        {% with cita=proyecto.siguiente_cita %}
+                            {% if cita and not proyecto.esta_terminado %}
+                                <span class="entrega{% if cita.es_cercana %} entrega--cerca{% endif %}" title="Próxima cita{% if cita.motivo %}: {{ cita.motivo }}{% endif %}">
+                                    {% include "gestion/icono.html" with nombre="cita" %}{{ cita.fecha|date:"d/m/Y" }}{% if cita.hora %} · {{ cita.hora|time:"H:i" }}{% endif %}
+                                    <span class="entrega__dias">· {{ cita.dias }}</span>
+                                </span>
+                            {% endif %}
+                        {% endwith %}
+                    </td>
+                    <td class="tabla__cliente">{% if proyecto.cliente %}{{ proyecto.cliente }}{% else %}<span class="tabla__detalle">Sin cliente</span>{% endif %}</td>
+                    <td class="tabla__inicio"><span class="tabla__solo-movil">Inicio </span>{{ proyecto.fecha_inicio|date:"d/m/Y" }}{% if proyecto.fecha_fin %}<span class="tabla__detalle">Fin {{ proyecto.fecha_fin|date:"d/m/Y" }}</span>{% endif %}</td>
+                    {% if perms.gestion.change_material %}
+                        {% with e=proyecto.economia %}
+                            <td class="num" data-etiqueta="Ingresos">{% if e.ingreso_real is not None %}{{ e.ingreso_real|floatformat:"0g" }} €{% else %}<span class="tabla__nada">—</span>{% endif %}</td>
+                            <td class="num" data-etiqueta="Gastos">{{ e.gastado|floatformat:"0g" }} €</td>
+                            <td class="num" data-etiqueta="Margen">{% if e.margen is None %}<span class="tabla__nada">—</span>{% elif e.margen < 0 %}<span class="importe--negativo">{{ e.margen|floatformat:"1" }} %</span>{% else %}{{ e.margen|floatformat:"1" }} %{% endif %}</td>
+                        {% endwith %}
+                    {% endif %}
+                    {% if seccion != 'urgencias' %}<td class="tabla__estado">{% include "gestion/estado.html" %}</td>{% endif %}
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

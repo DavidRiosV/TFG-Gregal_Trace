@@ -2818,12 +2818,12 @@ html { scrollbar-gutter: stable; }
     .tabla--almacen .col-stock { width: 140px; }
     .tabla--almacen .col-cambiar { width: 180px; }
 
-    .tabla--materiales { min-width: 860px; }
-    .tabla--materiales .col-stock { width: 124px; }
-    .tabla--materiales .col-tipo { width: 18%; }
-    .tabla--materiales .col-proveedor { width: 14%; }
-    .tabla--materiales .col-clase { width: 156px; }
-    .tabla--materiales .col-precio { width: 116px; }
+    .tabla--materiales { min-width: 940px; }
+    .tabla--materiales .col-stock { width: 116px; }
+    .tabla--materiales .col-tipo { width: 16%; }
+    .tabla--materiales .col-proveedor { width: 11%; }
+    .tabla--materiales .col-clase { width: 128px; }
+    .tabla--materiales .col-precio { width: 204px; }
 
     .tabla--tipos { min-width: 450px; }
     .tabla--tipos .col-familia { width: 30%; }
@@ -2975,3 +2975,51 @@ html { scrollbar-gutter: stable; }
     .barra-herramientas__total--fila { white-space: normal; }
 }
 .precio-falta { color: var(--texto-suave); }
+
+/* --- Listados de trabajos: tabla con ingresos, gastos y margen --- */
+.tabla--trabajos .tabla__material a { color: var(--texto); font-weight: 650; text-decoration: none; }
+.tabla--trabajos .tabla__material a:hover { color: var(--verde-accion); text-decoration: underline; }
+.tabla--trabajos .tabla__material .entrega { display: flex; flex-wrap: wrap; margin-top: 3px; }
+.tabla--trabajos .estado { white-space: nowrap; }
+.tabla--trabajos td.num { font-variant-numeric: tabular-nums; }
+.tabla__solo-movil { display: none; }
+.barra-herramientas > div.filtro-lista { flex: 0 1 auto; flex-direction: row; align-items: center; gap: 10px; }
+.barra-herramientas > div.filtro-lista .filtro-lista__nombre { white-space: nowrap; }
+@media (min-width: 761px) {
+    .tabla--trabajos .col-cliente { width: 20%; }
+    .tabla--trabajos .col-inicio { width: 116px; }
+    .tabla--trabajos .col-importe { width: 112px; }
+    .tabla--trabajos .col-margen { width: 100px; }
+    .tabla--trabajos .col-estado { width: 132px; }
+    .tabla--trabajos-importes { min-width: 860px; }
+}
+@media (max-width: 760px) {
+    /* Tarjeta: nombre, cliente y fecha arriba; los tres importes debajo, siempre en el mismo sitio */
+    .tabla--trabajos tr { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 12px; }
+    .tabla--trabajos .tabla__cliente { grid-column: 1 / 3; color: var(--texto-suave); }
+    .tabla--trabajos .tabla__inicio { grid-column: 1 / 3; grid-row: 3; color: var(--texto-suave); font-size: 13px; }
+    .tabla--trabajos .tabla__inicio .tabla__detalle { display: inline; font-weight: inherit; }
+    .tabla--trabajos .tabla__inicio .tabla__detalle::before { content: "· "; }
+    .tabla--trabajos .tabla__estado { grid-column: 3; grid-row: 2; justify-self: end; }
+    .tabla--trabajos .tabla__solo-movil { display: inline; }
+    .tabla--trabajos td.num:has(> .tabla__nada:only-child), .tabla--trabajos td.num { display: block; font-weight: 650; }
+    .tabla--trabajos .tabla__inicio ~ td.num { grid-row: 4; }
+    .tabla--trabajos td.num::before { content: attr(data-etiqueta); display: block; color: var(--texto-suave); font-size: 12px; font-weight: 500; }
+    .barra-herramientas > div.filtro-lista { flex: 1 1 100%; }
+}
+
+/* Urgencias: el formulario ocupa poco alto para que la tabla quede a la vista */
+@media (min-width: 761px) {
+    .formulario--urgencia { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+    .formulario--urgencia .formulario__ancho { grid-column: 1 / -1; }
+    .formulario--urgencia > .boton { justify-self: start; }
+}
+
+/* Precios: el precio se escribe en la misma fila */
+.precio-form input[type="number"] { width: 92px; }
+.precio-form input::placeholder { font-size: 13px; }
+.precio-form__unidad { min-width: 32px; color: var(--texto-suave); font-size: 13px; text-align: left; }
+@media (max-width: 760px) {
+    .tabla--materiales td:has(> .precio-form) { grid-column: 1 / -1; }
+    .precio-form input[type="number"] { width: 120px; }
+}

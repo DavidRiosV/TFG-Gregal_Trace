@@ -1,4 +1,4 @@
-"""Lo que comparten las listas de Precios y Almacén: los desplegables de familia y tipo y «Ordenar por»."""
+"""Lo que comparten las listas: «Ordenar por» y, en Precios y Almacén, los desplegables de familia y tipo."""
 from urllib.parse import urlencode
 
 from django.db.models import Case, Count, F, Value, When
@@ -46,32 +46,37 @@ def _del_reves(orden):
     return orden[1:] if orden.startswith('-') else '-' + orden
 
 
-def ordenar_lista(request, materiales, con_precio=True):
-    """Ordena por ?orden=... y devuelve también lo que necesitan el desplegable y las cabeceras de la tabla."""
-    opciones = [opcion for opcion in OPCIONES_ORDEN if con_precio or opcion[0] != 'precio']
-    campos = [codigo.lstrip('-') for codigo, _ in opciones]
-    orden = request.GET.get('orden', '')
-    if orden not in ORDENES or orden.lstrip('-') not in campos:
-        orden = 'familia'
+def datos_orden(request, opciones, orden, sentidos):
+    """Lo que necesitan el desplegable «Ordenar por» y las cabeceras de la tabla, que ordenan al pulsarlas."""
     campo = orden.lstrip('-')
-
     cabeceras = {}
     for codigo, _ in opciones:
         suyo = codigo.lstrip('-')
         activa = suyo == campo
         # Pulsar la cabecera por la que ya está ordenado le da la vuelta
         destino = _del_reves(orden) if activa else codigo
-        cabeceras[suyo] = {'activa': activa, 'url': url_cambiando(request, orden=destino),
+        cabeceras[suyo] = {'activa': activa, 'url': url_cambiando(request, orden=destino, pagina=''),
                            'flecha': '↓' if (orden if activa else codigo).startswith('-') else '↑'}
-    return materiales.order_by(*ORDENES[orden]), {
+    return {
         'orden_actual': orden,
         # La opción elegida lleva el sentido actual, para no perderlo al buscar o cambiar de familia
         'opciones_orden': [{'valor': orden if codigo.lstrip('-') == campo else codigo, 'texto': texto,
                             'elegida': codigo.lstrip('-') == campo} for codigo, texto in opciones],
-        'texto_orden': SENTIDOS[orden],
+        'texto_orden': sentidos[orden],
         'cabeceras': cabeceras,
-        'url_invertir': cabeceras[campo]['url'],
+        # Sin el sentido contrario (la próxima cita, por ejemplo) no sale el botón de invertir
+        'url_invertir': cabeceras[campo]['url'] if _del_reves(orden) in sentidos else '',
     }
+
+
+def ordenar_lista(request, materiales, con_precio=True):
+    """Ordena los materiales por ?orden=... y devuelve también los datos de «Ordenar por»."""
+    opciones = [opcion for opcion in OPCIONES_ORDEN if con_precio or opcion[0] != 'precio']
+    campos = [codigo.lstrip('-') for codigo, _ in opciones]
+    orden = request.GET.get('orden', '')
+    if orden not in ORDENES or orden.lstrip('-') not in campos:
+        orden = 'familia'
+    return materiales.order_by(*ORDENES[orden]), datos_orden(request, opciones, orden, SENTIDOS)
 
 
 def filtros_lista(request):

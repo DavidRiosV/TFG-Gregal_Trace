@@ -29,17 +29,5 @@
             </select>
         </span>
     </label>
-    <div class="filtro-lista">
-        <label class="filtro-lista__nombre" for="orden-lista">Ordenar por</label>
-        <span class="filtro-lista__orden">
-            <span class="entrada">
-                <select id="orden-lista" name="orden" form="buscador-lista" data-filtro autocomplete="off">
-                    {% for opcion in opciones_orden %}
-                        <option value="{{ opcion.valor }}"{% if opcion.elegida %} selected{% endif %}>{{ opcion.texto }}</option>
-                    {% endfor %}
-                </select>
-            </span>
-            <a class="boton-tabla" href="{{ url_invertir }}" title="Invertir el orden" aria-label="Invertir el orden (ahora, {{ texto_orden }})">⇅</a>
-        </span>
-    </div>
+    {% include "gestion/ordenar_por.html" %}
 </div>

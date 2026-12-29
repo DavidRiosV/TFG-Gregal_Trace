@@ -9,10 +9,18 @@ from django.db.models import F, Min, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
-from ..economia import completar, con_importes
 from ..forms import ProyectoForm, UrgenciaForm
 from ..models import Cita, Proyecto
 from .comun import clientes_existentes, datos_menu, slug_del_tipo, TIPOS
+from .listas import url_cambiando
+from .orden_trabajos import ordenar_trabajos, poner_importes
+
+ESTADOS = [('PRO', 'En proceso'), ('TER', 'Terminados'), ('todos', 'Todos')]
+
+
+def buscar_trabajos(proyectos, busqueda):
+    # El texto en el nombre, el cliente O la descripción
+    return proyectos.filter(Q(nombre__icontains=busqueda) | Q(cliente__icontains=busqueda) | Q(descripcion__icontains=busqueda))
 
 
 @permission_required('gestion.view_proyecto')
@@ -36,16 +44,20 @@ def lista_proyectos(request, tipo):
         # En proceso: primero el que tiene la cita más cercana; los que no tienen ninguna, al final
         proyectos = proyectos.order_by(F('proxima_cita').asc(nulls_last=True), '-fecha_inicio', '-id')
 
-    # Buscador: el texto en el nombre, el cliente O la descripción
     busqueda = request.GET.get('q', '').strip()
     if busqueda:
-        proyectos = proyectos.filter(Q(nombre__icontains=busqueda) | Q(cliente__icontains=busqueda) | Q(descripcion__icontains=busqueda))
+        proyectos = buscar_trabajos(proyectos, busqueda)
+
+    # Se ordenan todos, no solo los de la página
+    proyectos, orden = ordenar_trabajos(request, proyectos, de_entrada='fin' if estado == 'TER' else 'cita')
 
     # De 25 en 25: con muchos trabajos la página no se hace eterna
     pagina = Paginator(proyectos, 25).get_page(request.GET.get('pagina'))
     parametros = {'estado': estado}
     if busqueda:
         parametros['q'] = busqueda
+    if request.GET.get('orden'):
+        parametros['orden'] = orden['orden_actual']
 
     # La próxima cita completa (con hora y motivo) de cada proyecto de la página, en una sola consulta
     proyectos = list(pagina)
@@ -55,11 +67,10 @@ def lista_proyectos(request, tipo):
     for proyecto in proyectos:
         proyecto.siguiente_cita = siguientes.get(proyecto.pk)
 
-    # Resumen económico de cada proyecto de la página, en una sola consulta. Solo Oficina (los operarios no ven importes)
-    if request.user.has_perm('gestion.change_material'):
-        importes = {p.pk: completar(p) for p in con_importes(Proyecto.objects.filter(pk__in=[p.pk for p in proyectos]))}
-        for proyecto in proyectos:
-            proyecto.economia = importes.get(proyecto.pk)
+    # Ingresos, gastos y margen de los de la página (si no se han calculado ya para ordenar).
+    # Solo Oficina: los operarios no ven importes
+    if request.user.has_perm('gestion.change_material') and not all(hasattr(p, 'economia') for p in proyectos):
+        poner_importes(proyectos)
 
     return render(request, 'gestion/lista_proyectos.html', {
         'proyectos': proyectos,
@@ -70,9 +81,11 @@ def lista_proyectos(request, tipo):
         'slug': tipo,
         'busqueda': busqueda,
         'estado_actual': estado,
+        'botones_estado': [{'texto': texto, 'activa': estado == codigo,
+                            'url': url_cambiando(request, estado=codigo, pagina='')} for codigo, texto in ESTADOS],
         'seccion': tipo,
         'nav_tipos': datos_menu(),
-    })
+    } | orden)
 
 
 @permission_required('gestion.add_proyecto')
@@ -199,11 +212,20 @@ def urgencias(request):
         formulario = UrgenciaForm()
 
     abiertas = Proyecto.objects.filter(tipo='URG', estado='PRO').select_related('creado_por').order_by('-fecha_inicio', '-id')
+    total = abiertas.count()
+    busqueda = request.GET.get('q', '').strip()
+    if busqueda:
+        abiertas = buscar_trabajos(abiertas, busqueda)
+    abiertas, orden = ordenar_trabajos(request, abiertas, de_entrada='-inicio')
+    if request.user.has_perm('gestion.change_material') and not all(hasattr(p, 'economia') for p in abiertas):
+        poner_importes(abiertas)
 
     return render(request, 'gestion/urgencias.html', {
         'formulario': formulario,
-        'urgencias': abiertas,
+        'proyectos': abiertas,
+        'total': total,
+        'busqueda': busqueda,
         'clientes': clientes_existentes(),
         'nav_tipos': datos_menu(),
         'seccion': 'urgencias',
-    })
+    } | orden)
