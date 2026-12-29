@@ -3157,3 +3157,8 @@ a.flujo__linea:hover { text-decoration: underline; }
 @media (min-width: 761px) and (max-width: 1500px) {
     .pestana-proyecto .icono { display: none; }
 }
+
+/* «Ordenar por» va siempre en su propia fila, debajo del buscador y los filtros:
+   así no cambia de sitio según lo largo que sea el texto elegido */
+.barra-herramientas > div.filtro-lista { flex: 1 0 100%; max-width: none; }
+.barra-herramientas > div.filtro-lista .entrada { flex: 0 1 auto; }
