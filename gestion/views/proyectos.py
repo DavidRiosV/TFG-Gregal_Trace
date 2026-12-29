@@ -5,7 +5,7 @@ from urllib.parse import urlencode
 from django.contrib import messages
 from django.contrib.auth.decorators import permission_required
 from django.core.paginator import Paginator
-from django.db.models import F, Min, Q
+from django.db.models import F, Min, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
@@ -15,7 +15,8 @@ from .comun import clientes_existentes, datos_menu, slug_del_tipo, TIPOS
 from .listas import url_cambiando
 from .orden_trabajos import ordenar_trabajos, poner_importes
 
-ESTADOS = [('PRO', 'En proceso'), ('TER', 'Terminados'), ('todos', 'Todos')]
+ESTADOS = [('PRE', 'Presupuestados'), ('PRO', 'En proceso'), ('TER', 'Terminados'), ('REC', 'Rechazados'), ('todos', 'Todos')]
+SOLO_OFICINA = ('PRE', 'REC')   # a los operarios no les salen: ahí no hay nada que apuntar
 
 
 def buscar_trabajos(proyectos, busqueda):
@@ -28,8 +29,14 @@ def lista_proyectos(request, tipo):
     datos_tipo = TIPOS[tipo]
     proyectos = Proyecto.objects.filter(tipo=datos_tipo['codigo'])
 
-    # Filtro por estado: en proceso (por defecto), terminados o todos
+    # Filtro por estado: en proceso (por defecto), presupuestados, terminados, rechazados o todos
+    estados = ESTADOS
+    if not request.user.has_perm('gestion.change_proyecto'):
+        estados = [e for e in ESTADOS if e[0] not in SOLO_OFICINA]
+        proyectos = proyectos.exclude(estado__in=SOLO_OFICINA)
     estado = request.GET.get('estado', 'PRO')
+    if estado not in dict(estados):
+        estado = 'PRO'
     if estado != 'todos':
         proyectos = proyectos.filter(estado=estado)
 
@@ -47,6 +54,11 @@ def lista_proyectos(request, tipo):
     busqueda = request.GET.get('q', '').strip()
     if busqueda:
         proyectos = buscar_trabajos(proyectos, busqueda)
+
+    # Presupuestados: cuánto suma lo que está en estudio (solo Oficina ve importes)
+    en_estudio = None
+    if estado == 'PRE' and request.user.has_perm('gestion.change_material'):
+        en_estudio = proyectos.aggregate(total=Sum('presupuesto'))['total']
 
     # Se ordenan todos, no solo los de la página
     proyectos, orden = ordenar_trabajos(request, proyectos, de_entrada='fin' if estado == 'TER' else 'cita')
@@ -82,7 +94,8 @@ def lista_proyectos(request, tipo):
         'busqueda': busqueda,
         'estado_actual': estado,
         'botones_estado': [{'texto': texto, 'activa': estado == codigo,
-                            'url': url_cambiando(request, estado=codigo, pagina='')} for codigo, texto in ESTADOS],
+                            'url': url_cambiando(request, estado=codigo, pagina='')} for codigo, texto in estados],
+        'en_estudio': en_estudio,
         'seccion': tipo,
         'nav_tipos': datos_menu(),
     } | orden)
@@ -99,14 +112,13 @@ def proyecto_crear(request, tipo):
             # commit=False: crea el objeto sin guardarlo para poder rellenar el tipo y quién lo creó
             proyecto = formulario.save(commit=False)
             proyecto.tipo = datos_tipo['codigo']
-            proyecto.estado = 'PRO'
             proyecto.creado_por = request.user
             proyecto.save()
             messages.success(request, f'«{proyecto.nombre}» creado en {proyecto.get_tipo_display()}.')
             return redirect('detalle_proyecto', pk=proyecto.pk)
     else:
-        # El tipo lo marca el listado desde el que se crea
-        formulario = ProyectoForm(nuevo=True)
+        # El tipo lo marca el listado desde el que se crea, y también si es un presupuesto
+        formulario = ProyectoForm(nuevo=True, initial={'estado': 'PRE' if request.GET.get('estado') == 'PRE' else 'PRO'})
 
     return render(request, 'gestion/proyecto_form.html', {
         'formulario': formulario,
@@ -177,7 +189,22 @@ def cambiar_estado(request, pk):
     proyecto = get_object_or_404(Proyecto, pk=pk)
     # Solo cambia si llega por POST (desde el botón); por un enlace (GET) no hace nada
     if request.method == 'POST':
-        if proyecto.estado == 'TER':
+        # Cada botón manda a qué estado pasa. Sin él, el paso normal: terminar o volver a ponerlo en proceso
+        nuevo = request.POST.get('estado') or proyecto.PASOS[proyecto.estado][0]
+        if nuevo not in proyecto.PASOS[proyecto.estado]:
+            messages.error(request, f'Un trabajo {proyecto.get_estado_display().lower()} no puede pasar a ese estado.')
+        elif nuevo == 'REC':
+            proyecto.estado = 'REC'
+            messages.success(request, f'«{proyecto.nombre}» marcado como rechazado.')
+        elif nuevo == 'PRE':
+            proyecto.estado = 'PRE'
+            messages.success(request, f'«{proyecto.nombre}» vuelve a estar presupuestado.')
+        elif proyecto.estado == 'PRE':
+            # Aceptado: empieza hoy (la fecha que tenía era la del presupuesto)
+            proyecto.estado = 'PRO'
+            proyecto.fecha_inicio = date.today()
+            messages.success(request, f'«{proyecto.nombre}» aceptado: ya está en proceso, con inicio hoy. Si empieza otro día, cámbialo en «Editar datos».')
+        elif proyecto.estado == 'TER':
             proyecto.estado = 'PRO'
             proyecto.fecha_fin = None
             messages.success(request, f'«{proyecto.nombre}» vuelve a estar en proceso.')

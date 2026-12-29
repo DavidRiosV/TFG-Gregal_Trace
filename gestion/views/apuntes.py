@@ -105,7 +105,7 @@ def detalle_proyecto(request, pk):
     request.session['ultimo_nombre'] = proyecto.nombre
 
     # Quién puede hacer qué: los operarios apuntan horas, notas y albaranes; el material lo apunta Oficina.
-    # En un proyecto terminado ya no se apunta nada (pero sí notas, albaranes y citas)
+    # Solo se apunta en los trabajos en proceso (pero sí notas, albaranes y citas)
     es_oficina = request.user.has_perm('gestion.change_proyecto')
     puede_apuntar = request.user.has_perm('gestion.add_consumo') and proyecto.estado == 'PRO'
     # En Ingeniería solo hay gastos (horas de ingeniero y subcontratas) y los apunta Oficina o un ingeniero
@@ -359,7 +359,7 @@ def detalle_proyecto(request, pk):
 # Editar, eliminar y repetir apuntes. El operario solo los suyos de horas; Oficina, todos.
 # ---------------------------------------------------------------------------
 def puede_tocar_apunte(usuario, consumo):
-    if consumo.proyecto.estado == 'TER':
+    if consumo.proyecto.estado != 'PRO':
         return False
     if usuario.has_perm('gestion.change_proyecto'):
         return True
@@ -437,8 +437,8 @@ def consumo_repetir(request, pk):
     original = get_object_or_404(Consumo.objects.select_related('proyecto', 'material'), pk=pk)
     proyecto = original.proyecto
     if request.method == 'POST':
-        if proyecto.estado == 'TER':
-            messages.error(request, 'Este proyecto está terminado y ya no admite apuntes.')
+        if proyecto.estado != 'PRO':
+            messages.error(request, f'Este trabajo está {proyecto.get_estado_display().lower()} y no admite apuntes.')
         elif original.material.es_subcontrata():
             messages.error(request, 'Las subcontratas ya no se apuntan por horas: añádelas en la ficha del trabajo, con su importe.')
         elif original.material.unidad != 'H' and not request.user.has_perm('gestion.change_proyecto'):

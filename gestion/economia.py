@@ -241,7 +241,7 @@ def meses_de_proyecto(proyecto):
     elif ingresos:
         for ingreso in ingresos:
             mes(ingreso.fecha)['ingresos'] += ingreso.importe
-    elif proyecto.presupuesto and not proyecto.esta_terminado():
+    elif proyecto.presupuesto and proyecto.estado == 'PRO':
         # En curso y sin cobrar todavía: se enseña lo previsto (el presupuesto repartido igual)
         previsto = True
         repartir(proyecto.presupuesto, datos, mes, proyecto)
@@ -402,7 +402,7 @@ def dias_de_proyecto(proyecto):
     elif ingresos:
         for ingreso in ingresos:
             dia(ingreso.fecha)['ingresos'] += ingreso.importe
-    elif proyecto.presupuesto and not proyecto.esta_terminado():
+    elif proyecto.presupuesto and proyecto.estado == 'PRO':
         # En curso y sin cobrar todavía: lo previsto
         precio, tipo_ingreso = proyecto.presupuesto, 'previsto'
         gastos = {f: v['material'] + v['personal'] + v['subcontratas'] for f, v in dias.items()}

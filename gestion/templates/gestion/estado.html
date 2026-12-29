@@ -1,1 +1,1 @@
-<span class="estado {% if proyecto.estado == 'TER' %}estado--terminado{% else %}estado--proceso{% endif %}">{% if proyecto.tipo == 'URG' and proyecto.estado != 'TER' %}Abierta{% else %}{{ proyecto.get_estado_display }}{% endif %}</span>
+<span class="estado {% if proyecto.estado == 'TER' %}estado--terminado{% elif proyecto.estado == 'PRE' %}estado--presupuestado{% elif proyecto.estado == 'REC' %}estado--rechazado{% else %}estado--proceso{% endif %}">{% if proyecto.tipo == 'URG' and proyecto.estado != 'TER' %}Abierta{% else %}{{ proyecto.get_estado_display }}{% endif %}</span>

@@ -61,6 +61,8 @@ def estadisticas(request):
     if busqueda:
         proyectos = proyectos.filter(Q(nombre__icontains=busqueda) | Q(cliente__icontains=busqueda))
     proyectos = [completar(p) for p in con_importes(proyectos)]
+    # Los presupuestados y rechazados no son trabajos de la empresa todavía: solo salen si ya han movido dinero
+    proyectos = [p for p in proyectos if p.estado in ('PRO', 'TER') or vista == 'gastos' and (p.gastado or p.ingreso_real)]
     if vista == 'presupuestos':
         # Primero los que tienen presupuesto; dentro, el que menos margen deja arriba
         proyectos.sort(key=lambda p: (p.presupuesto is None, p.beneficio_previsto if p.beneficio_previsto is not None else 0))

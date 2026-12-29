@@ -82,7 +82,7 @@ def apuntar(usuario, proyecto_id, datos):
     if proyecto is None:
         return 'Este trabajo ya no existe. Háblalo con Oficina.'
     if proyecto.estado != 'PRO':
-        return 'Este trabajo ya está terminado y no admite apuntes. Háblalo con Oficina.'
+        return f'Este trabajo está {proyecto.get_estado_display().lower()} y no admite apuntes. Háblalo con Oficina.'
     if proyecto.es_ingenieria() and not usuario.has_perm('gestion.change_proyecto'):
         return 'Las horas de Ingeniería las apuntan Oficina y los ingenieros.'
     campos = {nombre: str(datos.get(nombre) or '') for nombre in ('material', 'campo', 'cantidad', 'fecha')}

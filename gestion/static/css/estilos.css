@@ -473,6 +473,8 @@ img { display: block; max-width: 100%; }
 
 .estado--proceso { background: var(--ambar-suave); color: #7A5600; }
 .estado--terminado { background: var(--verde-suave); color: var(--verde-accion); }
+.estado--presupuestado { background: #E3EEF8; color: #1F5688; }
+.estado--rechazado { background: var(--rojo-suave); color: var(--rojo); }
 
 /* ---------- Cifras clave del proyecto ---------- */
 .cifras {
@@ -1249,6 +1251,7 @@ img { display: block; max-width: 100%; }
 :where(:root[data-tema="oscuro"]) .entrada input::placeholder, :where(:root[data-tema="oscuro"]) .entrada textarea::placeholder { color: #7D8B74; }
 :where(:root[data-tema="oscuro"]) .estado--proceso, :where(:root[data-tema="oscuro"]) .entrega--cerca { color: #E8C062; }
 :where(:root[data-tema="oscuro"]) .estado--terminado { color: #A6D485; }
+:where(:root[data-tema="oscuro"]) .estado--presupuestado { background: #1B2B3A; color: #9CC7EE; }
 
 :where(:root[data-tema="oscuro"]) .buscador__boton:hover { background: #2B3F22; }
 :where(:root[data-tema="oscuro"]) .boton:hover { background: #5E9E3B; }
@@ -2996,6 +2999,8 @@ html { scrollbar-gutter: stable; }
     .tabla--trabajos .col-margen { width: 100px; }
     .tabla--trabajos .col-estado { width: 132px; }
     .tabla--trabajos-importes { min-width: 860px; }
+    .tabla--trabajos-importes .col-estado { width: 158px; }   /* «Presupuestado» es el más largo */
+    .tabla--trabajos-importes .col-cliente { width: 18%; }
 }
 @media (max-width: 760px) {
     /* Tarjeta: nombre, cliente y fecha arriba; los tres importes debajo, siempre en el mismo sitio */

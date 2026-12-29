@@ -10,7 +10,7 @@
         <h1 class="pagina__titulo">{{ titulo }}</h1>
         {% if perms.gestion.add_proyecto and perms.gestion.change_proyecto %}
             <div class="pagina__acciones">
-                <a class="boton" href="{% url 'proyecto_crear' slug %}">{% include "gestion/icono.html" with nombre="mas" %}{{ nuevo }}</a>
+                <a class="boton" href="{% url 'proyecto_crear' slug %}{% if estado_actual == 'PRE' %}?estado=PRE{% endif %}">{% include "gestion/icono.html" with nombre="mas" %}{{ nuevo }}</a>
             </div>
         {% endif %}
     </div>
@@ -20,7 +20,7 @@
     <div class="barra-herramientas">
         {% include "gestion/buscador.html" with texto_buscador="Buscar por nombre, cliente o descripción" %}
 
-        <nav class="segmentos" aria-label="Filtrar por estado">
+        <nav class="segmentos segmentos--desliza" aria-label="Filtrar por estado">
             {% for boton in botones_estado %}
                 <a href="{{ boton.url }}" class="segmento{% if boton.activa %} segmento--activo{% endif %}"{% if boton.activa %} aria-current="true"{% endif %}>{{ boton.texto }}</a>
             {% endfor %}
@@ -28,6 +28,7 @@
         {% include "gestion/ordenar_por.html" %}
     </div>
 
+    {% if en_estudio and proyectos %}<p class="barra-herramientas__total barra-herramientas__total--fila"><strong>{{ en_estudio|floatformat:"0g" }} €</strong> presupuestados, a la espera de respuesta</p>{% endif %}
     {% if proyectos %}
         {% include "gestion/tabla_trabajos.html" %}
     {% else %}
@@ -40,6 +41,10 @@
                 <a href="?estado=TER">Ver las terminadas</a>
             {% elif estado_actual == 'TER' %}
                 <p>Todavía no hay {{ titulo|lower }} terminadas.</p>
+            {% elif estado_actual == 'PRE' %}
+                <p>No hay {{ titulo|lower }} a la espera de que el cliente conteste.</p>
+            {% elif estado_actual == 'REC' %}
+                <p>No hay {{ titulo|lower }} rechazadas.</p>
             {% else %}
                 <p>Todavía no hay {{ titulo|lower }}.</p>
             {% endif %}

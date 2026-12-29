@@ -28,6 +28,7 @@
         <div class="indicador">
             <span class="indicador__nombre">Trabajos en proceso</span>
             <span class="indicador__valor">{{ en_proceso }}</span>
+            {% if presupuestados %}<span class="indicador__detalle">y {{ presupuestados }} presupuestado{{ presupuestados|pluralize }}</span>{% endif %}
         </div>
         <div class="indicador{% if citas_hoy %} indicador--destacado{% endif %}">
             <span class="indicador__nombre">Citas hoy</span>

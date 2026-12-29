@@ -2,7 +2,7 @@
 from datetime import date, datetime, timedelta
 
 from django.contrib.auth.decorators import permission_required
-from django.db.models import Max, Q, Sum
+from django.db.models import Case, IntegerField, Max, Q, Sum, When
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.urls import reverse
@@ -46,6 +46,7 @@ def index(request):
             # Materiales de los albaranes que esperan una decisión
             'avisos_revisar': avisos_revisar(request.user),
             'en_proceso': Proyecto.objects.exclude(tipo='URG').filter(estado='PRO').count(),
+            'presupuestados': Proyecto.objects.filter(estado='PRE').count(),
             'citas_hoy': sum(1 for cita in proximas if cita.fecha == hoy),
             'citas_semana': sum(1 for cita in proximas if cita.fecha <= hoy + timedelta(days=7)),
             'dias_citas': [{'fecha': fecha, 'citas': citas} for fecha, citas in dias_citas.items()],
@@ -75,8 +76,13 @@ def buscar(request):
     texto = request.GET.get('q', '').strip()
     resultados = []
     if len(texto) >= 2:
+        # Primero los que están en marcha
+        lugar = Case(*[When(estado=e, then=n) for n, e in enumerate(Proyecto.ORDEN_ESTADOS)], output_field=IntegerField())
         proyectos = (Proyecto.objects.filter(Q(nombre__icontains=texto) | Q(cliente__icontains=texto))
-                     .order_by('estado', '-fecha_inicio')[:8])
+                     .order_by(lugar, '-fecha_inicio'))
+        if not request.user.has_perm('gestion.change_proyecto'):
+            proyectos = proyectos.exclude(estado__in=['PRE', 'REC'])
+        proyectos = proyectos[:8]
         for proyecto in proyectos:
             resultados.append({
                 'grupo': 'Trabajos',

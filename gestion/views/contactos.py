@@ -120,7 +120,7 @@ def contactos(request, apartado='clientes'):
 
 def pagina_de_trabajos(request, trabajos, **datos):
     """Página de un cliente o una subcontrata: sus datos y sus trabajos, primero los que están en proceso."""
-    trabajos = sorted(trabajos, key=lambda p: (not p.esta_terminado(), p.fecha_inicio, p.pk), reverse=True)
+    trabajos = sorted(trabajos, key=lambda p: (-p.lugar_por_estado(), p.fecha_inicio, p.pk), reverse=True)
     grupos = [{'titulo': titulo, 'trabajos': [p for p in trabajos if p.tipo == tipo]} for tipo, titulo in GRUPOS]
     return render(request, 'gestion/contacto_trabajos.html', {
         'grupos': [g for g in grupos if g['trabajos']],

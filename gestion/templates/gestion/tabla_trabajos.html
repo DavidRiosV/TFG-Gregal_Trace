@@ -25,7 +25,7 @@
                         {% endif %}
                         {# Próxima cita (en ámbar si es hoy o mañana). De entrada, los trabajos van ordenados por ella #}
                         {% with cita=proyecto.siguiente_cita %}
-                            {% if cita and not proyecto.esta_terminado %}
+                            {% if cita and proyecto.estado != 'TER' and proyecto.estado != 'REC' %}
                                 <span class="entrega{% if cita.es_cercana %} entrega--cerca{% endif %}" title="Próxima cita{% if cita.motivo %}: {{ cita.motivo }}{% endif %}">
                                     {% include "gestion/icono.html" with nombre="cita" %}{{ cita.fecha|date:"d/m/Y" }}{% if cita.hora %} · {{ cita.hora|time:"H:i" }}{% endif %}
                                     <span class="entrega__dias">· {{ cita.dias }}</span>
@@ -37,7 +37,7 @@
                     <td class="tabla__inicio"><span class="tabla__solo-movil">Inicio </span>{{ proyecto.fecha_inicio|date:"d/m/Y" }}{% if proyecto.fecha_fin %}<span class="tabla__detalle">Fin {{ proyecto.fecha_fin|date:"d/m/Y" }}</span>{% endif %}</td>
                     {% if perms.gestion.change_material %}
                         {% with e=proyecto.economia %}
-                            <td class="num" data-etiqueta="Ingresos">{% if e.ingreso_real is not None %}{{ e.ingreso_real|floatformat:"0g" }} €{% else %}<span class="tabla__nada">—</span>{% endif %}</td>
+                            <td class="num" data-etiqueta="Ingresos">{% if e.ingreso_real is not None %}{{ e.ingreso_real|floatformat:"0g" }} €{% elif proyecto.presupuesto and proyecto.estado == 'PRE' %}<span class="tabla__detalle">Presup.</span>{{ proyecto.presupuesto|floatformat:"0g" }} €{% else %}<span class="tabla__nada">—</span>{% endif %}</td>
                             <td class="num" data-etiqueta="Gastos">{{ e.gastado|floatformat:"0g" }} €</td>
                             <td class="num" data-etiqueta="Margen">{% if e.margen is None %}<span class="tabla__nada">—</span>{% elif e.margen < 0 %}<span class="importe--negativo">{{ e.margen|floatformat:"1" }} %</span>{% else %}{{ e.margen|floatformat:"1" }} %{% endif %}</td>
                         {% endwith %}

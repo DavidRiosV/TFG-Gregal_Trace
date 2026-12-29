@@ -75,9 +75,15 @@ class Proyecto(models.Model):
     ]
     #Estado del proyecto
     ESTADOS = [
+        ('PRE', 'Presupuestado'),   # en estudio: el cliente aún no lo ha aceptado
         ('PRO', 'En proceso'),
         ('TER', 'Terminado'),
+        ('REC', 'Rechazado'),       # el cliente dijo que no
     ]
+    # Orden en las listas para elegir trabajo: primero los que están en marcha
+    ORDEN_ESTADOS = ['PRO', 'PRE', 'TER', 'REC']
+    # A qué estados se puede pasar desde cada uno con los botones de la ficha
+    PASOS = {'PRE': ['PRO', 'REC'], 'PRO': ['TER'], 'TER': ['PRO'], 'REC': ['PRE']}
 
     nombre = models.CharField(max_length=150)
     # Número de la intervención en Notion y en la carpeta de OneDrive (INT26087). Con él n8n sabe
@@ -107,6 +113,9 @@ class Proyecto(models.Model):
 
     def esta_terminado(self):
         return self.estado == 'TER'
+
+    def lugar_por_estado(self):
+        return self.ORDEN_ESTADOS.index(self.estado)
 
     def es_ingenieria(self):
         """Solo lleva gastos: horas de ingeniero y subcontratas. Sin material, albaranes ni cobros."""

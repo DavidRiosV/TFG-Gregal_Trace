@@ -84,12 +84,19 @@ class ProyectoForm(forms.ModelForm):
     def __init__(self, *args, nuevo=False, **kwargs):
         super().__init__(*args, **kwargs)
         if nuevo:
-            # Un trabajo nuevo: el tipo lo pone la vista (según el listado) y empieza en proceso, sin fecha de fin
-            for campo in ('tipo', 'estado', 'fecha_fin'):
+            # Un trabajo nuevo: el tipo lo pone la vista (según el listado) y no lleva fecha de fin.
+            # Empieza en proceso o, si el cliente aún no lo ha aceptado, presupuestado
+            for campo in ('tipo', 'fecha_fin'):
                 del self.fields[campo]
+            self.fields['estado'].choices = [e for e in Proyecto.ESTADOS if e[0] in ('PRO', 'PRE')][::-1]
+            self.fields['estado'].required = False
+            self.fields['estado'].help_text = 'Presupuestado: el cliente aún no lo ha aceptado.'
 
     def clean_cliente(self):
         return limpiar_cliente(self.cleaned_data['cliente'])
+
+    def clean_estado(self):
+        return self.cleaned_data['estado'] or 'PRO'
 
     def clean_numero(self):
         # «int 26087» -> «INT26087». Dos trabajos no pueden tener el mismo número
@@ -113,6 +120,12 @@ class ProyectoForm(forms.ModelForm):
 
         if estado == 'PRO' and fecha_fin:
             self.add_error('fecha_fin', 'Un proyecto en proceso no lleva fecha de fin. Déjala vacía o márcalo como terminado.')
+
+        if estado in ('PRE', 'REC'):
+            if fecha_fin:
+                self.add_error('fecha_fin', f'Un trabajo {dict(Proyecto.ESTADOS)[estado].lower()} no lleva fecha de fin. Déjala vacía.')
+            if self.cleaned_data.get('tipo') == 'URG':
+                self.add_error('estado', 'Una urgencia no puede estar presupuestada ni rechazada.')
 
         return self.cleaned_data
 
@@ -359,8 +372,8 @@ class CitaGestionForm(CitaForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Se ofrecen los trabajos en proceso (y el de la cita, si se está editando y ya está terminado)
-        trabajos = Proyecto.objects.exclude(estado='TER')
+        # Se ofrecen los trabajos en proceso y los presupuestados (y el de la cita, si se está editando y ya está terminado)
+        trabajos = Proyecto.objects.filter(estado__in=['PRO', 'PRE'])
         if self.instance.pk:
             trabajos = trabajos | Proyecto.objects.filter(pk=self.instance.proyecto_id)
         trabajos = trabajos.order_by('nombre')
@@ -949,7 +962,7 @@ class FacturaForm(forms.ModelForm):
             del self.fields['trabajo']
         else:
             # También los terminados: se facturan al acabar. En Ingeniería solo se apuntan gastos
-            self.trabajos = list(Proyecto.objects.exclude(tipo='ING').order_by('estado', 'tipo', 'nombre'))
+            self.trabajos = sorted(Proyecto.objects.exclude(tipo='ING').order_by('tipo', 'nombre'), key=Proyecto.lugar_por_estado)
 
     def clean_trabajo(self):
         self.proyecto = elegir_trabajo(self.cleaned_data['trabajo'], self.trabajos,
@@ -1169,7 +1182,7 @@ class GastoSubcontrataForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.empresa_nueva = False
         # También los terminados: la factura puede llegar después
-        self.trabajos = list(Proyecto.objects.order_by('estado', 'tipo', 'nombre'))
+        self.trabajos = sorted(Proyecto.objects.order_by('tipo', 'nombre'), key=Proyecto.lugar_por_estado)
         self.subcontratas = Subcontrata.objects.all()
         self.fields['importe'].required = False   # por unidades no se escribe: lo comprueba clean()
         self.initial.setdefault('por_unidades', self.instance.precio_unidad is not None)

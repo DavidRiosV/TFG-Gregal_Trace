@@ -31,9 +31,17 @@
             <a class="boton boton--secundario boton--pdf" href="{% url 'parte_pdf' proyecto.pk %}" target="_blank" rel="noopener">{% include "gestion/icono.html" with nombre="pdf" %}Parte (PDF)</a>
             {% if perms.gestion.change_proyecto or perms.gestion.delete_proyecto %}
                 {% if perms.gestion.change_proyecto %}
+                    {% if proyecto.estado == 'PRE' %}
+                        <form method="post" action="{% url 'cambiar_estado' proyecto.pk %}">{% csrf_token %}<input type="hidden" name="estado" value="REC"><button type="submit" class="boton boton--secundario">Rechazado</button></form>
+                    {% endif %}
                     <form method="post" action="{% url 'cambiar_estado' proyecto.pk %}">
                         {% csrf_token %}
-                        {% if proyecto.esta_terminado %}
+                        {% if proyecto.estado == 'PRE' %}
+                            <input type="hidden" name="estado" value="PRO">
+                            <button type="submit" class="boton">Aceptado: empezar</button>
+                        {% elif proyecto.estado == 'REC' %}
+                            <button type="submit" class="boton boton--secundario">Volver a presupuestado</button>
+                        {% elif proyecto.esta_terminado %}
                             <button type="submit" class="boton boton--secundario">Volver a poner en proceso</button>
                         {% elif proyecto.tipo == 'URG' and proyecto.tipo_destino %}
                             <button type="submit" class="boton">Terminar y pasar a {{ proyecto.get_tipo_destino_display|lower }}</button>
@@ -155,7 +163,7 @@
 
     <div class="pestanas-proyecto__panel" id="apuntes" role="tabpanel">
         <h2 class="panel__titulo pestanas-proyecto__titulo">Apuntes</h2>
-        {% if proyecto.esta_terminado %}<p class="aviso aviso--info aviso--en-panel">Este proyecto está terminado, así que ya no admite apuntes nuevos.</p>{% endif %}
+        {% if proyecto.esta_terminado %}<p class="aviso aviso--info aviso--en-panel">Este proyecto está terminado, así que ya no admite apuntes nuevos.</p>{% elif proyecto.estado == 'PRE' %}<p class="aviso aviso--info aviso--en-panel">Este trabajo está presupuestado. Las horas y el material se apuntan cuando se marque como aceptado.</p>{% elif proyecto.estado == 'REC' %}<p class="aviso aviso--info aviso--en-panel">Este trabajo está rechazado, así que no admite apuntes.</p>{% endif %}
         {% include "gestion/bloque_apuntes.html" %}
     </div>
 
@@ -215,7 +223,7 @@
                 {% if not ingenieria %}
                 {# ---------- Cifras del trabajo ---------- #}
                 <div class="indicadores indicadores--economia">
-                    <div class="indicador"><span class="indicador__nombre">Presupuesto</span><span class="indicador__valor">{% if proyecto.presupuesto is not None %}{{ proyecto.presupuesto|floatformat:"0g" }} €{% else %}—{% endif %}</span><span class="indicador__detalle">{% if proyecto.presupuesto is not None %}Total acordado{% else %}Sin presupuesto todavía{% endif %}</span></div>
+                    <div class="indicador"><span class="indicador__nombre">Presupuesto</span><span class="indicador__valor">{% if proyecto.presupuesto is not None %}{{ proyecto.presupuesto|floatformat:"0g" }} €{% else %}—{% endif %}</span><span class="indicador__detalle">{% if proyecto.presupuesto is None %}Sin presupuesto todavía{% elif proyecto.estado == 'PRE' %}Sin aceptar todavía{% elif proyecto.estado == 'REC' %}No aceptado{% else %}Total acordado{% endif %}</span></div>
                     <div class="indicador"><span class="indicador__nombre">Ingresos</span><span class="indicador__valor">{% if economia.ingreso_real is not None %}{{ economia.ingreso_real|floatformat:"0g" }} €{% else %}—{% endif %}</span><span class="indicador__detalle">{% if economia.certificado %}{{ cobros.cobrado }}{% elif proyecto.subcontratada and proyecto.precio_hora_subcontrata %}{{ economia.horas|floatformat:"-2" }} h × {{ proyecto.precio_hora_subcontrata|floatformat:"2g" }} €/h{% elif economia.ingreso_real is None %}Sin {{ cobros.plural|lower }} todavía{% else %}Ingresos apuntados{% endif %}</span></div>
                     <div class="indicador"><span class="indicador__nombre">Gastos</span><span class="indicador__valor">{{ economia.gastado|floatformat:"0g" }} €</span><span class="indicador__detalle">Mat. {{ economia.material|floatformat:"0g" }} · trab. {{ economia.mano_obra|floatformat:"0g" }} · subc. {{ economia.en_subcontratas|floatformat:"0g" }}</span></div>
                     <div class="indicador{% if economia.beneficio is not None %}{% if economia.beneficio < 0 %} indicador--perdida{% else %} indicador--ganancia{% endif %}{% endif %}"><span class="indicador__nombre">Beneficio</span><span class="indicador__valor">{% if economia.beneficio is not None %}{{ economia.beneficio|floatformat:"0g" }} €{% else %}—{% endif %}</span><span class="indicador__detalle">{% if economia.margen is not None %}Margen {{ economia.margen|floatformat:"1" }} %{% else %}Cuando haya ingresos{% endif %}</span></div>

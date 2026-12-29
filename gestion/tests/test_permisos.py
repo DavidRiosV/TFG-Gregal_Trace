@@ -68,10 +68,10 @@ class NuevoTrabajo(PruebaBase):
     def test_el_tipo_sale_del_listado_y_empieza_en_proceso(self):
         from gestion.models import Proyecto
         self.client.force_login(self.oficina)
-        # Aunque se envíe otro tipo o «Terminado», se crea como obra en proceso
+        # Aunque se envíe otro tipo, se crea como obra en proceso
         self.client.post(reverse('proyecto_crear', args=['obras']), {
-            'nombre': 'OBR26099 · Nueva', 'cliente': 'Pep', 'tipo': 'MAN', 'estado': 'TER',
+            'nombre': 'OBR26099 · Nueva', 'cliente': 'Pep', 'tipo': 'MAN',
             'fecha_inicio': '2026-12-01', 'descripcion': ''})
         nueva = Proyecto.objects.get(nombre='OBR26099 · Nueva')
         self.assertEqual((nueva.tipo, nueva.estado, nueva.fecha_fin), ('OBR', 'PRO', None))
-        self.assertNotContains(self.client.get(reverse('proyecto_crear', args=['obras'])), 'name="estado"')
+        self.assertNotContains(self.client.get(reverse('proyecto_crear', args=['obras'])), 'value="TER"')
