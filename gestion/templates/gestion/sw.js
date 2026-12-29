@@ -5,10 +5,10 @@
 importScripts('{% static "js/horas_cola.js" %}?v=1');
 
 // Al cambiar sin_conexion.html o el ?v= de un archivo, subir también el número de la caché
-const CACHE = 'gregal-trace-v25';
+const CACHE = 'gregal-trace-v26';
 const SIN_CONEXION = '{% url "sin_conexion" %}';
 const ARCHIVOS = [
-    '{% static "css/estilos.css" %}?v=54',
+    '{% static "css/estilos.css" %}?v=55',
     '{% static "js/main.js" %}?v=30',
     '{% static "js/desplegables.js" %}?v=3',
     '{% static "js/horas_cola.js" %}?v=1',

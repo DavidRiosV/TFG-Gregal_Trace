@@ -3010,6 +3010,15 @@ html { scrollbar-gutter: stable; }
     .tabla--trabajos-importes .col-estado { width: 158px; }   /* «Presupuestado» es el más largo */
     .tabla--trabajos-importes .col-cliente { width: 18%; }
 }
+@media (min-width: 761px) and (max-width: 1400px) {
+    /* Pantallas de portátil: las demás columnas ceden sitio al nombre, para que el número no se parta */
+    .tabla--trabajos-importes th, .tabla--trabajos-importes td { padding-left: 9px; padding-right: 9px; }
+    .tabla--trabajos-importes .col-cliente { width: 15%; }
+    .tabla--trabajos-importes .col-inicio { width: 108px; }
+    .tabla--trabajos-importes .col-importe { width: 96px; }
+    .tabla--trabajos-importes .col-margen { width: 86px; }
+    .tabla--trabajos-importes .col-estado { width: 156px; }
+}
 @media (max-width: 760px) {
     /* Tarjeta: nombre, cliente y fecha arriba; los tres importes debajo, siempre en el mismo sitio */
     .tabla--trabajos tr { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 12px; }
