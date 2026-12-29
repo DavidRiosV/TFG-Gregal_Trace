@@ -11,6 +11,7 @@ from django.urls import reverse
 from ..forms import GastoSubcontrataForm, SubcontrataForm
 from ..models import GastoSubcontrata, Proyecto, sin_tildes, Subcontrata
 from .comun import datos_menu
+from .previa import euros, pide_previa, previa
 
 __all__ = ['subcontratas', 'gasto_subcontrata_editar', 'gasto_subcontrata_eliminar',
            'subcontrata_editar', 'subcontrata_eliminar']
@@ -74,6 +75,9 @@ def subcontratas(request):
                         'n': sum(1 for g in gastos if not clave or g.forma == clave)})
     if estado:
         gastos = [g for g in gastos if g.forma == estado]
+    if pide_previa(request):
+        return previa(gastos, lambda g: (str(g.empresa), [g.proyecto.nombre, g.concepto, euros(g.importe)],
+                                         reverse('gasto_subcontrata_editar', args=[g.pk])))
 
     return render(request, 'gestion/subcontratas.html', {
         'gastos': gastos,

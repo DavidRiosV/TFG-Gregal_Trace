@@ -8,8 +8,9 @@ from django.db.models import Q
 from django.shortcuts import render
 
 from ..economia import CERO, completar, con_importes, margen_general, mes_a_mes
-from ..models import Proyecto
+from ..models import buscar_texto, Proyecto
 from .comun import datos_menu
+from .previa import fila_trabajo, pide_previa, previa
 
 # Botones de tipo de trabajo (filtro de la tabla por obra)
 TIPOS_ESTADISTICAS = [('', 'Todos'), ('OBR', 'Obras'), ('INT', 'Intervenciones'), ('MAN', 'Mantenimientos'), ('ING', 'Ingeniería'), ('URG', 'Urgencias')]
@@ -59,7 +60,7 @@ def estadisticas(request):
     if tipo:
         proyectos = proyectos.filter(tipo=tipo)
     if busqueda:
-        proyectos = proyectos.filter(Q(nombre__icontains=busqueda) | Q(cliente__icontains=busqueda))
+        proyectos = buscar_texto(proyectos, busqueda, 'nombre', 'cliente')
     proyectos = [completar(p) for p in con_importes(proyectos)]
     # Los presupuestados y rechazados no son trabajos de la empresa todavía: solo salen si ya han movido dinero
     proyectos = [p for p in proyectos if p.estado in ('PRO', 'TER') or vista == 'gastos' and (p.gastado or p.ingreso_real)]
@@ -68,6 +69,8 @@ def estadisticas(request):
         proyectos.sort(key=lambda p: (p.presupuesto is None, p.beneficio_previsto if p.beneficio_previsto is not None else 0))
     else:
         proyectos.sort(key=lambda p: p.gastado, reverse=True)
+    if pide_previa(request):
+        return previa(proyectos, fila_trabajo)
     totales_obras = {
         'material': sum((p.material for p in proyectos), CERO),
         'mano_obra': sum((p.mano_obra for p in proyectos), CERO),

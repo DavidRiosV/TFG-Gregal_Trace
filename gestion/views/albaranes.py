@@ -3,7 +3,7 @@ from datetime import date
 
 from django.contrib import messages
 from django.contrib.auth.decorators import permission_required
-from django.db.models import Count, Max, Q
+from django.db.models import Count, Max
 from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
@@ -12,8 +12,9 @@ from django.urls import reverse
 from .. import clasificador
 from ..forms import agrupar_por_tipo, MaterialAlbaranForm
 from ..lector import apuntar, asignar_obra, lanzar_lectura, lectura_activada
-from ..models import Albaran, Categoria, LineaAlbaran, Material, Proyecto
+from ..models import Albaran, buscar_texto, Categoria, LineaAlbaran, Material, Proyecto
 from .comun import datos_menu, TIPOS
+from .previa import pide_previa, previa
 
 
 @permission_required('gestion.view_albaran')
@@ -73,7 +74,11 @@ def lista_albaranes(request):
                  .order_by('-ultimo_albaran'))
     busqueda = request.GET.get('q', '').strip()
     if busqueda:
-        proyectos = proyectos.filter(Q(nombre__icontains=busqueda) | Q(cliente__icontains=busqueda))
+        proyectos = buscar_texto(proyectos, busqueda, 'nombre', 'cliente')
+    if pide_previa(request):
+        return previa(proyectos, lambda p: (
+            p.nombre, [p.cliente, f'{p.num_albaranes} {"albarán" if p.num_albaranes == 1 else "albaranes"}'],
+            reverse('detalle_proyecto', args=[p.pk]) + '#albaranes'))
 
     hoy = date.today()
     # Los que llegaron de OneDrive y Claude no supo de qué obra son

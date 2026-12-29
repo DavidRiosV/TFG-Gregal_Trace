@@ -3181,6 +3181,13 @@ input[list]::-webkit-calendar-picker-indicator { display: none !important; }   /
 .desplegable-lista__detalle { display: block; color: var(--texto-suave); font-size: 13px; }
 .desplegable-lista__opcion:hover, .desplegable-lista__opcion--marcada { background: var(--verde-suave); }
 .desplegable-lista__opcion[aria-selected="true"] { font-weight: 650; }
+a.desplegable-lista__opcion { display: block; color: inherit; text-decoration: none; }
+.desplegable-lista__todos {
+    display: block; width: 100%; margin-top: 4px; padding: 10px; border: 0; border-top: 1px solid var(--linea);
+    position: sticky; bottom: -6px;   /* siempre a la vista, aunque la lista se desplace */
+    background: var(--blanco); color: var(--verde-accion); font: inherit; font-weight: 700; text-align: left; cursor: pointer;
+}
+.desplegable-lista__todos:hover { background: var(--verde-suave); }
 .desplegable-lista__vacio { margin: 0; padding: 14px 10px; color: var(--texto-suave); }
 @media (max-width: 760px) {
     .desplegable-lista { font-size: 16px; }

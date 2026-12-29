@@ -13,6 +13,7 @@ from django.urls import reverse
 from ..forms import FacturaForm
 from ..models import Certificacion, Ingreso, sin_tildes
 from .comun import datos_menu
+from .previa import euros, pide_previa, previa
 
 __all__ = ['facturas', 'factura_crear', 'factura_editar', 'factura_pagada', 'factura_quitar']
 
@@ -60,6 +61,12 @@ def facturas(request):
     estado = request.GET.get('estado', '')
     if estado not in grupos:
         estado = ''
+
+    if pide_previa(request):
+        return previa(grupos[estado], lambda c: (
+            f'{c.factura or "Sin factura"} · {c.proyecto.nombre}',
+            [c.proyecto.cliente, c.concepto, euros(c.total_con_iva() if c.factura else c.importe)],
+            reverse('factura_editar', args=[c.tipo_cobro(), c.pk])))
 
     parametros = request.GET.copy()
     parametros.pop('pagina', None)

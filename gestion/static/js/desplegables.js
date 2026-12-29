@@ -1,12 +1,14 @@
 // Desplegables con buscador: al pulsarlos se abre la lista, agrupada por tipos, y al escribir se queda en
-// lo que coincide (sin tildes, en cualquier orden). Vale para dos casos:
+// lo que coincide (sin tildes, en cualquier orden). Vale para tres casos:
 //   · Todos los <select>: solo se puede elegir algo de la lista. El <select> sigue ahí, escondido, y es lo que se envía.
 //   · <input list="...">: campo con sugerencias (<datalist>). Con data-solo-lista en el <datalist>, hay que elegir una;
 //     sin él se puede escribir algo nuevo (un cliente o una empresa que no estaba).
+//   · Los buscadores de las listas (<form class="buscador">): al escribir se ven los primeros resultados, que manda el
+//     servidor (views/previa.py). Pulsar uno lo abre; «Buscar» o Intro siguen enseñando la lista entera.
 // Sin JavaScript quedan los del navegador, que también funcionan.
 var Desplegables = (function () {
     var panel = null;     // la lista que está abierta (solo hay una a la vez)
-    var actual = null;    // { entrada, lista (<select> o <datalist>), soloLista, escribiendo }
+    var actual = null;    // { entrada, lista (<select> o <datalist>), soloLista, escribiendo } o, en un buscador, { entrada, total, formulario }
     var elegida = -1;     // opción marcada con el teclado
     var contador = 0;
 
@@ -45,6 +47,7 @@ var Desplegables = (function () {
     }
 
     function coincidencias() {
+        if (actual.formulario) { return actual.opciones; }   // ya vienen buscadas del servidor
         var palabras = actual.escribiendo ? sinTildes(actual.entrada.value).split(/\s+/).filter(Boolean) : [];
         return actual.opciones.filter(function (o) {
             return (o.valor || !palabras.length) && palabras.every(function (p) { return o.buscar.indexOf(p) !== -1; });
@@ -54,7 +57,7 @@ var Desplegables = (function () {
     function pintar() {
         var opciones = coincidencias();
         var grupoAnterior = null;
-        var puesta = esSelect(actual.lista) ? actual.lista.value : actual.entrada.value;
+        var puesta = actual.formulario ? null : esSelect(actual.lista) ? actual.lista.value : actual.entrada.value;
         panel.textContent = "";
         elegida = -1;
         opciones.forEach(function (o, i) {
@@ -64,20 +67,23 @@ var Desplegables = (function () {
                 panel.appendChild(titulo);
                 grupoAnterior = o.grupo;
             }
-            var fila = crear("div", "desplegable-lista__opcion", o.nombre);
+            var fila = crear(actual.formulario ? "a" : "div", "desplegable-lista__opcion", o.nombre);
+            if (actual.formulario) { fila.href = o.valor; fila.tabIndex = -1; }
             fila.id = panel.id + "-" + i;
             fila.setAttribute("role", "option");
             fila.setAttribute("aria-selected", o.valor === puesta ? "true" : "false");
             if (o.detalle) { fila.appendChild(crear("span", "desplegable-lista__detalle", o.detalle)); }
-            fila.addEventListener("click", function () { elegir(o); });
+            else { fila.addEventListener("click", function () { elegir(o); }); }
             panel.appendChild(fila);
             if (!actual.escribiendo && o.valor === puesta) { elegida = i; }
         });
         actual.visibles = opciones;
+        if (actual.formulario && actual.total > opciones.length) { panel.appendChild(botonVerTodos(actual)); }
         if (!opciones.length && actual.soloLista) { panel.appendChild(crear("p", "desplegable-lista__vacio", "No hay ninguno que coincida.")); }
         panel.hidden = !panel.childNodes.length;
         // Escribiendo, la primera ya queda marcada para elegirla con Intro. Si se puede poner algo nuevo, no
-        if (actual.escribiendo && actual.soloLista && opciones.length) { elegida = 0; }
+        // En un buscador tampoco: Intro busca
+        if (actual.escribiendo && actual.soloLista && opciones.length && !actual.formulario) { elegida = 0; }
         marcar(elegida);
         colocar();
     }
@@ -97,7 +103,7 @@ var Desplegables = (function () {
     // Debajo del campo o, si no cabe (abajo del todo, o con el teclado del móvil abierto), encima
     function colocar() {
         if (!panel) { return; }
-        var caja = (actual.entrada.closest(".entrada") || actual.entrada).getBoundingClientRect();
+        var caja = (actual.entrada.closest(".entrada, .buscador") || actual.entrada).getBoundingClientRect();
         var vista = window.visualViewport;
         var arriba = vista ? vista.offsetTop : 0;
         var abajo = arriba + (vista ? vista.height : window.innerHeight);
@@ -110,12 +116,7 @@ var Desplegables = (function () {
         panel.style.top = (subir ? caja.top - panel.offsetHeight - 4 : caja.bottom + 4) + window.scrollY + "px";
     }
 
-    function abrir(entrada, lista, escribiendo) {
-        if (panel && actual.entrada === entrada) { actual.escribiendo = escribiendo || actual.escribiendo; pintar(); return; }
-        cerrar();
-        lista.dispatchEvent(new CustomEvent("desplegable:abrir", { bubbles: true }));   // por si hay que rellenarla antes
-        actual = { entrada: entrada, lista: lista, escribiendo: escribiendo, opciones: leerOpciones(lista),
-                   soloLista: esSelect(lista) || lista.hasAttribute("data-solo-lista") };
+    function ponerPanel(entrada) {
         panel = crear("div", "desplegable-lista");
         panel.id = "desplegable-" + (++contador);
         panel.setAttribute("role", "listbox");
@@ -124,6 +125,15 @@ var Desplegables = (function () {
         entrada.setAttribute("aria-expanded", "true");
         entrada.setAttribute("aria-controls", panel.id);
         pintar();
+    }
+
+    function abrir(entrada, lista, escribiendo) {
+        if (panel && actual.entrada === entrada) { actual.escribiendo = escribiendo || actual.escribiendo; pintar(); return; }
+        cerrar();
+        lista.dispatchEvent(new CustomEvent("desplegable:abrir", { bubbles: true }));   // por si hay que rellenarla antes
+        actual = { entrada: entrada, lista: lista, escribiendo: escribiendo, opciones: leerOpciones(lista),
+                   soloLista: esSelect(lista) || lista.hasAttribute("data-solo-lista") };
+        ponerPanel(entrada);
     }
 
     function cerrar() {
@@ -165,11 +175,20 @@ var Desplegables = (function () {
         if (esSelect(lista)) { entrada.value = textoElegido(lista); }
     }
 
-    function conectar(entrada, lista) {
+    function serCombobox(entrada) {
         entrada.setAttribute("role", "combobox");
         entrada.setAttribute("aria-autocomplete", "list");
         entrada.setAttribute("aria-expanded", "false");
         entrada.autocomplete = "off";
+    }
+    // Flechas: bajan y suben por la lista abierta
+    function moverMarca(tecla) {
+        var total = actual.visibles.length;
+        if (total) { marcar(tecla === "ArrowDown" ? (elegida + 1) % total : (elegida <= 0 ? total : elegida) - 1); }
+    }
+
+    function conectar(entrada, lista) {
+        serCombobox(entrada);
         entrada.addEventListener("click", function () {
             if (panel && actual.entrada === entrada) { return; }
             if (entrada.selectionStart === entrada.selectionEnd) { entrada.select(); }   // para escribir otro encima sin borrar
@@ -184,8 +203,7 @@ var Desplegables = (function () {
             if (evento.key === "ArrowDown" || evento.key === "ArrowUp") {
                 evento.preventDefault();
                 if (!abierto) { abrir(entrada, lista, false); return; }
-                var total = actual.visibles.length;
-                if (total) { marcar(evento.key === "ArrowDown" ? (elegida + 1) % total : (elegida <= 0 ? total : elegida) - 1); }
+                moverMarca(evento.key);
             } else if (evento.key === "Enter" && abierto && elegida >= 0) {
                 evento.preventDefault();   // elige; el formulario se envía con el siguiente Intro
                 elegir(actual.visibles[elegida]);
@@ -258,11 +276,72 @@ var Desplegables = (function () {
         conectar(entrada, lista);
     });
 
+    // ---------- <form class="buscador">: los primeros resultados mientras se escribe ----------
+    function botonVerTodos(buscador) {
+        var boton = crear("button", "desplegable-lista__todos", "Ver los " + buscador.total + " resultados");
+        boton.type = "button";
+        boton.tabIndex = -1;
+        boton.addEventListener("click", function () { buscador.formulario.requestSubmit(); });
+        return boton;
+    }
+
+    function prepararBuscador(formulario) {
+        var entrada = formulario.querySelector("input[type=search]");
+        if (!entrada) { return; }
+        var espera = null, pedido = 0;
+        serCombobox(entrada);
+
+        function abierto() { return panel && actual.entrada === entrada; }
+        function quitar() {
+            clearTimeout(espera);
+            pedido++;   // lo que esté en camino ya no vale
+            if (abierto()) { cerrar(); }
+        }
+        function pedir() {
+            var este = ++pedido;
+            var datos = new URLSearchParams(new FormData(formulario));   // con los filtros y el orden que estén puestos
+            datos.set("previa", "1");
+            fetch(location.pathname + "?" + datos, { headers: { "Accept": "application/json" } })
+                .then(function (respuesta) { return respuesta.json(); })
+                .then(function (recibido) {
+                    if (este !== pedido || document.activeElement !== entrada) { return; }
+                    cerrar();
+                    actual = { entrada: entrada, formulario: formulario, total: recibido.total, soloLista: true, escribiendo: true,
+                               opciones: recibido.resultados.map(function (r) { return { valor: r.url, nombre: r.titulo, detalle: r.detalle, grupo: "" }; }) };
+                    ponerPanel(entrada);
+                })
+                .catch(function () { if (este === pedido) { quitar(); } });   // sin red: queda el botón «Buscar»
+        }
+        function escribir() {
+            if (entrada.value.trim().length < 2) { quitar(); return; }
+            clearTimeout(espera);
+            espera = setTimeout(pedir, 200);
+        }
+        entrada.addEventListener("input", escribir);
+        entrada.addEventListener("click", function () { if (!abierto()) { escribir(); } });
+        entrada.addEventListener("blur", quitar);
+        formulario.addEventListener("submit", quitar);
+        entrada.addEventListener("keydown", function (evento) {
+            if (!abierto()) { return; }
+            if (evento.key === "ArrowDown" || evento.key === "ArrowUp") {
+                evento.preventDefault();
+                moverMarca(evento.key);
+            } else if (evento.key === "Enter" && elegida >= 0) {
+                evento.preventDefault();
+                panel.querySelectorAll("[role=option]")[elegida].click();
+            } else if (evento.key === "Escape") {
+                evento.preventDefault();   // cierra la lista sin borrar lo escrito
+                quitar();
+            }
+        });
+    }
+
     window.addEventListener("resize", colocar);
     // Con captura: también cuando lo que se desplaza es una tabla o un panel de dentro
     document.addEventListener("scroll", function (evento) { if (panel && evento.target !== panel) { colocar(); } }, true);
     if (window.visualViewport) { window.visualViewport.addEventListener("resize", colocar); }
 
     preparar(document);
+    document.querySelectorAll("form.buscador").forEach(prepararBuscador);
     return { preparar: preparar };
 })();

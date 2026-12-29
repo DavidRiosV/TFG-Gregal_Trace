@@ -13,6 +13,7 @@ from ..lector import lanzar_lecturas
 from ..models import Certificacion, Consumo, horas_texto, Ingreso, Material, Nota, precio_hora, Proyecto, puesto_ingeniero, Usuario
 from ..tipos import CUOTAS
 from .comun import datos_menu, filtros_material, slug_del_tipo, url_con_filtros
+from .previa import pide_previa, previa_material
 from .subcontratas import guardar_gasto
 
 
@@ -113,6 +114,9 @@ def detalle_proyecto(request, pk):
     if ingenieria:
         puede_apuntar = puede_apuntar and es_oficina
     puede_apuntar_material = puede_apuntar and es_oficina and not ingenieria
+
+    if pide_previa(request) and puede_apuntar_material:
+        return previa_material(request, '#apuntar')
 
     filtros = filtros_material(request)
     opciones = {'categoria': filtros['categoria_actual'], 'tipo': filtros['tipo_actual'], 'busqueda': filtros['busqueda_material']}
@@ -379,6 +383,8 @@ def consumo_editar(request, pk):
     es_horas = material_antes.unidad == 'H'
     # Un oficial o un peón no cambia el puesto del apunte (solo campo, tiempo y fecha)
     puesto_fijo = material_antes if es_horas and request.user.es_operario() else None
+    if pide_previa(request) and not es_horas:
+        return previa_material(request)
     # Por defecto se abre la familia del material que ya tiene el apunte
     filtros = filtros_material(request, consumo.material.categoria_id)
     opciones = {'categoria': filtros['categoria_actual'], 'tipo': filtros['tipo_actual'], 'busqueda': filtros['busqueda_material']}

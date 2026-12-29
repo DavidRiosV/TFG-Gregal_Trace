@@ -13,8 +13,9 @@ from django.urls import reverse
 
 from ..avisos import avisar_asignacion
 from ..forms import AsignacionForm, EmpleadoForm
-from ..models import Asignacion, Oficina, Operario, Usuario
+from ..models import Asignacion, buscar_texto, Oficina, Operario, Usuario
 from .comun import datos_menu
+from .previa import pide_previa, previa
 
 
 # ---------------------------------------------------------------------------
@@ -80,8 +81,11 @@ def lista_empleados(request):
         rol_actual = ''
     busqueda = request.GET.get('q', '').strip()
     if busqueda:
-        empleados = empleados.filter(Q(first_name__icontains=busqueda) | Q(last_name__icontains=busqueda)
-                                     | Q(username__icontains=busqueda) | Q(email__icontains=busqueda))
+        empleados = buscar_texto(empleados, busqueda, 'first_name', 'last_name', 'username', 'email')
+    if pide_previa(request):
+        return previa(empleados.order_by('-is_active', 'first_name', 'last_name'), lambda e: (
+            e.get_full_name() or e.username, [e.get_rol_display(), '' if e.is_active else 'Desactivado'],
+            reverse('empleado_editar', args=[e.pk])))
 
     botones = [{'texto': 'Todos', 'codigo': '', 'n': total}]
     botones += [{'texto': 'Oficiales', 'codigo': 'oficial', 'n': por_rol['oficial']},

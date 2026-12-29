@@ -13,6 +13,7 @@ from ..forms import CampoHoraForm, CategoriaForm, MaterialForm, PuestoForm, Tari
 from ..models import buscar_materiales, CampoHora, Categoria, Material, puesto_ingeniero, puestos_de_horas, PUESTO_SUBCONTRATA, sin_tildes, TarifaHora, Tipo
 from .comun import datos_menu, proveedores_existentes
 from .listas import desplegables, filtrar_lista, filtros_lista, ordenar_lista, url_cambiando
+from .previa import euros, pide_previa, previa
 
 
 # ---------------------------------------------------------------------------
@@ -54,6 +55,9 @@ def lista_materiales(request):
                                   'url': url_cambiando(request, clase=codigo), 'activa': clase == codigo})
 
     materiales, orden = ordenar_lista(request, materiales)
+    if pide_previa(request):
+        return previa(materiales, lambda m: (m.nombre, [m.categoria.nombre, m.proveedor, euros(m.precio) if m.precio else 'Sin precio'],
+                                             reverse('material_editar', args=[m.pk])))
 
     contexto = {
         'materiales': materiales,

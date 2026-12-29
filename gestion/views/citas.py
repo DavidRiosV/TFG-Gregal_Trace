@@ -5,15 +5,15 @@ from urllib.parse import urlencode
 from django.contrib import messages
 from django.contrib.auth.decorators import permission_required
 from django.core.paginator import Paginator
-from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 
 from ..calendario import descargar_ics, dias_del_evento, leer_eventos, url_outlook_web
 from ..forms import CitaGestionForm
-from ..models import Asignacion, Cita, RevisionVehiculo, Usuario
+from ..models import Asignacion, buscar_texto, Cita, RevisionVehiculo, Usuario
 from .comun import datos_menu
+from .previa import pide_previa, previa
 
 
 @permission_required('gestion.delete_cita')
@@ -200,8 +200,10 @@ def lista_citas(request):
     elif ver == 'pasadas':
         citas = citas.filter(fecha__lt=hoy).order_by('-fecha', '-hora', '-id')
     if busqueda:
-        citas = citas.filter(Q(motivo__icontains=busqueda) | Q(proyecto__nombre__icontains=busqueda)
-                             | Q(proyecto__cliente__icontains=busqueda))
+        citas = buscar_texto(citas, busqueda, 'motivo', 'proyecto__nombre', 'proyecto__cliente')
+    if pide_previa(request):
+        return previa(citas, lambda c: (c.proyecto.nombre, [f'{c.fecha:%d/%m/%Y}', c.hora and f'{c.hora:%H:%M}', c.motivo],
+                                        reverse('cita_editar', args=[c.pk])))
 
     totales = {
         'proximas': Cita.objects.filter(fecha__gte=hoy).count(),

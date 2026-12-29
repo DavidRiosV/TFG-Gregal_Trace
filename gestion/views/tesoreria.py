@@ -12,6 +12,7 @@ from ..forms import PagoForm, PagoSubcontrataForm, SaldoBancoForm
 from ..models import GastoSubcontrata, Pago, sin_tildes
 from ..tesoreria import compras, flujo_del_anio, NOMBRES_MES, MESES, por_meses, suma, ventas
 from .comun import datos_menu
+from .previa import euros as con_euros, pide_previa, previa
 
 __all__ = ['tesoreria', 'tesoreria_compras', 'tesoreria_ventas', 'pago_crear', 'compra_editar', 'compra_pagada',
            'pago_eliminar']
@@ -114,9 +115,16 @@ def listado(request, apartado, movimientos, extra=None):
     }
 
 
+def fila_movimiento(m):
+    return m.quien, [m.numero, m.proyecto.nombre if m.proyecto else m.detalle, f'{m.fecha_caja:%d/%m/%Y}', con_euros(m.importe)], m.url_editar
+
+
 @permission_required('gestion.change_material')
 def tesoreria_ventas(request):
-    return render(request, 'gestion/tesoreria_lista.html', listado(request, 'ventas', ventas(date.today())))
+    contexto = listado(request, 'ventas', ventas(date.today()))
+    if pide_previa(request):
+        return previa(contexto['movimientos'], fila_movimiento)
+    return render(request, 'gestion/tesoreria_lista.html', contexto)
 
 
 @permission_required('gestion.change_material')
@@ -129,6 +137,11 @@ def tesoreria_compras(request):
     contexto['botones'].append({'texto': 'Subcontratas sin plazo', 'n': len(sin_plazo), 'url': contexto['url_sin'],
                                 'activo': contexto['estado_actual'] == 'sin'})
     contexto['sin_plazo'] = sin_plazo
+    if pide_previa(request):
+        if contexto['estado_actual'] == 'sin':
+            return previa(sin_plazo, lambda g: (str(g.empresa), [g.proyecto.nombre, g.concepto, con_euros(g.importe)],
+                                                reverse('compra_editar', args=['subcontrata', g.pk])))
+        return previa(contexto['movimientos'], fila_movimiento)
     return render(request, 'gestion/tesoreria_lista.html', contexto)
 
 

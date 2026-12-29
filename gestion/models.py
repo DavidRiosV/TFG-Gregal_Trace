@@ -164,12 +164,21 @@ def clave_nombre(nombre):
     return ' '.join(sin_tildes(nombre).split())
 
 
+def buscar_texto(consulta, texto, *campos):
+    """Los de la consulta que tienen todas las palabras buscadas entre esos campos, en cualquier orden y sin
+    importar tildes («presion fanco» encuentra «Fancoils y grupos de presión»)."""
+    palabras = sin_tildes(texto).split()
+    if not palabras:
+        return consulta
+    encontrados = [pk for pk, *valores in consulta.values_list('pk', *campos)
+                   if all(p in sin_tildes(' '.join(v or '' for v in valores)) for p in palabras)]
+    return consulta.filter(pk__in=encontrados)
+
+
 def buscar_materiales(materiales, texto):
     """Materiales cuyo nombre o proveedor contiene todas las palabras buscadas, sin importar tildes
     («valvula 1/2» encuentra «Válvula de esfera 1/2"»)."""
-    palabras = sin_tildes(texto).split()
-    encontrados = [m.pk for m in materiales if all(p in sin_tildes(f'{m.nombre} {m.proveedor}') for p in palabras)]
-    return materiales.filter(pk__in=encontrados)
+    return buscar_texto(materiales, texto, 'nombre', 'proveedor')
 
 
 #Familias del catálogo (Fontanería, Climatización...): primero se elige la familia y luego el material

@@ -10,10 +10,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
 from ..forms import ProyectoForm, UrgenciaForm
-from ..models import Cita, Proyecto
+from ..models import buscar_texto, Cita, Proyecto
 from .comun import clientes_existentes, datos_menu, slug_del_tipo, TIPOS
 from .listas import url_cambiando
 from .orden_trabajos import ordenar_trabajos, poner_importes
+from .previa import fila_trabajo, pide_previa, previa
 
 ESTADOS = [('PRE', 'Presupuestados'), ('PRO', 'En proceso'), ('TER', 'Terminados'), ('REC', 'Rechazados'), ('todos', 'Todos')]
 SOLO_OFICINA = ('PRE', 'REC')   # a los operarios no les salen: ahí no hay nada que apuntar
@@ -21,7 +22,7 @@ SOLO_OFICINA = ('PRE', 'REC')   # a los operarios no les salen: ahí no hay nada
 
 def buscar_trabajos(proyectos, busqueda):
     # El texto en el nombre, el cliente O la descripción
-    return proyectos.filter(Q(nombre__icontains=busqueda) | Q(cliente__icontains=busqueda) | Q(descripcion__icontains=busqueda))
+    return buscar_texto(proyectos, busqueda, 'nombre', 'cliente', 'descripcion')
 
 
 @permission_required('gestion.view_proyecto')
@@ -54,6 +55,8 @@ def lista_proyectos(request, tipo):
     busqueda = request.GET.get('q', '').strip()
     if busqueda:
         proyectos = buscar_trabajos(proyectos, busqueda)
+    if pide_previa(request):
+        return previa(proyectos, fila_trabajo)
 
     # Presupuestados: cuánto suma lo que está en estudio (solo Oficina ve importes)
     en_estudio = None
@@ -243,6 +246,8 @@ def urgencias(request):
     busqueda = request.GET.get('q', '').strip()
     if busqueda:
         abiertas = buscar_trabajos(abiertas, busqueda)
+    if pide_previa(request):
+        return previa(abiertas, fila_trabajo)
     abiertas, orden = ordenar_trabajos(request, abiertas, de_entrada='-inicio')
     if request.user.has_perm('gestion.change_material') and not all(hasattr(p, 'economia') for p in abiertas):
         poner_importes(abiertas)

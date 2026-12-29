@@ -2,12 +2,12 @@
 from datetime import date, datetime, timedelta
 
 from django.contrib.auth.decorators import permission_required
-from django.db.models import Case, IntegerField, Max, Q, Sum, When
+from django.db.models import Case, IntegerField, Max, Sum, When
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.urls import reverse
 
-from ..models import Asignacion, buscar_materiales, Cita, Consumo, horas_texto, Material, Proyecto, Usuario, Vehiculo
+from ..models import Asignacion, buscar_materiales, buscar_texto, Cita, Consumo, horas_texto, Material, Proyecto, Usuario, Vehiculo
 from .comun import datos_menu
 from .revisar import avisos_revisar
 from .vehiculos import avisos_aceite, avisos_papeles
@@ -78,7 +78,7 @@ def buscar(request):
     if len(texto) >= 2:
         # Primero los que están en marcha
         lugar = Case(*[When(estado=e, then=n) for n, e in enumerate(Proyecto.ORDEN_ESTADOS)], output_field=IntegerField())
-        proyectos = (Proyecto.objects.filter(Q(nombre__icontains=texto) | Q(cliente__icontains=texto))
+        proyectos = (buscar_texto(Proyecto.objects.all(), texto, 'nombre', 'cliente')
                      .order_by(lugar, '-fecha_inicio'))
         if not request.user.has_perm('gestion.change_proyecto'):
             proyectos = proyectos.exclude(estado__in=['PRE', 'REC'])
@@ -99,8 +99,8 @@ def buscar(request):
                     'url': reverse('material_editar', args=[material.pk]),
                 })
         if request.user.has_perm('gestion.view_usuario'):
-            empleados = Usuario.objects.filter(rol__in=Usuario.ROLES_OPERARIO).filter(
-                Q(first_name__icontains=texto) | Q(last_name__icontains=texto) | Q(username__icontains=texto))[:5]
+            empleados = buscar_texto(Usuario.objects.filter(rol__in=Usuario.ROLES_OPERARIO), texto,
+                                     'first_name', 'last_name', 'username')[:5]
             for empleado in empleados:
                 resultados.append({
                     'grupo': 'Empleados',

@@ -1,16 +1,19 @@
 """Almacén: cuántas unidades hay de cada material. Cualquier trabajador lo consulta (buscar, filtrar por
 familia y ver qué hay y qué no); Oficina además cambia las unidades desde la misma lista."""
 from decimal import Decimal, InvalidOperation
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import permission_required
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.defaultfilters import floatformat
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from ..models import buscar_materiales, Material
 from .comun import datos_menu
 from .listas import desplegables, filtrar_lista, filtros_lista, ordenar_lista, url_cambiando
+from .previa import pide_previa, previa
 from .proveedores import filtro_proveedor, poner_proveedores
 
 # Botones «Todo / Hay / No hay»
@@ -56,6 +59,11 @@ def almacen(request):
 
     # Los precios solo los ve Oficina, así que un trabajador tampoco puede ordenar por ellos
     materiales, orden = ordenar_lista(request, materiales, con_precio=es_oficina)
+    if pide_previa(request):
+        # Al elegir uno, la lista se queda con él: ahí se ven y se cambian sus unidades
+        return previa(materiales, lambda m: (
+            m.nombre, [m.categoria.nombre, f"{floatformat(m.stock, '-2g')} {m.abreviatura} en almacén" if m.stock > 0 else 'No hay'],
+            reverse('almacen') + '?' + urlencode({'q': m.nombre})))
     if es_oficina:
         materiales = poner_proveedores(materiales, precios, proveedor, orden['orden_actual'])
 
