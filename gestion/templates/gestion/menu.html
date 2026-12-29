@@ -62,6 +62,10 @@
                     {% include "gestion/icono.html" with nombre="almacen" %}
                     <span>Almacén</span>
                 </a>
+                <a class="menu__enlace{% if seccion == 'facturas' %} menu__enlace--activo{% endif %}" href="{% url 'facturas' %}"{% if seccion == 'facturas' %} aria-current="page"{% endif %}>
+                    {% include "gestion/icono.html" with nombre="factura" %}
+                    <span>Facturas</span>
+                </a>
                 <a class="menu__enlace{% if seccion == 'contactos' %} menu__enlace--activo{% endif %}" href="{% url 'contactos' %}"{% if seccion == 'contactos' %} aria-current="page"{% endif %}>
                     {% include "gestion/icono.html" with nombre="agenda" %}
                     <span>Contactos</span>

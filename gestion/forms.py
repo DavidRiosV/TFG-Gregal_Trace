@@ -1,4 +1,5 @@
 import os
+from datetime import date
 
 from decimal import Decimal, ROUND_HALF_UP
 
@@ -874,6 +875,73 @@ class IngresoForm(forms.ModelForm):
         if importe is not None and importe <= 0:
             raise forms.ValidationError('El importe tiene que ser mayor que 0.')
         return importe
+
+
+class FacturaForm(forms.ModelForm):
+    """Factura a un cliente (Oficina): sus datos se guardan en la certificación o el ingreso del trabajo.
+    El trabajo solo se pregunta al crearla."""
+    trabajo = forms.CharField(label='Trabajo', max_length=200, error_messages={'required': 'Escribe y elige el trabajo.'},
+                              widget=forms.TextInput(attrs={'list': 'trabajos', 'autocomplete': 'off',
+                                                            'placeholder': 'Escribe el nombre, el código o el cliente'}))
+    field_order = ['trabajo', 'factura', 'fecha', 'importe', 'iva', 'vence', 'pagada_el', 'concepto']
+
+    class Meta:
+        model = Certificacion   # Ingreso tiene los mismos campos
+        fields = ['factura', 'fecha', 'importe', 'iva', 'vence', 'pagada_el', 'concepto']
+        labels = {'importe': 'Importe sin IVA (€)', 'vence': 'Vence el', 'fecha': 'Fecha de la factura'}
+        help_texts = {'pagada_el': 'Vacío mientras no la hayan pagado.', 'vence': 'Opcional.'}
+        widgets = {
+            'factura': forms.TextInput(attrs={'autocomplete': 'off', 'placeholder': 'Ej.: FO26-15'}),
+            'fecha': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+            'vence': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+            'pagada_el': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+            'importe': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'inputmode': 'decimal'}),
+            'concepto': forms.TextInput(attrs={'placeholder': 'Ej.: Trabajos de noviembre'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['factura'].required = True
+        self.fields['factura'].error_messages['required'] = 'Pon el número de la factura.'
+        self.proyecto = None
+        if self.instance.pk:
+            del self.fields['trabajo']
+        else:
+            # También los terminados: se facturan al acabar. En Ingeniería solo se apuntan gastos
+            self.trabajos = list(Proyecto.objects.exclude(tipo='ING').order_by('estado', 'tipo', 'nombre'))
+
+    def clean_trabajo(self):
+        self.proyecto = elegir_trabajo(self.cleaned_data['trabajo'], self.trabajos,
+                                       'No hay ningún trabajo con ese nombre. Elige uno de la lista.')
+        return self.proyecto.nombre
+
+    def clean_factura(self):
+        numero = ' '.join(self.cleaned_data['factura'].split()).upper()
+        for clase in (Certificacion, Ingreso):
+            repetidas = clase.objects.filter(factura__iexact=numero).select_related('proyecto')
+            if isinstance(self.instance, clase) and self.instance.pk:
+                repetidas = repetidas.exclude(pk=self.instance.pk)
+            if repetidas:
+                raise forms.ValidationError(f'Ya hay una factura con ese número, en «{repetidas[0].proyecto.nombre}».')
+        return numero
+
+    def clean_importe(self):
+        importe = self.cleaned_data['importe']
+        if importe is not None and importe <= 0:
+            raise forms.ValidationError('El importe tiene que ser mayor que 0.')
+        return importe
+
+    def clean_pagada_el(self):
+        pagada_el = self.cleaned_data['pagada_el']
+        if pagada_el and pagada_el > date.today():
+            raise forms.ValidationError('Esa fecha no ha llegado. Si todavía no la han pagado, déjalo vacío.')
+        return pagada_el
+
+    def clean(self):
+        datos = super().clean()
+        if datos.get('vence') and datos.get('fecha') and datos['vence'] < datos['fecha']:
+            self.add_error('vence', 'No puede vencer antes de la fecha de la factura.')
+        return datos
 
 
 class ContactoForm(forms.ModelForm):

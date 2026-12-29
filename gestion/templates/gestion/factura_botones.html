@@ -1,0 +1,9 @@
+{# Botones de la factura de un cobro. Recibe: f (certificación o ingreso) y ficha (True: al acabar se vuelve a la ficha) #}
+{% if not f.factura %}
+    <a class="boton-tabla" href="{% url 'factura_editar' f.tipo_cobro f.pk %}{% if ficha %}?ficha=1{% endif %}" aria-label="Poner la factura de {{ f.importe|floatformat:"2g" }} €" title="Poner la factura">{% include "gestion/icono.html" with nombre="factura" %}</a>
+{% else %}
+    {% if f.estado_factura == 'emitida' %}
+        <form method="post" action="{% url 'factura_pagada' f.tipo_cobro f.pk %}{% if ficha %}?ficha=1{% endif %}">{% csrf_token %}<button type="submit" class="boton-tabla" aria-label="Marcar la factura {{ f.factura }} como pagada" title="Marcar como pagada">{% include "gestion/icono.html" with nombre="hecho" %}</button></form>
+    {% endif %}
+    <a class="boton-tabla" href="{% url 'factura_editar' f.tipo_cobro f.pk %}{% if ficha %}?ficha=1{% endif %}" aria-label="Editar la factura {{ f.factura }}" title="Editar la factura">{% if ficha %}{% include "gestion/icono.html" with nombre="factura" %}{% else %}{% include "gestion/icono.html" with nombre="editar" %}{% endif %}</a>
+{% endif %}

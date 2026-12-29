@@ -1,5 +1,7 @@
 import os
 import unicodedata
+from datetime import date
+from decimal import Decimal, ROUND_HALF_UP
 
 from django.db import models
 from django.contrib.auth.models import AbstractUser
@@ -303,7 +305,37 @@ def precio_hora(puesto, campo):
             return tarifa.precio
     return puesto.precio
 
-class Certificacion(models.Model):
+class DatosFactura(models.Model):
+    """Factura al cliente de un cobro (certificación, anticipo, cuota o ingreso). Va en el propio cobro para no
+    apuntar el importe dos veces. Emitida: tiene número. Pagada: tiene además la fecha en que la pagaron."""
+    EMITIDA, PAGADA = 'emitida', 'pagada'
+    IVAS = [(21, '21 %'), (10, '10 %'), (0, 'Sin IVA (0 %)')]
+    factura = models.CharField('Número de factura', max_length=30, blank=True)
+    iva = models.PositiveSmallIntegerField('IVA', choices=IVAS, default=21)
+    vence = models.DateField('Vencimiento', null=True, blank=True)
+    pagada_el = models.DateField('Pagada el', null=True, blank=True)
+
+    class Meta:
+        abstract = True
+
+    def estado_factura(self):
+        """'emitida', 'pagada' o '' si todavía no tiene factura."""
+        if not self.factura:
+            return ''
+        return self.PAGADA if self.pagada_el else self.EMITIDA
+
+    def vencida(self):
+        return self.estado_factura() == self.EMITIDA and self.vence is not None and self.vence < date.today()
+
+    def total_con_iva(self):
+        return (self.importe * (100 + self.iva) / 100).quantize(Decimal('0.01'), ROUND_HALF_UP)
+
+    def tipo_cobro(self):
+        """Cómo se llama este cobro en las direcciones de las facturas: 'certificacion' o 'ingreso'."""
+        return self._meta.model_name
+
+
+class Certificacion(DatosFactura):
     """Certificación de obra (en intervenciones, «anticipo»; en mantenimientos, «cuota»): lo que se le factura al cliente por el trabajo hecho en un periodo
     (normalmente cada mes). Son los ingresos del trabajo mes a mes."""
     proyecto = models.ForeignKey(Proyecto, on_delete=models.CASCADE, related_name='certificaciones')
@@ -321,7 +353,7 @@ class Certificacion(models.Model):
         return f'{self.proyecto.nombre} · {self.fecha:%d/%m/%Y} · {self.importe} €'
 
 
-class Ingreso(models.Model):
+class Ingreso(DatosFactura):
     """Lo que se cobra de un trabajo sin certificaciones (anticipos, cuotas), con su fecha.
     Si el trabajo tiene certificaciones, cuentan ellas y estos ingresos no se suman."""
     proyecto = models.ForeignKey(Proyecto, on_delete=models.CASCADE, related_name='ingresos')

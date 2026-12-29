@@ -239,10 +239,11 @@
                         {% if certificaciones %}
                             <ul class="filas filas--economia">
                                 {% for c in certificaciones %}
-                                    <li class="fila fila--economia">
-                                        <span class="fila__principal"><span class="fila__titulo">{{ c.importe|floatformat:"2g" }} €</span><span class="fila__meta">{{ c.fecha|date:"d/m/Y" }}{% if c.concepto %} · {{ c.concepto }}{% endif %}</span></span>
+                                    <li class="fila fila--economia fila--cobro">
+                                        <span class="fila__principal"><span class="fila__titulo">{{ c.importe|floatformat:"2g" }} €{% if c.factura %} {% include "gestion/factura_estado.html" with f=c %}{% endif %}</span><span class="fila__meta">{{ c.fecha|date:"d/m/Y" }}{% if c.concepto %} · {{ c.concepto }}{% endif %}{% if c.factura %} · <span class="sin-cortar">Factura {{ c.factura }}</span>{% endif %}</span></span>
+                                        {% include "gestion/factura_botones.html" with f=c ficha=True %}
                                         <a class="boton-tabla" href="{% url 'economia_editar' 'certificacion' c.pk %}" aria-label="Editar {{ cobros.singular|lower }}" title="Editar">{% include "gestion/icono.html" with nombre="editar" %}</a>
-                                        <form method="post" action="{% url 'economia_eliminar' 'certificacion' c.pk %}">{% csrf_token %}<button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Borrar {{ cobros.singular|lower }}" onclick="return confirm('¿Borrar {{ cobros.la }} de {{ c.importe|floatformat:2|escapejs }} €?')">{% include "gestion/icono.html" with nombre="borrar" %}</button></form>
+                                        <form method="post" action="{% url 'economia_eliminar' 'certificacion' c.pk %}">{% csrf_token %}<button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Borrar {{ cobros.singular|lower }}" onclick="return confirm('¿Borrar {{ cobros.la }} de {{ c.importe|floatformat:2|escapejs }} €{% if c.factura %} y su factura {{ c.factura|escapejs }}{% endif %}?')">{% include "gestion/icono.html" with nombre="borrar" %}</button></form>
                                     </li>
                                 {% endfor %}
                             </ul>
@@ -302,10 +303,11 @@
                         {% if ingresos %}
                             <ul class="filas filas--economia">
                                 {% for i in ingresos %}
-                                    <li class="fila fila--economia">
-                                        <span class="fila__principal"><span class="fila__titulo">{{ i.importe|floatformat:"2g" }} €</span><span class="fila__meta">{{ i.fecha|date:"d/m/Y" }}{% if i.concepto %} · {{ i.concepto }}{% endif %}</span></span>
+                                    <li class="fila fila--economia fila--cobro">
+                                        <span class="fila__principal"><span class="fila__titulo">{{ i.importe|floatformat:"2g" }} €{% if i.factura %} {% include "gestion/factura_estado.html" with f=i %}{% endif %}</span><span class="fila__meta">{{ i.fecha|date:"d/m/Y" }}{% if i.concepto %} · {{ i.concepto }}{% endif %}{% if i.factura %} · <span class="sin-cortar">Factura {{ i.factura }}</span>{% endif %}</span></span>
+                                        {% include "gestion/factura_botones.html" with f=i ficha=True %}
                                         <a class="boton-tabla" href="{% url 'economia_editar' 'ingreso' i.pk %}" aria-label="Editar ingreso" title="Editar">{% include "gestion/icono.html" with nombre="editar" %}</a>
-                                        <form method="post" action="{% url 'economia_eliminar' 'ingreso' i.pk %}">{% csrf_token %}<button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Borrar ingreso" onclick="return confirm('¿Borrar el ingreso de {{ i.importe|floatformat:2|escapejs }} €?')">{% include "gestion/icono.html" with nombre="borrar" %}</button></form>
+                                        <form method="post" action="{% url 'economia_eliminar' 'ingreso' i.pk %}">{% csrf_token %}<button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Borrar ingreso" onclick="return confirm('¿Borrar el ingreso de {{ i.importe|floatformat:2|escapejs }} €{% if i.factura %} y su factura {{ i.factura|escapejs }}{% endif %}?')">{% include "gestion/icono.html" with nombre="borrar" %}</button></form>
                                     </li>
                                 {% endfor %}
                             </ul>

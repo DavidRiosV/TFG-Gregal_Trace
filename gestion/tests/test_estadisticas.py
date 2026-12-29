@@ -393,7 +393,7 @@ class NombresDeLosCobros(PruebaBase):
             self.client.post(url, {'apunte': 'certificacion', 'fecha': '2026-05-31', 'importe': '300'})
             for pagina in (url, reverse('estadisticas') + '?anio=2026&vista=presupuestos'):
                 visible = self.client.get(pagina).content.decode().replace('value="certificacion"', '')
-                visible = visible.replace('economia/certificacion/', '').replace('con_certificaciones', '').replace('"certificaciones"', '')
+                visible = visible.replace('economia/certificacion/', '').replace('facturas/certificacion/', '').replace('con_certificaciones', '').replace('"certificaciones"', '')
                 self.assertNotIn('ertifica', visible)
 
     def test_la_urgencia_usa_los_nombres_de_su_destino(self):

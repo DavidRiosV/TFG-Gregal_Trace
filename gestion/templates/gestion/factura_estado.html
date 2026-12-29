@@ -1,0 +1,2 @@
+{# Emitida (amarillo) o pagada (verde). Recibe: f (certificación o ingreso con factura) #}
+{% if f.estado_factura == 'pagada' %}<span class="estado estado--terminado factura-estado--pagada">Pagada</span>{% else %}<span class="estado estado--proceso factura-estado--emitida">Emitida</span>{% endif %}

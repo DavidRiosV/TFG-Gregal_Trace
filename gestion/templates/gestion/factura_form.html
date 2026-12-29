@@ -1,0 +1,39 @@
+{% extends "gestion/principal.html" %}
+
+{% block titulo %}{{ titulo }} · Gregal Trace{% endblock %}
+
+{% block contenido %}
+<header class="pagina">
+    {% include "gestion/migas.html" with miga_url=url_volver miga_texto=texto_volver miga_actual=titulo %}
+    <h1 class="pagina__titulo">{{ titulo }}</h1>
+    {% if dato %}<p class="pagina__texto">{{ dato.proyecto.nombre }}{% if dato.proyecto.cliente %} · {{ dato.proyecto.cliente }}{% endif %}</p>{% endif %}
+</header>
+
+<section class="panel panel--formulario">
+    <form method="post" class="formulario" novalidate>
+        {% csrf_token %}
+        {% if formulario.trabajo %}
+            <datalist id="trabajos">{% for t in formulario.trabajos %}<option value="{{ t.nombre }}">{{ t.get_tipo_display }}{% if t.cliente %} · {{ t.cliente }}{% endif %}</option>{% endfor %}</datalist>
+            {% include "gestion/campo_widget.html" with campo=formulario.trabajo %}
+        {% endif %}
+        <div class="formulario__fila">
+            {% include "gestion/campo_widget.html" with campo=formulario.factura %}
+            {% include "gestion/campo_widget.html" with campo=formulario.fecha %}
+        </div>
+        <div class="formulario__fila">
+            {% include "gestion/campo_widget.html" with campo=formulario.importe %}
+            {% include "gestion/campo_widget.html" with campo=formulario.iva %}
+        </div>
+        <div class="formulario__fila">
+            {% include "gestion/campo_widget.html" with campo=formulario.vence %}
+            {% include "gestion/campo_widget.html" with campo=formulario.pagada_el %}
+        </div>
+        {% include "gestion/campo_widget.html" with campo=formulario.concepto %}
+        <p class="ayuda-campo">{% if dato %}El importe y la fecha son los mismos que en el balance del trabajo.{% else %}El importe se suma solo a los ingresos del trabajo: no hace falta apuntarlo también en su ficha.{% endif %}</p>
+        <div class="formulario__botones">
+            <button type="submit" class="boton">Guardar factura</button>
+            <a class="boton boton--secundario" href="{{ url_volver }}">Cancelar</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

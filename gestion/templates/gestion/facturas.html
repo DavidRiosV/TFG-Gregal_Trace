@@ -1,0 +1,71 @@
+{% extends "gestion/principal.html" %}
+
+{% block titulo %}Facturas · Gregal Trace{% endblock %}
+
+{% block contenido %}
+{% url 'index' as url_inicio %}
+<header class="pagina">
+    {% include "gestion/migas.html" with miga_actual="Facturas" %}
+    <div class="pagina__fila">
+        <h1 class="pagina__titulo">Facturas</h1>
+        <div class="pagina__acciones">
+            <a class="boton" href="{% url 'factura_crear' %}">{% include "gestion/icono.html" with nombre="mas" %}Nueva factura</a>
+        </div>
+    </div>
+</header>
+
+<section class="panel panel--lista">
+    <div class="barra-herramientas">
+        {% include "gestion/buscador.html" with texto_buscador="Buscar número, trabajo o cliente" %}
+        <nav class="segmentos segmentos--desliza" aria-label="Filtrar facturas">
+            {% for boton in botones %}
+                <a href="{{ boton.url }}" class="segmento{% if boton.activo %} segmento--activo{% endif %}"{% if boton.activo %} aria-current="true"{% endif %}>{{ boton.texto }} <span class="segmento__numero">{{ boton.n }}</span></a>
+            {% endfor %}
+        </nav>
+    </div>
+    {% if estado_actual == 'sin' %}
+        <p class="barra-herramientas__total barra-herramientas__total--fila">Certificaciones, anticipos, cuotas e ingresos que aún no tienen número de factura.</p>
+    {% elif facturas %}
+        <p class="barra-herramientas__total barra-herramientas__total--fila">Con IVA: {% if estado_actual != 'pagada' %}<strong>{{ por_cobrar|floatformat:"2g" }} €</strong> por cobrar{% endif %}{% if not estado_actual %} · {% endif %}{% if estado_actual != 'emitida' %}<strong>{{ cobrado|floatformat:"2g" }} €</strong> pagados{% endif %}</p>
+    {% endif %}
+
+    {% if facturas %}
+        <div class="tabla-contenedor">
+            <table class="tabla tabla--compacta tabla--fija tabla--trabajos tabla--facturas">
+                <thead>
+                    <tr>
+                        <th scope="col" class="col-factura">Factura</th>
+                        <th scope="col">Trabajo</th>
+                        <th scope="col" class="num col-importe">Sin IVA</th>
+                        <th scope="col" class="num col-importe">Con IVA</th>
+                        <th scope="col" class="col-inicio">Vence</th>
+                        <th scope="col" class="col-estado">Estado</th>
+                        <th scope="col" class="col-botones"><span class="solo-lector">Acciones</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for f in facturas %}
+                        <tr{% if f.factura %} class="factura factura--{{ f.estado_factura }}"{% endif %}>
+                            <td class="factura__numero">{% if f.factura %}<strong>{{ f.factura }}</strong>{% else %}Sin factura{% endif %}<span class="tabla__detalle">{{ f.fecha|date:"d/m/Y" }}</span></td>
+                            <td class="tabla__material"><a href="{% url 'detalle_proyecto' f.proyecto_id %}#economia">{{ f.proyecto.nombre }}</a><span class="tabla__detalle">{{ f.proyecto.cliente|default:"Sin cliente" }}{% if f.concepto %} · {{ f.concepto }}{% endif %}</span></td>
+                            <td class="num" data-etiqueta="Sin IVA">{{ f.importe|floatformat:"2g" }} €</td>
+                            <td class="num" data-etiqueta="Con IVA">{% if f.factura %}{{ f.total_con_iva|floatformat:"2g" }} €{% else %}<span class="tabla__nada">—</span>{% endif %}</td>
+                            <td class="factura__vence">{% if f.vencida %}<span class="importe--negativo">Vencida<span class="tabla__detalle">{{ f.vence|date:"d/m/Y" }}</span></span>{% elif f.vence and not f.pagada_el %}<span class="tabla__solo-movil">Vence </span>{{ f.vence|date:"d/m/Y" }}{% else %}<span class="tabla__nada">—</span>{% endif %}</td>
+                            <td class="tabla__estado">{% if f.factura %}{% include "gestion/factura_estado.html" %}{% if f.pagada_el %}<span class="tabla__detalle">{{ f.pagada_el|date:"d/m/Y" }}</span>{% endif %}{% endif %}</td>
+                            <td class="factura__botones"><span class="factura__acciones">
+                                {% include "gestion/factura_botones.html" %}
+                                {% if f.factura %}<form method="post" action="{% url 'factura_quitar' f.tipo_cobro f.pk %}">{% csrf_token %}<button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Quitar la factura {{ f.factura }}" title="Quitar la factura" onclick="return confirm('¿Quitar la factura {{ f.factura|escapejs }}? El importe se queda en el balance del trabajo.')">{% include "gestion/icono.html" with nombre="borrar" %}</button></form>{% endif %}
+                            </span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="vacio"><p>{% if busqueda %}Nada coincide con «{{ busqueda }}».{% elif estado_actual == 'emitida' %}No hay facturas pendientes de cobrar.{% elif estado_actual == 'pagada' %}Todavía no hay facturas pagadas.{% elif estado_actual == 'sin' %}Todo está facturado.{% else %}Todavía no hay facturas.{% endif %}</p></div>
+    {% endif %}
+    {% include "gestion/paginas.html" %}
+</section>
+
+{% include "gestion/volver.html" with volver_url=url_inicio volver_texto="Volver al inicio" %}
+{% endblock %}

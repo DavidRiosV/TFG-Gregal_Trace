@@ -56,6 +56,12 @@ urlpatterns = [
     path('estadisticas/pedidos/', views.estadisticas_pedidos, name='estadisticas_pedidos'),
     path('economia/<str:modelo>/<int:pk>/editar/', views.economia_editar, name='economia_editar'),
     path('economia/<str:modelo>/<int:pk>/eliminar/', views.economia_eliminar, name='economia_eliminar'),
+    # Facturas a clientes: van en la certificación (anticipo, cuota) o el ingreso de cada trabajo
+    path('facturas/', views.facturas, name='facturas'),
+    path('facturas/nueva/', views.factura_crear, name='factura_crear'),
+    path('facturas/<str:modelo>/<int:pk>/editar/', views.factura_editar, name='factura_editar'),
+    path('facturas/<str:modelo>/<int:pk>/pagada/', views.factura_pagada, name='factura_pagada'),
+    path('facturas/<str:modelo>/<int:pk>/quitar/', views.factura_quitar, name='factura_quitar'),
     # Subcontratas: precio pactado o factura en cada trabajo. La lista de empresas está en Contactos
     path('subcontratas/', views.subcontratas, name='subcontratas'),
     path('subcontratas/<int:pk>/editar/', views.gasto_subcontrata_editar, name='gasto_subcontrata_editar'),

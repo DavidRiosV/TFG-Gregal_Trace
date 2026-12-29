@@ -3042,3 +3042,35 @@ html { scrollbar-gutter: stable; }
 @media (max-width: 760px) {
     .tabla--almacen .tabla__proveedores { grid-column: 1 / -1; }
 }
+
+/* --- Facturas: emitidas en amarillo, pagadas en verde --- */
+.factura > td:first-child { box-shadow: inset 4px 0 0 var(--ambar); }
+.factura--pagada > td:first-child { box-shadow: inset 4px 0 0 var(--verde-marca); }
+.tabla--facturas .tabla__estado .tabla__detalle { margin-top: 3px; }
+.factura__acciones { display: flex; justify-content: flex-end; gap: 4px; }
+.factura__acciones .boton-tabla { flex: none; }
+.fila__titulo .estado { display: inline-flex; width: auto; min-width: 0; margin-left: 6px; font-size: 12px; }
+.sin-cortar { white-space: nowrap; }
+@media (min-width: 761px) {
+    .tabla--facturas { min-width: 900px; }
+    .tabla--facturas .col-factura { width: 120px; }
+    .tabla--facturas .col-importe { width: 124px; }
+    .tabla--facturas .col-botones { width: 156px; }
+}
+@media (max-width: 760px) {
+    /* Tarjeta: trabajo; número y estado; importes; vencimiento y botones. El color va en toda la tarjeta */
+    .factura > td:first-child { box-shadow: none; }
+    .factura { box-shadow: inset 4px 0 0 var(--ambar); }
+    .factura--pagada { box-shadow: inset 4px 0 0 var(--verde-marca); }
+    .tabla--facturas tr { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+    .tabla--facturas .tabla__material { grid-column: 1 / -1; grid-row: 1; }
+    .tabla--facturas .factura__numero { grid-column: 1; grid-row: 2; }
+    .tabla--facturas .tabla__estado { grid-column: 2; grid-row: 2; justify-self: end; text-align: right; }
+    .tabla--facturas td.num { grid-row: 3; text-align: left; }
+    .tabla--facturas .factura__vence { grid-column: 1; grid-row: 4; align-self: center; color: var(--texto-suave); font-size: 13px; }
+    .tabla--facturas .factura__vence .tabla__nada { display: none; }
+    .tabla--facturas .factura__botones { grid-column: 2; grid-row: 4; }
+    /* En la ficha, los botones de cada cobro van debajo del importe para no estrecharlo */
+    .fila--cobro { flex-wrap: wrap; justify-content: flex-end; }
+    .fila--cobro .fila__principal { flex: 1 1 100%; }
+}
