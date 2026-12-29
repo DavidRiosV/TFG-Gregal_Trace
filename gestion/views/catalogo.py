@@ -1,4 +1,5 @@
 """Catálogo (Oficina): materiales, familias, tipos y precios de las horas."""
+from decimal import Decimal, InvalidOperation
 from urllib.parse import urlencode
 
 from django.contrib import messages
@@ -6,6 +7,7 @@ from django.contrib.auth.decorators import permission_required
 from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.views.decorators.http import require_POST
 
 from ..forms import CampoHoraForm, CategoriaForm, MaterialForm, PuestoForm, TarifaForm, TipoForm
 from ..models import buscar_materiales, CampoHora, Categoria, Material, puesto_ingeniero, puestos_de_horas, PUESTO_SUBCONTRATA, sin_tildes, TarifaHora, Tipo
@@ -60,6 +62,8 @@ def lista_materiales(request):
         'botones_clase': botones_clase,
         'con_filtros': bool(busqueda or clase or filtros['categoria_actual']),
         'url_sin_filtros': url_cambiando(request, categoria='', tipo='', q='', clase=''),
+        # Para volver a la misma lista (con la búsqueda, los filtros y el orden) después de poner un precio
+        'url_actual': request.get_full_path(),
         'nav_tipos': datos_menu(),
         'seccion': 'materiales',
     }
@@ -111,6 +115,32 @@ def material_editar(request, pk):
         'nav_tipos': datos_menu(),
         'seccion': 'materiales',
     })
+
+
+@require_POST
+@permission_required('gestion.change_material')
+def material_precio(request, pk):
+    """Oficina pone el precio desde la misma lista de Precios. Los apuntes ya hechos conservan el suyo."""
+    material = get_object_or_404(Material, pk=pk)
+    volver = request.POST.get('volver', '')
+    if not volver.startswith(reverse('lista_materiales')):
+        volver = reverse('lista_materiales')
+    try:
+        precio = Decimal(request.POST.get('precio', '').strip().replace(',', '.'))
+    except InvalidOperation:
+        precio = None
+    if precio is None or not precio.is_finite() or precio < 0 or precio >= Decimal('1e8'):
+        messages.error(request, f'Escribe el precio de «{material.nombre}» en euros (0 o más).')
+        return redirect(volver)
+    redondeado = precio.quantize(Decimal('0.01'))
+    if precio and not redondeado:
+        messages.error(request, f'El precio de «{material.nombre}» tiene que ser de al menos 0,01 €.')
+        return redirect(volver)
+    material.precio = redondeado
+    material.save(update_fields=['precio'])
+    texto = f'{redondeado:.2f} €/{material.abreviatura()}'.replace('.', ',') if redondeado else 'sin precio'
+    messages.success(request, f'«{material.nombre}»: {texto}.')
+    return redirect(volver)
 
 
 @permission_required('gestion.delete_material')

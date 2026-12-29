@@ -117,3 +117,40 @@ class OrdenarMaterialesTests(PruebaBase):
         self.assertContains(respuesta, '<option value="ELE" selected>')
         self.assertContains(respuesta, 'Cables de prueba')
         self.assertNotContains(respuesta, 'Válvulas de prueba')
+
+
+class PrecioDesdeLaLista(PruebaBase):
+    """En Precios, Oficina pone el precio en la misma fila, como las unidades en Almacén."""
+
+    def setUp(self):
+        self.client.force_login(self.oficina)
+        self.url = reverse('material_precio', args=[self.tuberia.pk])
+
+    def precio(self):
+        self.tuberia.refresh_from_db()
+        return self.tuberia.precio
+
+    def test_cada_fila_tiene_su_casilla(self):
+        respuesta = self.client.get(reverse('lista_materiales'))
+        self.assertContains(respuesta, f'action="{self.url}"')
+        self.assertContains(respuesta, 'value="3.40"')
+
+    def test_guarda_y_vuelve_a_la_misma_lista(self):
+        volver = reverse('lista_materiales') + '?orden=precio&q=ppr'
+        for escrito, guardado in (('4.25', '4.25'), ('1,5', '1.50'), ('0', '0')):
+            respuesta = self.client.post(self.url, {'precio': escrito, 'volver': volver})
+            self.assertRedirects(respuesta, volver, fetch_redirect_response=False)
+            self.assertEqual(self.precio(), Decimal(guardado))
+
+    def test_no_acepta_valores_que_no_son_un_precio(self):
+        for valor in ('-1', 'caro', '', 'NaN', '1e9', '0.004'):
+            respuesta = self.client.post(self.url, {'precio': valor, 'volver': 'https://otra-web.com/'})
+            self.assertEqual(respuesta.url, reverse('lista_materiales'))
+            self.assertEqual(self.precio(), Decimal('3.40'), valor)
+
+    def test_un_trabajador_no_puede(self):
+        self.client.force_login(self.oficial)
+        self.assertNotEqual(self.client.post(self.url, {'precio': '1'}).status_code, 200)
+        self.assertEqual(self.precio(), Decimal('3.40'))
+        self.client.force_login(self.oficina)
+        self.assertEqual(self.client.get(self.url).status_code, 405)

@@ -660,3 +660,18 @@ document.querySelectorAll("[data-unidades]").forEach(function (zona) {
     formulario.addEventListener("change", pintar);
     pintar();
 });
+
+// Precios y Almacén: al guardar una casilla de la lista, la página vuelve a la misma altura
+(function () {
+    var CLAVE = "altura-lista";
+    try {
+        var guardada = JSON.parse(sessionStorage.getItem(CLAVE));
+        sessionStorage.removeItem(CLAVE);
+        if (guardada && guardada.url === location.href) { window.scrollTo({ top: guardada.y, behavior: "instant" }); }
+        document.querySelectorAll(".stock-form").forEach(function (formulario) {
+            formulario.addEventListener("submit", function () {
+                sessionStorage.setItem(CLAVE, JSON.stringify({ url: location.href, y: window.scrollY }));
+            });
+        });
+    } catch (error) { /* Sin sessionStorage, la lista se abre por arriba */ }
+})();

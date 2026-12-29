@@ -71,7 +71,16 @@
                             <td>{% if material.proveedor %}{{ material.proveedor }}{% else %}<span class="tabla__nada">—</span>{% endif %}</td>
                             <td>{% if material.clase %}<span class="clase clase--{{ material.clase }}">{{ material.get_clase_display }}</span>{% else %}<span class="tabla__nada">—</span>{% endif %}</td>
                             <td class="num">{% if material.unidad == 'H' %}<span class="tabla__nada">—</span>{% elif material.hay_en_almacen %}<span class="stock stock--hay">{{ material.stock|floatformat:"-2g" }} {{ material.abreviatura }}</span>{% else %}<span class="stock stock--no">No hay</span>{% endif %}</td>
-                            <td class="num">{% if material.precio %}{{ material.precio|floatformat:"2g" }} €/{{ material.abreviatura }}{% else %}<span class="precio-falta">Sin precio</span>{% endif %}</td>
+                            <td class="num">
+                                {# El precio se pone aquí mismo, como las unidades en Almacén #}
+                                <form method="post" action="{% url 'material_precio' material.pk %}" class="stock-form precio-form">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="volver" value="{{ url_actual }}">
+                                    <input type="number" name="precio" value="{% if material.precio %}{{ material.precio|floatformat:'2u' }}{% endif %}" min="0" step="0.01" inputmode="decimal" placeholder="Sin precio" required aria-label="Precio de {{ material.nombre }} en euros">
+                                    <span class="precio-form__unidad">€/{{ material.abreviatura }}</span>
+                                    <button type="submit" class="boton-tabla" title="Guardar" aria-label="Guardar precio de {{ material.nombre }}">✓</button>
+                                </form>
+                            </td>
                             <td class="tabla__acciones">
                                 <a class="boton-tabla" href="{% url 'material_editar' material.pk %}" aria-label="Editar {{ material.nombre }}" title="Editar">{% include "gestion/icono.html" with nombre="editar" %}</a>
                                 {% if perms.gestion.delete_material and material.unidad != 'H' %}
