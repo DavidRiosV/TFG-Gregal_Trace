@@ -28,7 +28,11 @@ def cobro_o_404(modelo, pk):
 
 
 def volver_de_factura(request, dato):
-    """A dónde se vuelve: a la ficha del trabajo si se llegó desde ella (?ficha=1); si no, al listado."""
+    """A dónde se vuelve: a la ficha del trabajo si se llegó desde ella (?ficha=1), a Tesorería si se
+    pulsó allí (campo oculto «volver») o, si no, al listado."""
+    desde = request.POST.get('volver', '')
+    if desde.startswith(reverse('tesoreria')):
+        return desde, 'Tesorería'
     if request.GET.get('ficha') == '1':
         return reverse('detalle_proyecto', args=[dato.proyecto_id]) + '#economia', dato.proyecto.nombre
     return reverse('facturas'), 'Facturas'

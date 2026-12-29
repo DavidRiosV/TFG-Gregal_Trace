@@ -1,0 +1,6 @@
+{# Las tres páginas de Tesorería. Recibe: actual y anio #}
+<nav class="segmentos estadisticas-pestanas" aria-label="Tesorería">
+    <a href="{% url 'tesoreria' %}?anio={{ anio }}" class="segmento{% if actual == 'resumen' %} segmento--activo{% endif %}"{% if actual == 'resumen' %} aria-current="page"{% endif %}>Resumen</a>
+    <a href="{% url 'tesoreria_compras' %}?anio={{ anio }}" class="segmento{% if actual == 'compras' %} segmento--activo{% endif %}"{% if actual == 'compras' %} aria-current="page"{% endif %}>Compras</a>
+    <a href="{% url 'tesoreria_ventas' %}?anio={{ anio }}" class="segmento{% if actual == 'ventas' %} segmento--activo{% endif %}"{% if actual == 'ventas' %} aria-current="page"{% endif %}>Ventas</a>
+</nav>

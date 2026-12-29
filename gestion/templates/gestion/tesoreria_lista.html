@@ -1,0 +1,98 @@
+{% extends "gestion/principal.html" %}
+
+{% block titulo %}{{ apartado|capfirst }} · Tesorería · Gregal Trace{% endblock %}
+
+{% block contenido %}
+{% url 'tesoreria' as url_tesoreria %}
+<header class="pagina">
+    {% include "gestion/migas.html" with miga_url=url_tesoreria miga_texto="Tesorería" miga_actual=apartado|capfirst %}
+    <div class="pagina__fila">
+        <h1 class="pagina__titulo">Tesorería</h1>
+        <div class="pagina__acciones">
+            {% include "gestion/anio_nav.html" %}
+            {% if apartado == 'compras' %}
+                <a class="boton" href="{% url 'pago_crear' %}">{% include "gestion/icono.html" with nombre="mas" %}Nueva compra</a>
+            {% else %}
+                <a class="boton" href="{% url 'factura_crear' %}">{% include "gestion/icono.html" with nombre="mas" %}Nueva factura</a>
+            {% endif %}
+        </div>
+    </div>
+</header>
+
+{% include "gestion/tesoreria_pestanas.html" with actual=apartado %}
+
+{# Una casilla por mes: al pulsarla se ve solo ese mes; al volver a pulsarla, todo el año #}
+<nav class="meses-caja" aria-label="Meses de {{ anio }}">
+    {% for m in meses %}
+        <a href="{{ m.url }}" class="meses-caja__mes{% if m.activo %} meses-caja__mes--activo{% elif m.actual %} meses-caja__mes--actual{% endif %}" title="{{ m.nombre }}"{% if m.activo %} aria-current="true"{% endif %}><span>{{ m.corto }}</span><strong>{% if m.total %}{% if apartado == 'compras' %}−{% else %}+{% endif %}{{ m.total|floatformat:"0g" }} €{% else %}·{% endif %}</strong></a>
+    {% endfor %}
+</nav>
+
+<section class="panel panel--lista">
+    <div class="barra-herramientas">
+        <form class="buscador" method="get" role="search">
+            <input type="hidden" name="anio" value="{{ anio }}">
+            {% if mes %}<input type="hidden" name="mes" value="{{ mes }}">{% endif %}
+            {% if estado_actual %}<input type="hidden" name="estado" value="{{ estado_actual }}">{% endif %}
+            {% include "gestion/icono.html" with nombre="buscar" %}
+            <input type="search" name="q" value="{{ busqueda }}" placeholder="{% if apartado == 'compras' %}Buscar proveedor o factura{% else %}Buscar cliente o factura{% endif %}">
+            <button type="submit" class="buscador__boton">Buscar</button>
+        </form>
+        <nav class="segmentos segmentos--desliza" aria-label="Filtrar">
+            {% for boton in botones %}<a href="{{ boton.url }}" class="segmento{% if boton.activo %} segmento--activo{% endif %}"{% if boton.activo %} aria-current="true"{% endif %}>{{ boton.texto }} <span class="segmento__numero">{{ boton.n }}</span></a>{% endfor %}
+        </nav>
+    </div>
+
+    {% if estado_actual == 'sin' %}
+        <p class="barra-herramientas__total barra-herramientas__total--fila">Gastos de subcontratas de los trabajos. Pon cuándo se paga cada uno para que cuente en el flujo de caja.</p>
+        {% if sin_plazo %}
+            <ul class="filas">
+                {% for g in sin_plazo %}
+                    <li class="fila">
+                        <span class="fila__principal"><span class="fila__titulo">{{ g.empresa }} · {{ g.importe|floatformat:"2g" }} € sin IVA</span><span class="fila__meta"><a href="{% url 'detalle_proyecto' g.proyecto_id %}#economia">{{ g.proyecto.nombre }}</a> · {{ g.fecha|date:"d/m/Y" }}{% if g.concepto %} · {{ g.concepto }}{% endif %}</span></span>
+                        <a class="boton boton--secundario" href="{% url 'compra_editar' 'subcontrata' g.pk %}">Poner plazo</a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <div class="vacio"><p>{% if busqueda %}Nada coincide con «{{ busqueda }}».{% else %}Todas las subcontratas tienen su plazo.{% endif %}</p></div>
+        {% endif %}
+    {% elif movimientos %}
+        <p class="barra-herramientas__total barra-herramientas__total--fila"><strong>{{ total|floatformat:"2g" }} €</strong> con IVA {% if mes %}en {{ nombre_mes|lower }} de {{ anio }}{% else %}en {{ anio }}{% endif %}</p>
+        <div class="tabla-contenedor">
+            <table class="tabla tabla--compacta tabla--fija tabla--trabajos tabla--facturas">
+                <thead>
+                    <tr>
+                        <th scope="col">{% if apartado == 'compras' %}A quién{% else %}Cliente{% endif %}</th>
+                        <th scope="col" class="col-cliente">Factura</th>
+                        <th scope="col" class="num col-importe">Con IVA</th>
+                        <th scope="col" class="col-inicio">Vence</th>
+                        <th scope="col" class="col-estado">Estado</th>
+                        <th scope="col" class="col-botones"><span class="solo-lector">Acciones</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in movimientos %}
+                        <tr class="factura factura--{% if m.pagado %}pagada{% else %}emitida{% endif %}">
+                            <td class="tabla__material"><strong>{{ m.quien }}</strong><span class="tabla__detalle">{{ m.detalle }}{% if m.proyecto %}{% if m.detalle %} · {% endif %}<a href="{% url 'detalle_proyecto' m.proyecto.pk %}#economia">{{ m.proyecto.nombre }}</a>{% endif %}</span></td>
+                            <td class="factura__numero">{{ m.numero|default:"Sin número" }}<span class="tabla__detalle">{{ m.fecha|date:"d/m/Y" }}</span></td>
+                            <td class="num" data-etiqueta="Con IVA">{{ m.importe|floatformat:"2g" }} €</td>
+                            <td class="factura__vence">{% if m.pagado %}<span class="tabla__nada">—</span>{% elif m.atrasado %}<span class="importe--negativo">{% if apartado == 'compras' %}Atrasada{% else %}Vencida{% endif %}<span class="tabla__detalle">{{ m.vence|date:"d/m/Y" }}</span></span>{% else %}<span class="tabla__solo-movil">Vence </span>{{ m.vence|date:"d/m/Y" }}{% endif %}</td>
+                            <td class="tabla__estado">{% if m.pagado %}<span class="estado estado--terminado">{% if apartado == 'compras' %}Pagada{% else %}Cobrada{% endif %}</span><span class="tabla__detalle">{{ m.pagada_el|date:"d/m/Y" }}</span>{% else %}<span class="estado estado--proceso">Pendiente</span>{% endif %}</td>
+                            <td class="factura__botones"><span class="factura__acciones">
+                                {% if not m.pagado %}<form method="post" action="{{ m.url_pagada }}">{% csrf_token %}<input type="hidden" name="volver" value="{{ request.get_full_path }}"><button type="submit" class="boton-tabla" aria-label="Marcar como pagada: {{ m.quien }}" title="Marcar como pagada hoy">{% include "gestion/icono.html" with nombre="hecho" %}</button></form>{% endif %}
+                                <a class="boton-tabla" href="{{ m.url_editar }}" aria-label="Editar: {{ m.quien }}" title="Editar">{% include "gestion/icono.html" with nombre="editar" %}</a>
+                                {% if m.url_eliminar %}<form method="post" action="{{ m.url_eliminar }}">{% csrf_token %}<input type="hidden" name="volver" value="{{ request.get_full_path }}"><button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Borrar: {{ m.quien }}" title="Borrar" onclick="return confirm('¿Borrar el pago a {{ m.quien|escapejs }}?')">{% include "gestion/icono.html" with nombre="borrar" %}</button></form>{% endif %}
+                            </span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="vacio"><p>{% if busqueda %}Nada coincide con «{{ busqueda }}».{% else %}No hay {{ apartado }} en {% if mes %}{{ nombre_mes|lower }} de {% endif %}{{ anio }}.{% endif %}</p></div>
+    {% endif %}
+</section>
+
+{% include "gestion/volver.html" with volver_url=url_tesoreria volver_texto="Volver al resumen" %}
+{% endblock %}

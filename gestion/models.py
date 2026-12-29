@@ -1,6 +1,6 @@
 import os
 import unicodedata
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 
 from django.db import models
@@ -305,6 +305,10 @@ def precio_hora(puesto, campo):
             return tarifa.precio
     return puesto.precio
 
+def con_iva(importe, iva):
+    return (importe * (100 + iva) / 100).quantize(Decimal('0.01'), ROUND_HALF_UP)
+
+
 class DatosFactura(models.Model):
     """Factura al cliente de un cobro (certificación, anticipo, cuota o ingreso). Va en el propio cobro para no
     apuntar el importe dos veces. Emitida: tiene número. Pagada: tiene además la fecha en que la pagaron."""
@@ -328,7 +332,7 @@ class DatosFactura(models.Model):
         return self.estado_factura() == self.EMITIDA and self.vence is not None and self.vence < date.today()
 
     def total_con_iva(self):
-        return (self.importe * (100 + self.iva) / 100).quantize(Decimal('0.01'), ROUND_HALF_UP)
+        return con_iva(self.importe, self.iva)
 
     def tipo_cobro(self):
         """Cómo se llama este cobro en las direcciones de las facturas: 'certificacion' o 'ingreso'."""
@@ -407,6 +411,59 @@ class PrecioProveedor(models.Model):
         return f'{self.material.nombre} · {self.proveedor} · {self.precio} €'
 
 
+class DatosPago(models.Model):
+    """Cuándo se paga una compra (Tesorería). Con plazo en días, el vencimiento se calcula desde la fecha de la factura."""
+    INMEDIATO, OTRA_FECHA = '0', 'OTR'
+    PLAZOS = [(INMEDIATO, 'Inmediato'), ('30', 'A 30 días'), ('60', 'A 60 días'), (OTRA_FECHA, 'A cuenta u otra fecha')]
+    plazo = models.CharField('Cuándo se paga', max_length=3, choices=PLAZOS, blank=True)
+    vence = models.DateField('Se paga el', null=True, blank=True)   # solo con OTRA_FECHA
+    pagada_el = models.DateField('Pagado el', null=True, blank=True)
+
+    class Meta:
+        abstract = True
+
+    def vencimiento(self):
+        if self.plazo == self.OTRA_FECHA:
+            return self.vence
+        return self.fecha + timedelta(days=int(self.plazo)) if self.plazo else None
+
+
+class Pago(DatosPago):
+    """Compra o pago de la empresa (Tesorería): proveedores, Seguridad Social, Hacienda... Solo dice cuándo sale el
+    dinero: no cambia el balance de los trabajos, que se hace con los apuntes. El importe es lo que se paga, con IVA."""
+    PROVEEDOR = 'PRO'
+    TIPOS = [(PROVEEDOR, 'Proveedor'), ('SS', 'Seguridad Social'), ('HAC', 'Hacienda e impuestos'), ('NOM', 'Nóminas'),
+             ('OTR', 'Otros')]
+    tipo = models.CharField('Tipo', max_length=3, choices=TIPOS, default=PROVEEDOR)
+    nombre = models.CharField('A quién', max_length=120)
+    numero = models.CharField('Número de factura', max_length=40, blank=True)
+    fecha = models.DateField('Fecha', default=timezone.now)
+    importe = models.DecimalField('Importe con IVA (€)', max_digits=10, decimal_places=2)
+    concepto = models.CharField('Concepto', max_length=120, blank=True)
+    creado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+')
+
+    class Meta:
+        ordering = ['-fecha', '-pk']
+
+    def __str__(self):
+        return f'{self.nombre} · {self.fecha:%d/%m/%Y} · {self.importe} €'
+
+
+class SaldoBanco(models.Model):
+    """Lo que había en la cuenta del banco un día. Cuenta el último: desde él se calcula el saldo previsto."""
+    fecha = models.DateField('Fecha', default=timezone.now)
+    importe = models.DecimalField('Saldo (€)', max_digits=12, decimal_places=2)
+
+    class Meta:
+        ordering = ['-fecha', '-pk']
+        verbose_name = 'saldo del banco'
+        verbose_name_plural = 'saldos del banco'
+
+    def __str__(self):
+        return f'{self.fecha:%d/%m/%Y} · {self.importe} €'
+
+
 class Subcontrata(models.Model):
     """Empresa que hace parte de un trabajo (pladur, grúa, excavación...). Se elige de esta lista al añadir el gasto."""
     nombre = models.CharField('Nombre', max_length=120, unique=True)
@@ -428,7 +485,7 @@ class Subcontrata(models.Model):
         return next((s for s in cls.objects.all() if clave_nombre(s.nombre) == clave_nombre(nombre)), None)
 
 
-class GastoSubcontrata(models.Model):
+class GastoSubcontrata(DatosPago):
     """Lo que se le paga a otra empresa por hacer parte del trabajo (pladur, albañilería, grúa...).
     Cuenta como gasto desde que se pacta el precio. Al llegar la factura, su importe sustituye al pactado."""
     PACTADO, FACTURA = 'PAC', 'FAC'
@@ -440,6 +497,7 @@ class GastoSubcontrata(models.Model):
     forma = models.CharField('Qué tienes', max_length=3, choices=FORMAS, default=FACTURA)
     importe = models.DecimalField('Importe (€)', max_digits=10, decimal_places=2)   # lo que cuenta como gasto
     # Lo que se pactó: se conserva al llegar la factura, para compararlos. Vacío si se apuntó ya con factura
+    iva = models.PositiveSmallIntegerField('IVA', choices=DatosFactura.IVAS, default=21)   # solo para Tesorería
     pactado = models.DecimalField('Precio pactado (€)', max_digits=10, decimal_places=2, null=True, blank=True)
     # Solo si se cobra a un precio fijo por unidad (como un material): el importe es unidades x precio
     unidades = models.DecimalField('Unidades', max_digits=10, decimal_places=2, null=True, blank=True)

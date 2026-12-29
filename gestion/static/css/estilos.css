@@ -3074,3 +3074,35 @@ html { scrollbar-gutter: stable; }
     .fila--cobro { flex-wrap: wrap; justify-content: flex-end; }
     .fila--cobro .fila__principal { flex: 1 1 100%; }
 }
+
+/* --- Tesorería --- */
+.flujo { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin: 0 0 14px; padding: 0; list-style: none; }
+.flujo__mes { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--linea); border-radius: 10px; font-size: 14px; }
+.flujo__mes--actual { border-color: var(--verde-marca); box-shadow: 0 0 0 1px var(--verde-marca); }
+.flujo__mes--vacio:not(.flujo__mes--actual) { background: var(--fondo); }
+.flujo__nombre { margin-bottom: 2px; font-weight: 700; }
+.flujo__linea { display: flex; justify-content: space-between; gap: 8px; color: var(--texto); font-variant-numeric: tabular-nums; text-decoration: none; }
+.flujo__linea > span:first-child { color: var(--texto-suave); }
+a.flujo__linea:hover { text-decoration: underline; }
+.flujo__neto { padding-top: 6px; border-top: 1px solid var(--linea); font-weight: 700; }
+.flujo__neto--positivo > span:last-child { color: var(--verde-accion); }
+.flujo__linea.importe--negativo > span:last-child { color: var(--rojo); }
+.flujo__saldo { font-weight: 700; }
+.flujo__pie { margin: 0; padding-bottom: 6px; }
+.saldo-banco summary { color: var(--verde-accion); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.saldo-banco .formulario { margin-top: 10px; padding: 0; }
+.meses-caja { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; margin-bottom: 16px; }
+.meses-caja__mes { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border: 1px solid var(--linea); border-radius: 8px; background: var(--blanco); color: var(--texto); font-size: 12px; text-decoration: none; white-space: nowrap; }
+.meses-caja__mes > span { color: var(--texto-suave); font-weight: 600; }
+.meses-caja__mes strong { font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.meses-caja__mes:hover { border-color: var(--verde-marca); }
+.meses-caja__mes--actual { border-color: var(--verde-marca); }
+.meses-caja__mes--activo { background: var(--verde-accion); border-color: var(--verde-accion); color: var(--sobre-color); }
+.meses-caja__mes--activo > span { color: inherit; }
+@media (max-width: 1100px) { .meses-caja { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+    .meses-caja { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .flujo { grid-template-columns: 1fr; }
+    .flujo__mes--vacio:not(.flujo__mes--actual) { padding: 8px 14px; }
+    .flujo__mes--vacio:not(.flujo__mes--actual) .flujo__linea:not(.flujo__saldo) { display: none; }
+}

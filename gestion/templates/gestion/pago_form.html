@@ -1,0 +1,46 @@
+{% extends "gestion/principal.html" %}
+
+{% block titulo %}{{ titulo }} · Gregal Trace{% endblock %}
+
+{% block contenido %}
+<header class="pagina">
+    {% include "gestion/migas.html" with miga_url=url_volver miga_texto="Compras" miga_actual=titulo %}
+    <h1 class="pagina__titulo">{{ titulo }}</h1>
+    {% if gasto %}<p class="pagina__texto">{{ gasto.empresa }} · {{ gasto.importe|floatformat:"2g" }} € sin IVA · {{ gasto.fecha|date:"d/m/Y" }} · <a href="{% url 'detalle_proyecto' gasto.proyecto_id %}#economia">{{ gasto.proyecto.nombre }}</a></p>{% else %}<p class="pagina__texto">Las subcontratas no se apuntan aquí: salen solas de los trabajos.</p>{% endif %}
+</header>
+
+<section class="panel panel--formulario">
+    <form method="post" class="formulario" novalidate>
+        {% csrf_token %}
+        {% if not gasto %}<datalist id="proveedores">{% for p in formulario.proveedores %}<option value="{{ p }}"></option>{% endfor %}</datalist>{% endif %}
+        {% if gasto %}
+            {% include "gestion/campo_widget.html" with campo=formulario.iva %}
+        {% else %}
+            <div class="formulario__fila">
+                {% include "gestion/campo_widget.html" with campo=formulario.tipo %}
+                {% include "gestion/campo_widget.html" with campo=formulario.nombre %}
+            </div>
+            <div class="formulario__fila">
+                {% include "gestion/campo_widget.html" with campo=formulario.importe %}
+                {% include "gestion/campo_widget.html" with campo=formulario.fecha %}
+            </div>
+        {% endif %}
+        <div class="formulario__fila">
+            {% include "gestion/campo_widget.html" with campo=formulario.plazo %}
+            {% include "gestion/campo_widget.html" with campo=formulario.vence %}
+        </div>
+        {% include "gestion/campo_widget.html" with campo=formulario.pagada_el %}
+        {% if not gasto %}
+            <div class="formulario__fila">
+                {% include "gestion/campo_widget.html" with campo=formulario.numero %}
+                {% include "gestion/campo_widget.html" with campo=formulario.concepto %}
+            </div>
+            {% if formulario.veces %}{% include "gestion/campo_widget.html" with campo=formulario.veces %}{% endif %}
+        {% endif %}
+        <div class="formulario__botones">
+            <button type="submit" class="boton">Guardar</button>
+            <a class="boton boton--secundario" href="{{ url_volver }}">Cancelar</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

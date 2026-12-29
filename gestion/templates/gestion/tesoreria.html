@@ -1,0 +1,50 @@
+{% extends "gestion/principal.html" %}
+
+{% block titulo %}Tesorería · Gregal Trace{% endblock %}
+
+{% block contenido %}
+<header class="pagina">
+    {% include "gestion/migas.html" with miga_actual="Tesorería" %}
+    <div class="pagina__fila">
+        <h1 class="pagina__titulo">Tesorería</h1>
+        {% include "gestion/anio_nav.html" %}
+    </div>
+</header>
+
+{% include "gestion/tesoreria_pestanas.html" with actual="resumen" %}
+
+<div class="indicadores">
+    <div class="indicador indicador--destacado">
+        <span class="indicador__nombre">Saldo en el banco</span>
+        <span class="indicador__valor">{% if apuntado %}{{ apuntado.importe|floatformat:"2g" }} €{% else %}—{% endif %}</span>
+        <details class="saldo-banco"{% if formulario.errors %} open{% endif %}>
+            <summary>{% if apuntado %}Del {{ apuntado.fecha|date:"d/m/Y" }} · Actualizar{% else %}Apunta el saldo para ver el previsto{% endif %}</summary>
+            <form method="post" class="formulario" novalidate>
+                {% csrf_token %}
+                {% include "gestion/campo_widget.html" with campo=formulario.importe %}
+                {% include "gestion/campo_widget.html" with campo=formulario.fecha %}
+                <button type="submit" class="boton">Guardar saldo</button>
+            </form>
+        </details>
+    </div>
+    <a class="indicador" href="{% url 'tesoreria_ventas' %}?estado=pendiente"><span class="indicador__nombre">Por cobrar</span><span class="indicador__valor">{{ por_cobrar|floatformat:"2g" }} €</span><span class="indicador__detalle">{% if cobros_atrasados %}<span class="importe--negativo">{{ cobros_atrasados|length }} vencida{{ cobros_atrasados|length|pluralize }}</span>{% else %}Nada vencido{% endif %}{% if cobrar_despues %} · {{ cobrar_despues|floatformat:"2g" }} € en {{ anio_siguiente }}{% endif %}</span></a>
+    <a class="indicador" href="{% url 'tesoreria_compras' %}?estado=pendiente"><span class="indicador__nombre">Por pagar</span><span class="indicador__valor">{{ por_pagar|floatformat:"2g" }} €</span><span class="indicador__detalle">{% if pagos_atrasados %}<span class="importe--negativo">{{ pagos_atrasados|length }} atrasado{{ pagos_atrasados|length|pluralize }}</span>{% else %}Nada atrasado{% endif %}{% if pagar_despues %} · {{ pagar_despues|floatformat:"2g" }} € en {{ anio_siguiente }}{% endif %}</span></a>
+</div>
+
+<section class="panel">
+    <h2 class="panel__titulo">Flujo de caja de {{ anio }}</h2>
+    <ol class="flujo">
+        {% for m in meses %}
+            <li class="flujo__mes{% if m.actual %} flujo__mes--actual{% endif %}{% if not m.ventas and not m.compras %} flujo__mes--vacio{% endif %}">
+                <span class="flujo__nombre">{{ m.nombre }}</span>
+                <a class="flujo__linea" href="{% url 'tesoreria_ventas' %}?anio={{ anio }}&mes={{ m.numero }}"><span>Entra</span><span>{{ m.ventas|floatformat:"0g" }} €</span></a>
+                <a class="flujo__linea" href="{% url 'tesoreria_compras' %}?anio={{ anio }}&mes={{ m.numero }}"><span>Sale</span><span>{% if m.compras %}−{% endif %}{{ m.compras|floatformat:"0g" }} €</span></a>
+                <span class="flujo__linea flujo__neto{% if m.neto < 0 %} importe--negativo{% elif m.neto > 0 %} flujo__neto--positivo{% endif %}"><span>Diferencia</span><span>{% if m.neto > 0 %}+{% endif %}{{ m.neto|floatformat:"0g" }} €</span></span>
+                {% if m.saldo is not None %}<span class="flujo__linea flujo__saldo{% if m.saldo < 0 %} importe--negativo{% endif %}"><span>En el banco</span><span>{{ m.saldo|floatformat:"0g" }} €</span></span>{% endif %}
+            </li>
+        {% endfor %}
+    </ol>
+    <p class="ayuda-campo flujo__pie">En {{ anio }} entran {{ total_ventas|floatformat:"0g" }} € y salen {{ total_compras|floatformat:"0g" }} €, con IVA. Lo pagado cuenta el día que se pagó; lo pendiente, el día que vence; y lo que ya venció, este mes. Una factura a un cliente sin vencimiento se espera a los 30 días.</p>
+    <p class="ayuda-campo flujo__pie">No cuentan los cobros <a href="{% url 'facturas' %}?estado=sin">sin facturar</a>{% if subcontratas_sin_plazo %} ni <a href="{% url 'tesoreria_compras' %}?estado=sin">{{ subcontratas_sin_plazo }} gasto{{ subcontratas_sin_plazo|pluralize }} de subcontrata sin plazo de pago</a>{% endif %}.</p>
+</section>
+{% endblock %}

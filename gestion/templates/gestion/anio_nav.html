@@ -1,0 +1,6 @@
+{# Año que se ve, con flechas. Recibe: anio, url_anio_anterior y url_anio_siguiente #}
+<div class="calendario-nav">
+    <a class="boton-tabla" href="{{ url_anio_anterior }}" aria-label="Año anterior" title="Año anterior">{% include "gestion/icono.html" with nombre="volver" %}</a>
+    <span class="calendario-nav__rango">{{ anio }}</span>
+    <a class="boton-tabla" href="{{ url_anio_siguiente }}" aria-label="Año siguiente" title="Año siguiente">{% include "gestion/icono.html" with nombre="siguiente" %}</a>
+</div>

@@ -62,6 +62,14 @@ urlpatterns = [
     path('facturas/<str:modelo>/<int:pk>/editar/', views.factura_editar, name='factura_editar'),
     path('facturas/<str:modelo>/<int:pk>/pagada/', views.factura_pagada, name='factura_pagada'),
     path('facturas/<str:modelo>/<int:pk>/quitar/', views.factura_quitar, name='factura_quitar'),
+    # Tesorería: cuándo entra y sale el dinero (resumen, compras y ventas)
+    path('tesoreria/', views.tesoreria, name='tesoreria'),
+    path('tesoreria/compras/', views.tesoreria_compras, name='tesoreria_compras'),
+    path('tesoreria/ventas/', views.tesoreria_ventas, name='tesoreria_ventas'),
+    path('tesoreria/compras/nueva/', views.pago_crear, name='pago_crear'),
+    path('tesoreria/compras/<str:modelo>/<int:pk>/editar/', views.compra_editar, name='compra_editar'),
+    path('tesoreria/compras/<str:modelo>/<int:pk>/pagada/', views.compra_pagada, name='compra_pagada'),
+    path('tesoreria/compras/<int:pk>/eliminar/', views.pago_eliminar, name='pago_eliminar'),
     # Subcontratas: precio pactado o factura en cada trabajo. La lista de empresas está en Contactos
     path('subcontratas/', views.subcontratas, name='subcontratas'),
     path('subcontratas/<int:pk>/editar/', views.gasto_subcontrata_editar, name='gasto_subcontrata_editar'),

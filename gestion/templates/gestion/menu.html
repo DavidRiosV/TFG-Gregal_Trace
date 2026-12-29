@@ -115,6 +115,10 @@
                     {% include "gestion/icono.html" with nombre="grafica" %}
                     <span>Balance</span>
                 </a>
+                <a class="menu__enlace{% if seccion == 'tesoreria' %} menu__enlace--activo{% endif %}" href="{% url 'tesoreria' %}"{% if seccion == 'tesoreria' %} aria-current="page"{% endif %}>
+                    {% include "gestion/icono.html" with nombre="euro" %}
+                    <span>Tesorería</span>
+                </a>
             {% endif %}
             <a class="menu__enlace{% if seccion == 'presupuestos' %} menu__enlace--activo{% endif %}" href="{% url 'presupuestos' %}"{% if seccion == 'presupuestos' %} aria-current="page"{% endif %}>
                 {% include "gestion/icono.html" with nombre="presupuesto" %}

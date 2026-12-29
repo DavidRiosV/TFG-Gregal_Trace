@@ -2,12 +2,13 @@ import os
 from datetime import date
 
 from decimal import Decimal, ROUND_HALF_UP
+from calendar import monthrange
 
 from django import forms
 from django.core.validators import MaxLengthValidator
 from django.contrib.auth.password_validation import validate_password
 
-from .models import clave_nombre, Contacto, Asignacion, Certificacion, GastoSubcontrata, Ingreso, Kilometraje, NotaVehiculo, RevisionVehiculo, Vehiculo, Albaran, CampoHora, Categoria, Cita, Consumo, Material, Nota, Proyecto, Tipo, Usuario, FORMATOS_ALBARAN, buscar_materiales, puestos_de_horas, PUESTO_SUBCONTRATA, sin_tildes, Subcontrata
+from .models import clave_nombre, Contacto, Asignacion, Certificacion, GastoSubcontrata, Ingreso, Kilometraje, NotaVehiculo, RevisionVehiculo, Vehiculo, Albaran, CampoHora, Categoria, Cita, Consumo, Material, Nota, Proyecto, Tipo, Usuario, FORMATOS_ALBARAN, buscar_materiales, puestos_de_horas, PUESTO_SUBCONTRATA, sin_tildes, Subcontrata, Pago, SaldoBanco
 from .tipos import CERTIFICACIONES
 
 
@@ -942,6 +943,117 @@ class FacturaForm(forms.ModelForm):
         if datos.get('vence') and datos.get('fecha') and datos['vence'] < datos['fecha']:
             self.add_error('vence', 'No puede vencer antes de la fecha de la factura.')
         return datos
+
+
+def fecha_no_futura(fecha):
+    if fecha and fecha > date.today():
+        raise forms.ValidationError('Esa fecha no ha llegado. Si todavía no está pagado, déjalo vacío.')
+    return fecha
+
+
+FECHA = {'attrs': {'type': 'date'}, 'format': '%Y-%m-%d'}
+
+
+class PlazoForm(forms.ModelForm):
+    """Lo común a todas las compras de Tesorería: cuándo se pagan y si ya están pagadas."""
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['plazo'].required = True
+        self.fields['plazo'].error_messages['required'] = 'Elige cuándo se paga.'
+        self.fields['vence'].help_text = 'Solo si es a cuenta u otra fecha. Con los demás plazos se calcula solo.'
+        self.fields['pagada_el'].help_text = 'Vacío mientras no esté pagado.'
+
+    def clean_pagada_el(self):
+        return fecha_no_futura(self.cleaned_data['pagada_el'])
+
+    def clean(self):
+        datos = super().clean()
+        if datos.get('plazo') == Pago.OTRA_FECHA:
+            if not datos.get('vence') and 'vence' not in self.errors:
+                self.add_error('vence', 'Pon el día en que se paga.')
+        else:
+            datos['vence'] = None
+        # Lo inmediato ya está pagado: el día de la factura
+        fecha = datos.get('fecha') or self.instance.fecha
+        if datos.get('plazo') == Pago.INMEDIATO and not datos.get('pagada_el') and 'pagada_el' not in self.errors and fecha <= date.today():
+            datos['pagada_el'] = fecha
+        return datos
+
+
+class PagoForm(PlazoForm):
+    """Compra o pago (Oficina). Al crearlo se puede repetir varios meses (Seguridad Social, alquiler, cuotas)."""
+    veces = forms.IntegerField(label='Repetir cada mes', min_value=1, max_value=24, initial=1,
+                               help_text='Cuántos meses seguidos se paga. 1 = solo esta vez.')
+
+    class Meta:
+        model = Pago
+        fields = ['tipo', 'nombre', 'numero', 'fecha', 'importe', 'plazo', 'vence', 'pagada_el', 'concepto']
+        widgets = {
+            'nombre': forms.TextInput(attrs={'list': 'proveedores', 'autocomplete': 'off', 'placeholder': 'Escribe o elige de la lista'}),
+            'numero': forms.TextInput(attrs={'autocomplete': 'off', 'placeholder': 'Opcional'}),
+            'fecha': forms.DateInput(**FECHA), 'vence': forms.DateInput(**FECHA), 'pagada_el': forms.DateInput(**FECHA),
+            'importe': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'inputmode': 'decimal'}),
+            'concepto': forms.TextInput(attrs={'placeholder': 'Ej.: Material de octubre'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.proveedores = sorted(set(Contacto.objects.filter(tipo=Contacto.PROVEEDOR).values_list('nombre', flat=True))
+                                  | set(Material.objects.exclude(proveedor='').values_list('proveedor', flat=True))
+                                  | set(Pago.objects.values_list('nombre', flat=True)), key=sin_tildes)
+        if self.instance.pk:
+            del self.fields['veces']
+
+    def clean_nombre(self):
+        return limpiar_texto(self.cleaned_data['nombre'])
+
+    def clean_importe(self):
+        importe = self.cleaned_data['importe']
+        if importe is not None and importe <= 0:
+            raise forms.ValidationError('El importe tiene que ser mayor que 0.')
+        return importe
+
+    def crear(self, usuario):
+        """Guarda el pago y, si se repite, uno igual en cada mes siguiente (sin pagar los que aún no han llegado)."""
+        datos = {campo: self.cleaned_data[campo] for campo in self.Meta.fields}
+        pagos = []
+        for n in range(self.cleaned_data['veces']):
+            pago = Pago(**datos, creado_por=usuario)
+            if n:
+                pago.fecha = sumar_meses(pago.fecha, n)
+                pago.vence = sumar_meses(pago.vence, n) if pago.vence else None
+                pagado = sumar_meses(pago.pagada_el, n) if pago.pagada_el else None
+                pago.pagada_el = pagado if pagado and pagado <= date.today() else None
+            pagos.append(pago)
+        return Pago.objects.bulk_create(pagos)
+
+
+def sumar_meses(fecha, meses):
+    """El mismo día, unos meses después; si ese mes es más corto, su último día (31/01 -> 28/02)."""
+    total = fecha.year * 12 + fecha.month - 1 + meses
+    anio, mes = divmod(total, 12)
+    return date(anio, mes + 1, min(fecha.day, monthrange(anio, mes + 1)[1]))
+
+
+class PagoSubcontrataForm(PlazoForm):
+    """Cuándo se le paga a una subcontrata. El importe se cambia en su gasto, en la ficha del trabajo."""
+    class Meta:
+        model = GastoSubcontrata
+        fields = ['iva', 'plazo', 'vence', 'pagada_el']
+        widgets = {'vence': forms.DateInput(**FECHA), 'pagada_el': forms.DateInput(**FECHA)}
+
+
+class SaldoBancoForm(forms.ModelForm):
+    class Meta:
+        model = SaldoBanco
+        fields = ['importe', 'fecha']
+        widgets = {'fecha': forms.DateInput(**FECHA), 'importe': forms.NumberInput(attrs={'step': '0.01'})}
+
+    def clean_fecha(self):
+        fecha = self.cleaned_data['fecha']
+        if fecha > date.today():
+            raise forms.ValidationError('La fecha no puede ser futura.')
+        return fecha
 
 
 class ContactoForm(forms.ModelForm):
