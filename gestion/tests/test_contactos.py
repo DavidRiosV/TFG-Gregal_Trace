@@ -1,7 +1,9 @@
 """Contactos (Oficina): clientes, proveedores y subcontratas."""
+from decimal import Decimal
+
 from django.urls import reverse
 
-from gestion.models import Contacto, Material, Proyecto, Subcontrata
+from gestion.models import Contacto, GastoSubcontrata, Material, Proyecto, Subcontrata
 
 from .base import PruebaBase, subcontrata
 
@@ -75,11 +77,38 @@ class ContactosTests(PruebaBase):
         self.assertRedirects(self.client.post(url, {'nombre': 'Energy System'}), reverse('contactos', args=['subcontratas']))
         self.assertEqual(Subcontrata.objects.get().nombre, 'Energy System')
 
+    def test_crear_una_subcontrata_sin_salir_de_contactos(self):
+        lista, nueva = reverse('contactos', args=['subcontratas']), reverse('contacto_crear', args=['subcontratas'])
+        self.assertEqual(self.client.get(lista).context['url_nuevo'], nueva)
+        respuesta = self.client.get(nueva)
+        self.assertEqual((respuesta.context['titulo'], respuesta.context['seccion']), ('Nueva subcontrata', 'contactos'))
+        # Los mismos campos que en Subcontratas → Empresas
+        self.assertEqual(list(respuesta.context['formulario'].fields), ['nombre', 'oficio', 'telefono', 'correo'])
+        datos = {'nombre': 'Grúas Llevant', 'oficio': 'Grúas', 'telefono': '971000000'}
+        self.assertRedirects(self.client.post(nueva, datos), lista)
+        self.assertEqual(self.nombres(lista), ['Grúas Llevant'])
+        self.assertContains(self.client.post(nueva, {'nombre': 'GRUAS llevant'}), 'ya está en la lista')
+        self.assertEqual(Subcontrata.objects.count(), 1)
+
+    def test_eliminar_una_subcontrata_desde_contactos(self):
+        lista = reverse('contactos', args=['subcontratas'])
+        con_gasto, libre = subcontrata('Energy'), subcontrata('Grúas Llevant')
+        GastoSubcontrata.objects.create(proyecto=self.obra, empresa=con_gasto, importe=Decimal('1600'))
+        respuesta = self.client.get(lista)
+        self.assertContains(respuesta, '1 trabajo · 1.600,00 €')
+        self.assertNotContains(respuesta, reverse('subcontrata_eliminar', args=[con_gasto.pk]))
+        url = reverse('subcontrata_eliminar', args=[libre.pk]) + '?contactos=1'
+        self.assertContains(respuesta, url)
+        self.assertRedirects(self.client.post(url), lista)
+        self.assertEqual(self.nombres(lista), ['Energy'])
+
     def test_un_operario_no_entra(self):
         contacto = Contacto.objects.create(tipo='CLI', nombre='Privado', telefono='600000000')
         self.client.force_login(self.oficial)
         self.assertNotEqual(self.client.get(self.clientes).status_code, 200)
         self.client.post(self.nuevo, {'nombre': 'X'})
+        self.client.post(reverse('contacto_crear', args=['subcontratas']), {'nombre': 'X'})
+        self.assertFalse(Subcontrata.objects.exists())
         self.client.post(reverse('contacto_editar', args=[contacto.pk]), {'nombre': 'X'})
         self.client.post(reverse('contacto_eliminar', args=[contacto.pk]))
         self.assertEqual(Contacto.objects.get().nombre, 'Privado')

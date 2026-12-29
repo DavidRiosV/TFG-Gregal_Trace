@@ -179,4 +179,6 @@ def subcontrata_eliminar(request, pk):
         else:
             subcontrata.delete()
             messages.success(request, f'Subcontrata «{subcontrata.nombre}» eliminada.')
+    if request.GET.get('contactos') == '1':
+        return redirect('contactos', 'subcontratas')
     return redirect('lista_subcontratas')

@@ -4,12 +4,13 @@ from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import permission_required
-from django.db.models import Count
+from django.db.models import Count, Sum
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.defaultfilters import floatformat
 from django.urls import reverse
 
-from ..forms import ContactoForm
+from ..forms import ContactoForm, SubcontrataForm
 from ..models import clave_nombre, Contacto, Material, Proyecto, sin_tildes, Subcontrata
 from .comun import datos_menu
 
@@ -59,10 +60,11 @@ def filas_de_contactos(tipo):
 
 def filas_de_subcontratas():
     filas = []
-    for s in Subcontrata.objects.annotate(n=Count('gastos__proyecto', distinct=True)):
+    for s in Subcontrata.objects.annotate(n=Count('gastos__proyecto', distinct=True), total=Sum('gastos__importe')):
         filas.append({'nombre': s.nombre, 'detalle': s.oficio, 'telefono': s.telefono, 'correo': s.correo,
-                      'uso': f"{s.n} {'trabajo' if s.n == 1 else 'trabajos'}" if s.n else '',
-                      'url_editar': reverse('subcontrata_editar', args=[s.pk]) + '?contactos=1'})
+                      'uso': f"{s.n} {'trabajo' if s.n == 1 else 'trabajos'} · {floatformat(s.total, '2g')} €" if s.n else '',
+                      'url_editar': reverse('subcontrata_editar', args=[s.pk]) + '?contactos=1',
+                      'url_eliminar': '' if s.n else reverse('subcontrata_eliminar', args=[s.pk]) + '?contactos=1'})
     return filas
 
 
@@ -70,10 +72,9 @@ def filas_de_subcontratas():
 def contactos(request, apartado='clientes'):
     if apartado == 'subcontratas':
         filas = filas_de_subcontratas()
-        url_nuevo, texto_nuevo = reverse('lista_subcontratas'), 'Nueva subcontrata'
+        texto_nuevo = 'Nueva subcontrata'
     elif apartado in APARTADOS:
         filas = filas_de_contactos(APARTADOS[apartado])
-        url_nuevo = reverse('contacto_crear', args=[apartado])
         texto_nuevo = 'Nuevo cliente' if apartado == 'clientes' else 'Nuevo proveedor'
     else:
         raise Http404('Apartado no encontrado')
@@ -85,7 +86,7 @@ def contactos(request, apartado='clientes'):
     return render(request, 'gestion/contactos.html', {
         'filas': filas,
         'apartado': apartado,
-        'url_nuevo': url_nuevo,
+        'url_nuevo': reverse('contacto_crear', args=[apartado]),
         'texto_nuevo': texto_nuevo,
         'busqueda': busqueda,
         'nav_tipos': datos_menu(),
@@ -112,8 +113,19 @@ def cambiar_nombre(tipo, antes, ahora):
     return modelo.objects.filter(pk__in=pks).update(**{campo: ahora})
 
 
+def subcontrata_crear(request):
+    formulario = SubcontrataForm(request.POST or None)
+    if request.method == 'POST' and formulario.is_valid():
+        subcontrata = formulario.save()
+        messages.success(request, f'«{subcontrata.nombre}» guardada en Contactos.')
+        return redirect('contactos', 'subcontratas')
+    return pagina_formulario(request, formulario, 'Nueva subcontrata', 'subcontratas')
+
+
 @permission_required('gestion.change_material')
 def contacto_crear(request, apartado):
+    if apartado == 'subcontratas':
+        return subcontrata_crear(request)
     if apartado not in APARTADOS:
         raise Http404('Apartado no encontrado')
     tipo = APARTADOS[apartado]
