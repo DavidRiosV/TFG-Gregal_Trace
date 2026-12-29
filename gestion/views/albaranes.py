@@ -10,7 +10,7 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 
 from .. import clasificador
-from ..forms import MaterialAlbaranForm
+from ..forms import agrupar_por_tipo, MaterialAlbaranForm
 from ..lector import apuntar, asignar_obra, lanzar_lectura, lectura_activada
 from ..models import Albaran, Categoria, LineaAlbaran, Material, Proyecto
 from .comun import datos_menu, TIPOS
@@ -81,7 +81,7 @@ def lista_albaranes(request):
                 .prefetch_related('lineas__material'))
     return render(request, 'gestion/albaranes.html', {
         'sin_obra': sin_obra,
-        'trabajos_abiertos': Proyecto.objects.filter(estado='PRO').exclude(tipo='ING').order_by('tipo', 'nombre') if sin_obra else [],
+        'trabajos_abiertos': agrupar_por_tipo(Proyecto.objects.filter(estado='PRO').exclude(tipo='ING').order_by('nombre')) if sin_obra else [],
         'proyectos': proyectos,
         'pestanas': pestanas,
         'tipo_actual': seccion,

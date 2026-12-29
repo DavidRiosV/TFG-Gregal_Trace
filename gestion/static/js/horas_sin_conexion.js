@@ -1,5 +1,5 @@
 // Página «Sin conexión»: apuntar horas con lo que hay guardado en el móvil y ver cuáles faltan por enviar.
-// Guardar y enviar lo hace horas_cola.js; las ruedas de horas y el buscador de trabajos, main.js.
+// Guardar y enviar lo hace horas_cola.js; las ruedas de horas main.js; el buscador de trabajos, desplegables.js.
 (function () {
     function parte(nombre) { return document.querySelector("[data-" + nombre + "]"); }
     var formulario = parte("formulario");

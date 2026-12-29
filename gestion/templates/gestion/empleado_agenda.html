@@ -32,14 +32,12 @@
             </div>
             <div class="campo">
                 <label for="{{ formulario.trabajo.id_for_label }}">{{ formulario.trabajo.label }}</label>
-                {# Al escribir, el navegador sugiere los trabajos abiertos que coinciden (datalist) #}
+                {# Al escribir salen los trabajos abiertos que coinciden (desplegables.js) #}
                 <div class="entrada entrada--buscar{% if formulario.trabajo.errors %} entrada--error{% endif %}">
                     {% include "gestion/icono.html" with nombre="buscar" %}
                     {{ formulario.trabajo }}
                 </div>
-                <datalist id="trabajos-abiertos">
-                    {% for trabajo in formulario.trabajos %}<option value="{{ trabajo.nombre }}">{{ trabajo.get_tipo_display }}{% if trabajo.cliente %} · {{ trabajo.cliente }}{% endif %}</option>{% endfor %}
-                </datalist>
+                {% include "gestion/lista_trabajos.html" with id="trabajos-abiertos" grupos=formulario.grupos_trabajos %}
                 <div class="ayuda-campo">Escribe parte del nombre, el código (OBR26003) o el cliente y elige el trabajo de la lista.</div>
                 {% for error in formulario.trabajo.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
             </div>

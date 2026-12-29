@@ -41,12 +41,11 @@
             <li class="lectura-albaran">
                 <form method="post" action="{% url 'albaran_asignar' albaran.pk %}" class="linea-albaran__elegir sin-obra__asignar">
                     {% csrf_token %}
-                    <select name="proyecto" aria-label="Trabajo de «{{ albaran.descripcion|default:albaran.nombre_archivo }}»" required>
+                    <select name="proyecto" data-buscar aria-label="Trabajo de «{{ albaran.descripcion|default:albaran.nombre_archivo }}»" required>
                         <option value="">¿De qué trabajo es?</option>
-                        {% regroup trabajos_abiertos by get_tipo_display as tipos %}
-                        {% for tipo in tipos %}
-                            <optgroup label="{{ tipo.grouper }}">
-                                {% for trabajo in tipo.list %}<option value="{{ trabajo.pk }}">{{ trabajo.nombre }}{% if trabajo.cliente %} · {{ trabajo.cliente }}{% endif %}</option>{% endfor %}
+                        {% for tipo, trabajos in trabajos_abiertos %}
+                            <optgroup label="{{ tipo }}">
+                                {% for trabajo in trabajos %}<option value="{{ trabajo.pk }}">{{ trabajo.nombre }}{% if trabajo.cliente %} · {{ trabajo.cliente }}{% endif %}</option>{% endfor %}
                             </optgroup>
                         {% endfor %}
                     </select>

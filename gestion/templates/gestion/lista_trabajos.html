@@ -1,0 +1,8 @@
+{% comment %} Sugerencias de un campo donde se escribe el trabajo, agrupadas por tipo. Recibe: id y grupos (agrupar_por_tipo).
+   desplegables.js las enseña con buscador; data-solo-lista = lo escrito tiene que ser uno de la lista {% endcomment %}
+<datalist id="{{ id }}" data-solo-lista>
+    {% for tipo, trabajos in grupos %}<optgroup label="{{ tipo }}">
+        {% for t in trabajos %}<option value="{{ t.nombre }}">{{ t.cliente }}{% if t.estado != 'PRO' %}{% if t.cliente %} · {% endif %}{{ t.get_estado_display }}{% endif %}</option>
+        {% endfor %}
+    </optgroup>{% endfor %}
+</datalist>

@@ -13,7 +13,7 @@
     <form method="post" class="formulario" novalidate>
         {% csrf_token %}
         {% if formulario.trabajo %}
-            <datalist id="trabajos">{% for t in formulario.trabajos %}<option value="{{ t.nombre }}">{{ t.get_tipo_display }}{% if t.cliente %} · {{ t.cliente }}{% endif %}</option>{% endfor %}</datalist>
+            {% include "gestion/lista_trabajos.html" with id="trabajos" grupos=formulario.grupos_trabajos %}
             {% include "gestion/campo_widget.html" with campo=formulario.trabajo %}
         {% endif %}
         <div class="formulario__fila">

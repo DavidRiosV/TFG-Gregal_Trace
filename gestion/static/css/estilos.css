@@ -2264,10 +2264,6 @@ a.indicador:hover { border-color: var(--verde-marca); }
 
 /* Apartado Citas */
 .cita-campos { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 1.6fr); gap: 16px; align-items: start; }
-.cita-campos__trabajo .entrada + .entrada { margin-top: 6px; }
-.entrada--filtro { min-height: 36px; background: var(--fondo); border-color: var(--linea); }
-.entrada--filtro .icono { width: 16px; height: 16px; color: var(--texto-suave); }
-.entrada--filtro input { min-height: 34px; font-size: 13.5px; }
 .panel__enlaces { display: flex; gap: 16px; }
 .tabla--citas a { color: var(--texto); font-weight: 650; text-decoration: none; }
 .tabla--citas a:hover { color: var(--verde-accion); text-decoration: underline; }
@@ -2791,7 +2787,6 @@ a.usuario-menu__opcion, a.avatar { text-decoration: none; }
 .sin-red [hidden] { display: none; }
 .sin-red__volver { margin-top: 14px; }
 .sin-red__nombre { color: var(--texto-suave); font-weight: 500; }
-.sin-red__filtro { margin-bottom: 8px; }
 .sin-red__nota { margin: 14px 0 0; color: var(--texto-suave); font-size: 13px; }
 .cola { margin: 0; padding: 0; list-style: none; }
 .cola__apunte { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 12px 0; }
@@ -3162,3 +3157,34 @@ a.flujo__linea:hover { text-decoration: underline; }
    así no cambia de sitio según lo largo que sea el texto elegido */
 .barra-herramientas > div.filtro-lista { flex: 1 0 100%; max-width: none; }
 .barra-herramientas > div.filtro-lista .entrada { flex: 0 1 auto; }
+
+/* --- Desplegables con buscador (desplegables.js) --- */
+.desplegable { position: relative; display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; }
+.desplegable input { cursor: pointer; text-overflow: ellipsis; }
+.desplegable input:focus { cursor: text; }
+.desplegable::after {
+    content: ""; flex: none; width: 7px; height: 7px; margin: -4px 4px 0 0;
+    border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none;
+}
+.desplegable .desplegable__select { position: absolute; bottom: 0; left: 0; width: 1px; min-width: 0; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.linea-albaran__elegir .desplegable--suelto { flex: 1 1 200px; min-height: 36px; }
+.linea-albaran__elegir .desplegable--suelto input { min-height: 34px; font-size: 14px; }
+input[list]::-webkit-calendar-picker-indicator { display: none !important; }   /* la flecha del navegador */
+.desplegable-lista {
+    position: absolute; z-index: 60; overflow-y: auto; overscroll-behavior: contain; padding: 6px;
+    background: var(--blanco); border: 1px solid var(--linea); border-radius: var(--radio-control); box-shadow: var(--sombra-flotante);
+    color: var(--texto); font-size: 14.5px;
+}
+.desplegable-lista__grupo { padding: 10px 10px 4px; color: var(--texto-suave); font-size: 12px; font-weight: 700; }
+.desplegable-lista__opcion { padding: 9px 10px; border-radius: 6px; cursor: pointer; overflow-wrap: anywhere; }
+.desplegable-lista__detalle { display: block; color: var(--texto-suave); font-size: 13px; }
+.desplegable-lista__opcion:hover, .desplegable-lista__opcion--marcada { background: var(--verde-suave); }
+.desplegable-lista__opcion[aria-selected="true"] { font-weight: 650; }
+.desplegable-lista__vacio { margin: 0; padding: 14px 10px; color: var(--texto-suave); }
+@media (max-width: 760px) {
+    .desplegable-lista { font-size: 16px; }
+    .desplegable-lista__opcion { padding: 11px 10px; }
+    .linea-albaran__elegir .desplegable--suelto { min-height: 44px; }
+    .linea-albaran__elegir .desplegable--suelto input { font-size: 16px; }
+}
+.sin-obra__asignar > .boton-tabla { width: auto; padding: 0 12px; }

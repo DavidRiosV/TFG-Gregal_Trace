@@ -18,7 +18,7 @@
         <form method="post" action="{% url 'linea_albaran_apuntar' linea.pk %}" class="linea-albaran__elegir" data-linea-albaran>
             {% csrf_token %}
             {# El catálogo está una sola vez en bloque_albaranes.html; lineas_albaran.js lo pone aquí al abrir la lista #}
-            <select name="material" data-catalogo aria-label="Material del catálogo para «{{ linea.texto }}»" required>
+            <select name="material" data-catalogo data-buscar aria-label="Material del catálogo para «{{ linea.texto }}»" required>
                 <option value="">Elige el material…</option>
                 {% if linea.material %}<option value="{{ linea.material.pk }}" selected>{{ linea.material.nombre }}</option>{% endif %}
             </select>

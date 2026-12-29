@@ -16,9 +16,7 @@
         lista.value = elegido;
         lista.dataset.catalogo = "listo";
     }
-    // Con el ratón o el dedo (antes de que se abra la lista) y al llegar con el teclado
-    document.addEventListener("pointerdown", rellenar);
-    document.addEventListener("focusin", rellenar);
+    document.addEventListener("desplegable:abrir", rellenar);   // lo avisa desplegables.js antes de enseñar la lista
 
     // Un material recién creado se añade al catálogo de la página, dentro de su familia
     function ponerEnCatalogo(contenedor, material) {
@@ -88,7 +86,9 @@
             if (!vieja) { return; }
             var molde = document.createElement("template");
             molde.innerHTML = cambio.html.trim();
-            vieja.replaceWith(molde.content.querySelector("li"));
+            var nueva = molde.content.querySelector("li");
+            vieja.replaceWith(nueva);
+            Desplegables.preparar(nueva);
         });
     }
 

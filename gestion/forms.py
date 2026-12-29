@@ -350,16 +350,21 @@ class CitaForm(forms.ModelForm):
         return limpiar_texto(self.cleaned_data['motivo'])
 
 
+PLURALES = [('OBR', 'Obras'), ('INT', 'Intervenciones'), ('MAN', 'Mantenimientos'), ('URG', 'Urgencias'), ('ING', 'Ingeniería')]
+
+
+def agrupar_por_tipo(trabajos):
+    """[('Obras', [trabajos]), ...] sin los tipos vacíos. Dentro de cada tipo se conserva el orden que traían."""
+    trabajos = list(trabajos)
+    grupos = [(plural, [t for t in trabajos if t.tipo == tipo]) for tipo, plural in PLURALES]
+    return [(plural, suyos) for plural, suyos in grupos if suyos]
+
+
 def trabajos_agrupados(trabajos):
-    """Opciones del desplegable de trabajos, agrupadas por tipo (Obras, Intervenciones, Mantenimientos,
-    Urgencias) y con el cliente al lado, para encontrarlos antes cuando hay muchos."""
-    grupos = {}
-    for trabajo in trabajos:
-        texto = trabajo.nombre + (f' · {trabajo.cliente}' if trabajo.cliente else '')
-        grupos.setdefault(trabajo.get_tipo_display(), []).append((trabajo.pk, texto))
-    orden = ['Obra', 'Intervención', 'Mantenimiento', 'Urgencia']
-    plurales = {'Obra': 'Obras', 'Intervención': 'Intervenciones', 'Mantenimiento': 'Mantenimientos', 'Urgencia': 'Urgencias'}
-    return [('', 'Elige el trabajo…')] + [(plurales[tipo], grupos[tipo]) for tipo in orden if tipo in grupos]
+    """Opciones del desplegable de trabajos, agrupadas por tipo y con el cliente al lado."""
+    return [('', 'Elige el trabajo…')] + [
+        (plural, [(t.pk, t.nombre + (f' · {t.cliente}' if t.cliente else '')) for t in suyos])
+        for plural, suyos in agrupar_por_tipo(trabajos)]
 
 
 class CitaGestionForm(CitaForm):
@@ -379,6 +384,7 @@ class CitaGestionForm(CitaForm):
         trabajos = trabajos.order_by('nombre')
         self.fields['proyecto'].queryset = trabajos
         self.fields['proyecto'].widget.choices = trabajos_agrupados(trabajos)
+        self.fields['proyecto'].widget.attrs['data-buscar'] = ''   # con buscador (desplegables.js)
 
 
 # ---------------------------------------------------------------------------
@@ -684,6 +690,7 @@ class AsignacionForm(forms.ModelForm):
         # Solo los trabajos abiertos (en proceso): obras, intervenciones, mantenimientos y urgencias.
         # Los de Ingeniería no: allí no van oficiales ni peones
         self.trabajos = list(Proyecto.objects.filter(estado='PRO').exclude(tipo='ING').order_by('tipo', 'nombre'))
+        self.grupos_trabajos = agrupar_por_tipo(self.trabajos)
 
     def clean_trabajo(self):
         proyecto = elegir_trabajo(self.cleaned_data['trabajo'], self.trabajos,
@@ -963,6 +970,7 @@ class FacturaForm(forms.ModelForm):
         else:
             # También los terminados: se facturan al acabar. En Ingeniería solo se apuntan gastos
             self.trabajos = sorted(Proyecto.objects.exclude(tipo='ING').order_by('tipo', 'nombre'), key=Proyecto.lugar_por_estado)
+            self.grupos_trabajos = agrupar_por_tipo(self.trabajos)
 
     def clean_trabajo(self):
         self.proyecto = elegir_trabajo(self.cleaned_data['trabajo'], self.trabajos,
@@ -1183,6 +1191,7 @@ class GastoSubcontrataForm(forms.ModelForm):
         self.empresa_nueva = False
         # También los terminados: la factura puede llegar después
         self.trabajos = sorted(Proyecto.objects.order_by('tipo', 'nombre'), key=Proyecto.lugar_por_estado)
+        self.grupos_trabajos = agrupar_por_tipo(self.trabajos)
         self.subcontratas = Subcontrata.objects.all()
         self.fields['importe'].required = False   # por unidades no se escribe: lo comprueba clean()
         self.initial.setdefault('por_unidades', self.instance.precio_unidad is not None)
