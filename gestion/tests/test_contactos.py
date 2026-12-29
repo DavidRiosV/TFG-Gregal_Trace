@@ -73,7 +73,7 @@ class ContactosTests(PruebaBase):
 
     def test_editar_una_subcontrata_desde_contactos(self):
         s = subcontrata('Energy')
-        url = reverse('subcontrata_editar', args=[s.pk]) + '?contactos=1'
+        url = reverse('subcontrata_editar', args=[s.pk])
         self.assertRedirects(self.client.post(url, {'nombre': 'Energy System'}), reverse('contactos', args=['subcontratas']))
         self.assertEqual(Subcontrata.objects.get().nombre, 'Energy System')
 
@@ -82,7 +82,7 @@ class ContactosTests(PruebaBase):
         self.assertEqual(self.client.get(lista).context['url_nuevo'], nueva)
         respuesta = self.client.get(nueva)
         self.assertEqual((respuesta.context['titulo'], respuesta.context['seccion']), ('Nueva subcontrata', 'contactos'))
-        # Los mismos campos que en Subcontratas → Empresas
+        # Los datos de la empresa
         self.assertEqual(list(respuesta.context['formulario'].fields), ['nombre', 'oficio', 'telefono', 'correo'])
         datos = {'nombre': 'Grúas Llevant', 'oficio': 'Grúas', 'telefono': '971000000'}
         self.assertRedirects(self.client.post(nueva, datos), lista)
@@ -97,10 +97,23 @@ class ContactosTests(PruebaBase):
         respuesta = self.client.get(lista)
         self.assertContains(respuesta, '1 trabajo · 1.600,00 €')
         self.assertNotContains(respuesta, reverse('subcontrata_eliminar', args=[con_gasto.pk]))
-        url = reverse('subcontrata_eliminar', args=[libre.pk]) + '?contactos=1'
+        url = reverse('subcontrata_eliminar', args=[libre.pk])
         self.assertContains(respuesta, url)
         self.assertRedirects(self.client.post(url), lista)
         self.assertEqual(self.nombres(lista), ['Energy'])
+
+    def test_subcontratas_no_sale_en_el_menu(self):
+        # Todo lo de las subcontratas está en Contactos, también lo pagado en cada trabajo
+        lista, gastos = reverse('contactos', args=['subcontratas']), reverse('subcontratas')
+        self.assertNotContains(self.client.get(reverse('index')), f'href="{gastos}"')
+        self.assertContains(self.client.get(lista), f'href="{gastos}"')
+        self.assertNotContains(self.client.get(self.clientes), f'href="{gastos}"')
+        respuesta = self.client.get(gastos)
+        self.assertEqual(respuesta.context['seccion'], 'contactos')
+        self.assertContains(respuesta, f'href="{lista}"')
+
+    def test_la_direccion_antigua_de_empresas_lleva_a_contactos(self):
+        self.assertRedirects(self.client.get('/subcontratas/empresas/'), reverse('contactos', args=['subcontratas']))
 
     def test_un_operario_no_entra(self):
         contacto = Contacto.objects.create(tipo='CLI', nombre='Privado', telefono='600000000')

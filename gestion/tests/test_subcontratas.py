@@ -13,7 +13,8 @@ from .base import PruebaBase, subcontrata
 class ListaSubcontratas(PruebaBase):
     def setUp(self):
         self.client.force_login(self.oficina)
-        self.url = reverse('lista_subcontratas')
+        self.url = reverse('contactos', args=['subcontratas'])
+        self.nueva = reverse('contacto_crear', args=['subcontratas'])
 
     def gasto(self, empresa, importe='100'):
         return self.client.post(reverse('subcontratas'), {
@@ -21,7 +22,7 @@ class ListaSubcontratas(PruebaBase):
             'importe': importe}, follow=True)
 
     def test_anadir_editar_y_eliminar(self):
-        self.client.post(self.url, {'nombre': 'grúas  llevant', 'oficio': 'Grúas', 'telefono': '971000000', 'correo': ''})
+        self.client.post(self.nueva, {'nombre': 'grúas  llevant', 'oficio': 'Grúas', 'telefono': '971000000', 'correo': ''})
         s = Subcontrata.objects.get()
         self.assertEqual(s.nombre, 'Grúas llevant')
         self.assertContains(self.client.get(self.url), '971000000')
@@ -33,7 +34,7 @@ class ListaSubcontratas(PruebaBase):
 
     def test_no_se_repite_con_otras_tildes_o_mayusculas(self):
         subcontrata('Grúas Llevant')
-        self.assertContains(self.client.post(self.url, {'nombre': 'GRUAS llevant'}), 'ya está en la lista')
+        self.assertContains(self.client.post(self.nueva, {'nombre': 'GRUAS llevant'}), 'ya está en la lista')
         self.assertEqual(Subcontrata.objects.count(), 1)
 
     def test_con_gastos_no_se_elimina(self):
@@ -72,7 +73,7 @@ class ListaSubcontratas(PruebaBase):
     def test_un_operario_no_entra(self):
         s = subcontrata('Energy')
         self.client.force_login(self.oficial)
-        for url in (self.url, reverse('subcontrata_editar', args=[s.pk]), reverse('subcontrata_eliminar', args=[s.pk])):
+        for url in (self.nueva, reverse('subcontrata_editar', args=[s.pk]), reverse('subcontrata_eliminar', args=[s.pk])):
             self.assertNotEqual(self.client.post(url, {'nombre': 'X'}).status_code, 200)
         self.assertEqual(Subcontrata.objects.get().nombre, 'Energy')
         self.assertNotContains(self.client.get(reverse('index')), self.url)

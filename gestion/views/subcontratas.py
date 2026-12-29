@@ -1,10 +1,10 @@
 """Subcontratas (Oficina): lo que se le paga a cada empresa en cada trabajo (precio pactado o factura
-recibida) y la lista de empresas. También se añaden y se cambian desde la ficha de cada trabajo."""
+recibida). Se abre desde Contactos → Subcontratas, donde está la lista de empresas (views/contactos.py).
+También se añaden y se cambian desde la ficha de cada trabajo."""
 from datetime import date
 
 from django.contrib import messages
 from django.contrib.auth.decorators import permission_required
-from django.db.models import Count, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
@@ -13,7 +13,7 @@ from ..models import GastoSubcontrata, Proyecto, sin_tildes, Subcontrata
 from .comun import datos_menu
 
 __all__ = ['subcontratas', 'gasto_subcontrata_editar', 'gasto_subcontrata_eliminar',
-           'lista_subcontratas', 'subcontrata_editar', 'subcontrata_eliminar']
+           'subcontrata_editar', 'subcontrata_eliminar']
 
 
 def proyecto_elegido(request):
@@ -84,7 +84,7 @@ def subcontratas(request):
         'proyecto': proyecto,
         'formulario': formulario,
         'nav_tipos': datos_menu(),
-        'seccion': 'subcontratas',
+        'seccion': 'contactos',
     })
 
 
@@ -93,7 +93,7 @@ def gasto_subcontrata_editar(request, pk):
     """Cambia un gasto. Con ?factura=1 sale ya marcado «Factura recibida» y con la fecha de hoy."""
     gasto = get_object_or_404(GastoSubcontrata.objects.select_related('proyecto', 'empresa'), pk=pk)
     url_volver = volver_de(request, gasto)
-    texto_volver = gasto.proyecto.nombre if request.GET.get('ficha') == '1' else 'Subcontratas'
+    texto_volver = gasto.proyecto.nombre if request.GET.get('ficha') == '1' else 'Gastos de subcontratas'
     con_factura = request.GET.get('factura') == '1' and gasto.forma == GastoSubcontrata.PACTADO
     inicial = {'forma': GastoSubcontrata.FACTURA, 'fecha': date.today()} if con_factura else None
     pactado = gasto.pactado   # el formulario cambia el gasto al comprobarlo
@@ -108,7 +108,7 @@ def gasto_subcontrata_editar(request, pk):
         'url_volver': url_volver,
         'texto_volver': texto_volver,
         'nav_tipos': datos_menu(),
-        'seccion': 'subcontratas',
+        'seccion': 'contactos',
     })
 
 
@@ -123,49 +123,21 @@ def gasto_subcontrata_eliminar(request, pk):
 
 
 @permission_required('gestion.change_material')
-def lista_subcontratas(request):
-    # Añadir una subcontrata desde el formulario de la misma página
-    formulario = SubcontrataForm(request.POST or None)
-    if request.method == 'POST' and formulario.is_valid():
-        subcontrata = formulario.save()
-        messages.success(request, f'«{subcontrata.nombre}» añadida a la lista de empresas.')
-        return redirect('lista_subcontratas')
-
-    busqueda = request.GET.get('q', '').strip()
-    subcontratas = Subcontrata.objects.annotate(
-        num_gastos=Count('gastos'), num_trabajos=Count('gastos__proyecto', distinct=True),
-        total=Sum('gastos__importe')).order_by('nombre')
-    palabras = sin_tildes(busqueda).split()
-    subcontratas = [s for s in subcontratas
-                    if all(p in sin_tildes(f'{s.nombre} {s.oficio} {s.telefono} {s.correo}') for p in palabras)]
-    return render(request, 'gestion/subcontratas_empresas.html', {
-        'subcontratas': subcontratas,
-        'busqueda': busqueda,
-        'formulario': formulario,
-        'nav_tipos': datos_menu(),
-        'seccion': 'subcontratas',
-    })
-
-
-@permission_required('gestion.change_material')
 def subcontrata_editar(request, pk):
     subcontrata = get_object_or_404(Subcontrata, pk=pk)
     nombre = subcontrata.nombre
-    # Se puede llegar desde Contactos: se vuelve al mismo sitio
-    contactos = request.GET.get('contactos') == '1'
-    url_volver = reverse('contactos', args=['subcontratas']) if contactos else reverse('lista_subcontratas')
     formulario = SubcontrataForm(request.POST or None, instance=subcontrata)
     if request.method == 'POST' and formulario.is_valid():
         formulario.save()
         messages.success(request, f'Subcontrata «{subcontrata.nombre}» actualizada.')
-        return redirect(url_volver)
+        return redirect('contactos', 'subcontratas')
     return render(request, 'gestion/catalogo_form.html', {
         'formulario': formulario,
         'titulo': f'Editar «{nombre}»',
-        'url_lista': url_volver,
-        'texto_lista': 'Contactos' if contactos else 'Empresas',
+        'url_lista': reverse('contactos', args=['subcontratas']),
+        'texto_lista': 'Contactos',
         'nav_tipos': datos_menu(),
-        'seccion': 'contactos' if contactos else 'subcontratas',
+        'seccion': 'contactos',
     })
 
 
@@ -179,6 +151,4 @@ def subcontrata_eliminar(request, pk):
         else:
             subcontrata.delete()
             messages.success(request, f'Subcontrata «{subcontrata.nombre}» eliminada.')
-    if request.GET.get('contactos') == '1':
-        return redirect('contactos', 'subcontratas')
-    return redirect('lista_subcontratas')
+    return redirect('contactos', 'subcontratas')

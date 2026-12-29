@@ -9,6 +9,7 @@
     <div class="pagina__fila">
         <h1 class="pagina__titulo">Contactos</h1>
         <div class="pagina__acciones">
+            {% if url_gastos %}<a class="boton boton--secundario" href="{{ url_gastos }}">{% include "gestion/icono.html" with nombre="euro" %}Gastos por trabajo</a>{% endif %}
             <a class="boton" href="{{ url_nuevo }}">{% include "gestion/icono.html" with nombre="mas" %}{{ texto_nuevo }}</a>
         </div>
     </div>

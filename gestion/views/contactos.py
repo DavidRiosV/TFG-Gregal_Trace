@@ -63,8 +63,8 @@ def filas_de_subcontratas():
     for s in Subcontrata.objects.annotate(n=Count('gastos__proyecto', distinct=True), total=Sum('gastos__importe')):
         filas.append({'nombre': s.nombre, 'detalle': s.oficio, 'telefono': s.telefono, 'correo': s.correo,
                       'uso': f"{s.n} {'trabajo' if s.n == 1 else 'trabajos'} · {floatformat(s.total, '2g')} €" if s.n else '',
-                      'url_editar': reverse('subcontrata_editar', args=[s.pk]) + '?contactos=1',
-                      'url_eliminar': '' if s.n else reverse('subcontrata_eliminar', args=[s.pk]) + '?contactos=1'})
+                      'url_editar': reverse('subcontrata_editar', args=[s.pk]),
+                      'url_eliminar': '' if s.n else reverse('subcontrata_eliminar', args=[s.pk])})
     return filas
 
 
@@ -86,6 +86,7 @@ def contactos(request, apartado='clientes'):
     return render(request, 'gestion/contactos.html', {
         'filas': filas,
         'apartado': apartado,
+        'url_gastos': reverse('subcontratas') if apartado == 'subcontratas' else '',
         'url_nuevo': reverse('contacto_crear', args=[apartado]),
         'texto_nuevo': texto_nuevo,
         'busqueda': busqueda,

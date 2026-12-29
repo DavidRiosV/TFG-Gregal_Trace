@@ -1,16 +1,13 @@
 {% extends "gestion/principal.html" %}
 
-{% block titulo %}Subcontratas · Gregal Trace{% endblock %}
+{% block titulo %}Gastos de subcontratas · Gregal Trace{% endblock %}
 
 {% block contenido %}
 {% url 'index' as url_inicio %}
+{% url 'contactos' 'subcontratas' as url_contactos %}
 <header class="pagina">
-    {% include "gestion/migas.html" with miga_actual="Subcontratas" %}
-    <h1 class="pagina__titulo">Subcontratas</h1>
-    <nav class="apartados" aria-label="Apartados de subcontratas">
-        <a class="apartado apartado--activo" href="{% url 'subcontratas' %}" aria-current="page">Trabajos</a>
-        <a class="apartado" href="{% url 'lista_subcontratas' %}">Empresas</a>
-    </nav>
+    {% include "gestion/migas.html" with miga_url=url_contactos miga_texto="Contactos" miga_actual="Gastos de subcontratas" %}
+    <h1 class="pagina__titulo">Gastos de subcontratas</h1>
 </header>
 
 <div class="dos-columnas">

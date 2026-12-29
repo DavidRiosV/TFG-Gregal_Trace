@@ -1,4 +1,5 @@
 from django.urls import path, re_path
+from django.views.generic import RedirectView
 from . import views
 
 urlpatterns = [
@@ -55,11 +56,11 @@ urlpatterns = [
     path('estadisticas/pedidos/', views.estadisticas_pedidos, name='estadisticas_pedidos'),
     path('economia/<str:modelo>/<int:pk>/editar/', views.economia_editar, name='economia_editar'),
     path('economia/<str:modelo>/<int:pk>/eliminar/', views.economia_eliminar, name='economia_eliminar'),
-    # Subcontratas: precio pactado o factura en cada trabajo, y lista de empresas
+    # Subcontratas: precio pactado o factura en cada trabajo. La lista de empresas está en Contactos
     path('subcontratas/', views.subcontratas, name='subcontratas'),
     path('subcontratas/<int:pk>/editar/', views.gasto_subcontrata_editar, name='gasto_subcontrata_editar'),
     path('subcontratas/<int:pk>/eliminar/', views.gasto_subcontrata_eliminar, name='gasto_subcontrata_eliminar'),
-    path('subcontratas/empresas/', views.lista_subcontratas, name='lista_subcontratas'),
+    path('subcontratas/empresas/', RedirectView.as_view(pattern_name='contactos'), {'apartado': 'subcontratas'}),
     path('subcontrata/<int:pk>/editar/', views.subcontrata_editar, name='subcontrata_editar'),
     path('subcontrata/<int:pk>/eliminar/', views.subcontrata_eliminar, name='subcontrata_eliminar'),
     # Contactos: clientes, proveedores y subcontratas

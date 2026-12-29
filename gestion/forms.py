@@ -182,7 +182,7 @@ class HorasForm(ApunteForm):
         self.fields['material'].queryset = horas
         self.fields['material'].label = 'Puesto'
         self.fields['material'].error_messages['invalid_choice'] = (
-            'Este puesto no se puede apuntar por horas. Las subcontratas se añaden en Gestión → Subcontratas, con su importe.')
+            'Este puesto no se puede apuntar por horas. Las subcontratas se añaden en la ficha del trabajo, con su importe.')
         if puesto_fijo:
             # El puesto va oculto: la plantilla solo lo enseña como texto
             self.fields['material'].widget = forms.HiddenInput()
@@ -521,7 +521,7 @@ class PuestoForm(forms.Form):
         if not nombre:
             raise forms.ValidationError('Escribe el nombre del puesto.')
         if f'Hora {nombre}'.lower().startswith(PUESTO_SUBCONTRATA.lower()):
-            raise forms.ValidationError('Las subcontratas no van por horas: se añaden en Gestión → Subcontratas, con su importe.')
+            raise forms.ValidationError('Las subcontratas no van por horas: se añaden en la ficha del trabajo, con su importe.')
         if Material.objects.filter(nombre__iexact=f'Hora {nombre}').exists():
             raise forms.ValidationError('Ya existe ese puesto.')
         return nombre
@@ -919,7 +919,7 @@ class SubcontrataForm(forms.ModelForm):
 
 
 class GastoSubcontrataForm(forms.ModelForm):
-    """Gasto de una subcontrata: se añade en la ficha del trabajo o en el apartado Subcontratas."""
+    """Gasto de una subcontrata: se añade en la ficha del trabajo o en Contactos → Subcontratas → Gastos por trabajo."""
     # Trabajo y empresa se escriben y se eligen de las sugerencias (<datalist>).
     # Si la empresa no está en la lista, se añade al guardar
     trabajo = forms.CharField(label='Trabajo', max_length=200, error_messages={'required': 'Escribe y elige el trabajo.'},
