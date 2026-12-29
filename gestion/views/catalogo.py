@@ -9,44 +9,27 @@ from django.urls import reverse
 
 from ..forms import CampoHoraForm, CategoriaForm, MaterialForm, PuestoForm, TarifaForm, TipoForm
 from ..models import buscar_materiales, CampoHora, Categoria, Material, puesto_ingeniero, puestos_de_horas, PUESTO_SUBCONTRATA, sin_tildes, TarifaHora, Tipo
-from .comun import datos_menu, filtros_material, proveedores_existentes
+from .comun import datos_menu, proveedores_existentes
+from .listas import desplegables, filtrar_lista, filtros_lista, ordenar_lista, url_cambiando
 
 
 # ---------------------------------------------------------------------------
-# Catálogo de materiales (Oficina): listado con buscador, filtros y orden, y CRUD
+# Catálogo de materiales (Oficina): listado con buscador, filtros y orden (listas.py), y CRUD
 # ---------------------------------------------------------------------------
-ORDEN_MATERIALES = {
-    'familia': ('categoria__orden', 'tipo__nombre', 'nombre'),
-    'nombre': ('nombre',),
-    'precio': ('precio', 'nombre'),
-    '-precio': ('-precio', 'nombre'),
-}
-
-
 BOTONES_CLASE = [('PRI', 'Material principal'), ('ACC', 'Accesorios'), ('SOP', 'Soportes'), ('sin', 'Sin clase')]
-
-
-def url_cambiando(request, **cambios):
-    # La URL actual (?categoria=...&q=...) cambiando solo algunos parámetros; los vacíos se quitan
-    parametros = request.GET.dict()
-    parametros.update(cambios)
-    parametros = {clave: valor for clave, valor in parametros.items() if valor}
-    return '?' + urlencode(parametros)
 
 
 @permission_required('gestion.change_material')
 def lista_materiales(request):
     materiales = Material.objects.select_related('categoria', 'tipo')
 
-    filtros = filtros_material(request)
-    if filtros['categoria_actual']:
-        materiales = materiales.filter(categoria=filtros['categoria_actual'])
-        if filtros['tipo_actual']:
-            materiales = materiales.filter(tipo=filtros['tipo_actual'])
-
     busqueda = request.GET.get('q', '').strip()
     if busqueda:
         materiales = buscar_materiales(materiales, busqueda)
+    encontrados = materiales
+
+    filtros = filtros_lista(request)
+    materiales = filtrar_lista(materiales, filtros)
 
     # Cuántos hay de cada clase con los filtros de arriba, para los botones de clase
     conteo = {}
@@ -55,9 +38,9 @@ def lista_materiales(request):
 
     clase = request.GET.get('clase', '')
     if clase == 'sin':
-        materiales = materiales.filter(clase='')
+        materiales, encontrados = materiales.filter(clase=''), encontrados.filter(clase='')
     elif clase in dict(Material.CLASES):
-        materiales = materiales.filter(clase=clase)
+        materiales, encontrados = materiales.filter(clase=clase), encontrados.filter(clase=clase)
     else:
         clase = ''
 
@@ -68,25 +51,19 @@ def lista_materiales(request):
             botones_clase.append({'codigo': codigo, 'texto': texto, 'n': conteo.get(codigo, 0),
                                   'url': url_cambiando(request, clase=codigo), 'activa': clase == codigo})
 
-    orden = request.GET.get('orden', 'familia')
-    if orden not in ORDEN_MATERIALES:
-        orden = 'familia'
-    materiales = materiales.order_by(*ORDEN_MATERIALES[orden])
+    materiales, orden = ordenar_lista(request, materiales)
 
     contexto = {
         'materiales': materiales,
         'busqueda': busqueda,
         'clase_actual': clase,
         'botones_clase': botones_clase,
-        'orden_actual': orden,
-        # Cabeceras de la tabla que ordenan. Precio: si ya está de menor a mayor, el siguiente clic lo invierte
-        'url_orden_nombre': url_cambiando(request, orden='nombre'),
-        'url_orden_familia': url_cambiando(request, orden=''),
-        'url_orden_precio': url_cambiando(request, orden='-precio' if orden == 'precio' else 'precio'),
+        'con_filtros': bool(busqueda or clase or filtros['categoria_actual']),
+        'url_sin_filtros': url_cambiando(request, categoria='', tipo='', q='', clase=''),
         'nav_tipos': datos_menu(),
         'seccion': 'materiales',
     }
-    contexto.update(filtros)
+    contexto.update(filtros | orden | desplegables(encontrados, filtros))
     return render(request, 'gestion/lista_materiales.html', contexto)
 
 

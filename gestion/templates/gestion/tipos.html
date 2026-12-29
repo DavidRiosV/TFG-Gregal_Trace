@@ -22,7 +22,20 @@
 
     <section class="panel panel--lista">
         <div class="barra-herramientas barra-herramientas--familias">
-            {% include "gestion/familias.html" with con_todas=True %}
+            <form method="get" class="filtros-lista">
+                <label class="filtro-lista">
+                    <span class="filtro-lista__nombre">Familia</span>
+                    <span class="entrada{% if categoria_actual %} entrada--elegida{% endif %}">
+                        <select name="categoria" data-filtro autocomplete="off">
+                            <option value="">Todas</option>
+                            {% for codigo, nombre in categorias %}
+                                <option value="{{ codigo }}"{% if codigo == categoria_actual %} selected{% endif %}>{{ nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </span>
+                </label>
+                <noscript><button type="submit" class="boton boton--secundario">Ver</button></noscript>
+            </form>
         </div>
         <div class="tabla-contenedor">
             <table class="tabla tabla--fija tabla--tipos">

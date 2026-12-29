@@ -26,15 +26,11 @@
 
 <section class="panel panel--lista">
     <div class="barra-herramientas barra-herramientas--familias">
-        {% include "gestion/familias.html" with con_todas=True %}
-        {% include "gestion/tipos_familia.html" %}
+        {% include "gestion/filtros_lista.html" %}
     </div>
     <div class="barra-herramientas">
-        <form class="buscador" method="get" role="search">
-            {% if categoria_actual %}<input type="hidden" name="categoria" value="{{ categoria_actual }}">{% endif %}
-            {% if tipo_actual %}<input type="hidden" name="tipo" value="{{ tipo_actual }}">{% endif %}
+        <form class="buscador" id="buscador-lista" method="get" role="search">
             {% if clase_actual %}<input type="hidden" name="clase" value="{{ clase_actual }}">{% endif %}
-            {% if orden_actual != 'familia' %}<input type="hidden" name="orden" value="{{ orden_actual }}">{% endif %}
             {% include "gestion/icono.html" with nombre="buscar" %}
             <input type="search" name="q" value="{{ busqueda }}" placeholder="Buscar por nombre o proveedor">
             <button type="submit" class="buscador__boton">Buscar</button>
@@ -48,7 +44,7 @@
     </div>
     <p class="barra-herramientas__total barra-herramientas__total--fila">
         {{ materiales|length }} material{{ materiales|length|pluralize:"es" }}
-        {% if orden_actual == 'nombre' %}· por nombre{% elif orden_actual == 'precio' %}· del más barato al más caro{% elif orden_actual == '-precio' %}· del más caro al más barato{% else %}· por familia y tipo{% endif %}
+        · {{ texto_orden }}{% if con_filtros %} · <a href="{{ url_sin_filtros }}">Quitar filtros</a>{% endif %}
     </p>
 
     {% if materiales %}
@@ -57,11 +53,12 @@
                 <thead>
                     <tr>
                         {# Pulsar una cabecera ordena por esa columna #}
-                        <th scope="col"><a class="ordenar{% if orden_actual == 'nombre' %} ordenar--activo{% endif %}" href="{{ url_orden_nombre }}">Nombre<span class="ordenar__flecha" aria-hidden="true">↑</span></a></th>
-                        <th scope="col" class="col-tipo"><a class="ordenar{% if orden_actual == 'familia' %} ordenar--activo{% endif %}" href="{{ url_orden_familia }}">Tipo y familia<span class="ordenar__flecha" aria-hidden="true">↑</span></a></th>
+                        <th scope="col">{% include "gestion/cabecera_orden.html" with cabecera=cabeceras.nombre texto="Nombre" %}</th>
+                        <th scope="col" class="col-tipo">{% include "gestion/cabecera_orden.html" with cabecera=cabeceras.familia texto="Tipo y familia" %}</th>
                         <th scope="col" class="col-proveedor">Proveedor</th>
                         <th scope="col" class="col-clase">Clase</th>
-                        <th scope="col" class="num col-precio"><a class="ordenar{% if orden_actual == 'precio' or orden_actual == '-precio' %} ordenar--activo{% endif %}" href="{{ url_orden_precio }}" title="Pulsa otra vez para invertir el orden">Precio<span class="ordenar__flecha" aria-hidden="true">{% if orden_actual == '-precio' %}↓{% else %}↑{% endif %}</span></a></th>
+                        <th scope="col" class="num col-stock">{% include "gestion/cabecera_orden.html" with cabecera=cabeceras.cantidad texto="En almacén" %}</th>
+                        <th scope="col" class="num col-precio">{% include "gestion/cabecera_orden.html" with cabecera=cabeceras.precio texto="Precio" %}</th>
                         <th scope="col" class="num col-acciones"><span class="solo-lector">Acciones</span></th>
                     </tr>
                 </thead>
@@ -73,7 +70,8 @@
                             <td class="tabla__doble"><span>{{ material.tipo.nombre|default:"Sin tipo" }}</span><span class="tabla__detalle">{{ material.categoria.nombre }}</span></td>
                             <td>{% if material.proveedor %}{{ material.proveedor }}{% else %}<span class="tabla__nada">—</span>{% endif %}</td>
                             <td>{% if material.clase %}<span class="clase clase--{{ material.clase }}">{{ material.get_clase_display }}</span>{% else %}<span class="tabla__nada">—</span>{% endif %}</td>
-                            <td class="num">{{ material.precio|floatformat:"2g" }} €/{{ material.abreviatura }}</td>
+                            <td class="num">{% if material.unidad == 'H' %}<span class="tabla__nada">—</span>{% elif material.hay_en_almacen %}<span class="stock stock--hay">{{ material.stock|floatformat:"-2g" }} {{ material.abreviatura }}</span>{% else %}<span class="stock stock--no">No hay</span>{% endif %}</td>
+                            <td class="num">{% if material.precio %}{{ material.precio|floatformat:"2g" }} €/{{ material.abreviatura }}{% else %}<span class="precio-falta">Sin precio</span>{% endif %}</td>
                             <td class="tabla__acciones">
                                 <a class="boton-tabla" href="{% url 'material_editar' material.pk %}" aria-label="Editar {{ material.nombre }}" title="Editar">{% include "gestion/icono.html" with nombre="editar" %}</a>
                                 {% if perms.gestion.delete_material and material.unidad != 'H' %}

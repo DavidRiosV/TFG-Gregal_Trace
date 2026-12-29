@@ -16,13 +16,10 @@
 
 <section class="panel panel--lista">
     <div class="barra-herramientas barra-herramientas--familias">
-        {% include "gestion/familias.html" with con_todas=True %}
-        {% include "gestion/tipos_familia.html" %}
+        {% include "gestion/filtros_lista.html" %}
     </div>
     <div class="barra-herramientas">
-        <form class="buscador" method="get" role="search">
-            {% if categoria_actual %}<input type="hidden" name="categoria" value="{{ categoria_actual }}">{% endif %}
-            {% if tipo_actual %}<input type="hidden" name="tipo" value="{{ tipo_actual }}">{% endif %}
+        <form class="buscador" id="buscador-lista" method="get" role="search">
             {% if hay_actual %}<input type="hidden" name="hay" value="{{ hay_actual }}">{% endif %}
             {% include "gestion/icono.html" with nombre="buscar" %}
             <input type="search" name="q" value="{{ busqueda }}" placeholder="Buscar material (codo 32, cinta…)" aria-label="Buscar material">
@@ -36,7 +33,7 @@
         </nav>
     </div>
     <p class="barra-herramientas__total barra-herramientas__total--fila">
-        {{ materiales|length }} material{{ materiales|length|pluralize:"es" }}{% if hay_actual == 'si' %} con unidades{% elif hay_actual == 'no' %} sin unidades{% endif %}
+        {{ materiales|length }} material{{ materiales|length|pluralize:"es" }}{% if hay_actual == 'si' %} con unidades{% elif hay_actual == 'no' %} sin unidades{% endif %} · {{ texto_orden }}{% if con_filtros %} · <a href="{{ url_sin_filtros }}">Quitar filtros</a>{% endif %}
     </p>
 
     {% if materiales %}
@@ -44,9 +41,10 @@
             <table class="tabla tabla--compacta tabla--fija tabla--almacen">
                 <thead>
                     <tr>
-                        <th scope="col">Material</th>
-                        <th scope="col" class="col-tipo">Tipo y familia</th>
-                        <th scope="col" class="num col-stock">En almacén</th>
+                        <th scope="col">{% include "gestion/cabecera_orden.html" with cabecera=cabeceras.nombre texto="Material" %}</th>
+                        <th scope="col" class="col-tipo">{% include "gestion/cabecera_orden.html" with cabecera=cabeceras.familia texto="Tipo y familia" %}</th>
+                        {% if perms.gestion.change_material %}<th scope="col" class="num col-precio">{% include "gestion/cabecera_orden.html" with cabecera=cabeceras.precio texto="Precio" %}</th>{% endif %}
+                        <th scope="col" class="num col-stock">{% include "gestion/cabecera_orden.html" with cabecera=cabeceras.cantidad texto="En almacén" %}</th>
                         {% if perms.gestion.change_material %}<th scope="col" class="num col-cambiar">Cambiar unidades</th>{% endif %}
                     </tr>
                 </thead>
@@ -55,6 +53,7 @@
                         <tr>
                             <td class="tabla__material">{{ material.nombre }}</td>
                             <td class="tabla__doble"><span>{{ material.tipo.nombre|default:"Sin tipo" }}</span><span class="tabla__detalle">{{ material.categoria.nombre }}</span></td>
+                            {% if perms.gestion.change_material %}<td class="num">{% if material.precio %}{{ material.precio|floatformat:"2g" }} €/{{ material.abreviatura }}{% else %}<span class="precio-falta">Sin precio</span>{% endif %}</td>{% endif %}
                             <td class="num">
                                 {% if material.hay_en_almacen %}
                                     <span class="stock stock--hay">{{ material.stock|floatformat:"-2g" }} {{ material.abreviatura }}</span>

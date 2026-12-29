@@ -9,8 +9,8 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from ..models import buscar_materiales, Material
-from .catalogo import url_cambiando
-from .comun import datos_menu, filtros_material
+from .comun import datos_menu
+from .listas import desplegables, filtrar_lista, filtros_lista, ordenar_lista, url_cambiando
 
 # Botones «Todo / Hay / No hay»
 BOTONES_HAY = [('', 'Todo'), ('si', 'Hay'), ('no', 'No hay')]
@@ -21,15 +21,13 @@ def almacen(request):
     # Las horas (mano de obra) no se guardan en el almacén
     materiales = Material.objects.select_related('categoria', 'tipo').exclude(unidad='H')
 
-    filtros = filtros_material(request)
-    if filtros['categoria_actual']:
-        materiales = materiales.filter(categoria=filtros['categoria_actual'])
-        if filtros['tipo_actual']:
-            materiales = materiales.filter(tipo=filtros['tipo_actual'])
-
     busqueda = request.GET.get('q', '').strip()
     if busqueda:
         materiales = buscar_materiales(materiales, busqueda)
+    encontrados = materiales
+
+    filtros = filtros_lista(request)
+    materiales = filtrar_lista(materiales, filtros)
 
     # Cuántos hay y cuántos faltan con los filtros de arriba, para los botones
     con_stock = materiales.filter(stock__gt=0).count()
@@ -38,9 +36,9 @@ def almacen(request):
 
     hay = request.GET.get('hay', '')
     if hay == 'si':
-        materiales = materiales.filter(stock__gt=0)
+        materiales, encontrados = materiales.filter(stock__gt=0), encontrados.filter(stock__gt=0)
     elif hay == 'no':
-        materiales = materiales.filter(stock__lte=0)
+        materiales, encontrados = materiales.filter(stock__lte=0), encontrados.filter(stock__lte=0)
     else:
         hay = ''
 
@@ -48,17 +46,23 @@ def almacen(request):
                     'url': url_cambiando(request, hay=codigo), 'activa': hay == codigo}
                    for codigo, texto in BOTONES_HAY]
 
+    # Los precios solo los ve Oficina, así que un trabajador tampoco puede ordenar por ellos
+    materiales, orden = ordenar_lista(request, materiales,
+                                      con_precio=request.user.has_perm('gestion.change_material'))
+
     contexto = {
-        'materiales': materiales.order_by('categoria__orden', 'tipo__nombre', 'nombre'),
+        'materiales': materiales,
         'busqueda': busqueda,
         'hay_actual': hay,
         'botones_hay': botones_hay,
+        'con_filtros': bool(busqueda or hay or filtros['categoria_actual']),
+        'url_sin_filtros': url_cambiando(request, categoria='', tipo='', q='', hay=''),
         # Para volver a la misma lista (con la búsqueda y los filtros) después de cambiar unidades
         'url_actual': request.get_full_path(),
         'nav_tipos': datos_menu(),
         'seccion': 'almacen',
     }
-    contexto.update(filtros)
+    contexto.update(filtros | orden | desplegables(encontrados, filtros))
     return render(request, 'gestion/almacen.html', contexto)
 
 

@@ -2813,11 +2813,13 @@ html { scrollbar-gutter: stable; }
     .tabla--fija thead th.num { white-space: normal; }
     .tabla--fija .col-acciones { width: 120px; }
 
-    .tabla--almacen .col-tipo { width: 30%; }
+    .tabla--almacen .col-tipo { width: 26%; }
+    .tabla--almacen .col-precio { width: 130px; }
     .tabla--almacen .col-stock { width: 140px; }
     .tabla--almacen .col-cambiar { width: 180px; }
 
-    .tabla--materiales { min-width: 760px; }
+    .tabla--materiales { min-width: 860px; }
+    .tabla--materiales .col-stock { width: 124px; }
     .tabla--materiales .col-tipo { width: 18%; }
     .tabla--materiales .col-proveedor { width: 14%; }
     .tabla--materiales .col-clase { width: 156px; }
@@ -2885,7 +2887,7 @@ html { scrollbar-gutter: stable; }
 }
 @media (max-width: 760px) {
     /* En el móvil, las tarjetas con sus dos mitades iguales: el segundo dato empieza siempre en el mismo sitio */
-    .tabla--materiales tr, .tabla--apuntes tr, .tabla--empleados tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tabla--materiales tr, .tabla--almacen tr, .tabla--apuntes tr, .tabla--empleados tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .tabla--empleados td { overflow-wrap: anywhere; }
     .tabla--empleados td:has(> a[href^="mailto:"]) { grid-column: 1 / -1; }
 }
@@ -2956,3 +2958,20 @@ html { scrollbar-gutter: stable; }
 .panel-claude__apartado { margin: 32px 0 14px; font-size: 20px; }
 .pagina + .panel-claude__apartado { margin-top: 0; }
 .panel-claude__grafico-bajo { height: 240px; }
+
+/* --- Precios y Almacén: desplegables de familia, tipo y orden --- */
+.filtros-lista { display: flex; flex-wrap: wrap; gap: 12px 16px; width: 100%; }
+.filtro-lista { display: flex; flex: 1 1 200px; flex-direction: column; gap: 4px; min-width: 0; max-width: 320px; }
+.filtro-lista__nombre { color: var(--texto-suave); font-size: 13px; font-weight: 600; }
+.filtro-lista__orden { display: flex; align-items: center; gap: 8px; }
+.filtro-lista__orden .boton-tabla { flex: none; text-decoration: none; font-size: 17px; }
+.filtro-lista__orden .entrada { flex: 1; min-width: 0; }
+.filtro-lista .entrada--elegida { border-color: var(--verde-accion); background: var(--verde-suave); }
+.filtro-lista option, .filtro-lista optgroup { background: var(--blanco); color: var(--texto); }
+@media (max-width: 760px) {
+    .filtro-lista { flex: 1 1 calc(50% - 8px); max-width: none; }
+    div.filtro-lista { flex-basis: 100%; }
+    .filtros-lista { gap: 10px 12px; }
+    .barra-herramientas__total--fila { white-space: normal; }
+}
+.precio-falta { color: var(--texto-suave); }

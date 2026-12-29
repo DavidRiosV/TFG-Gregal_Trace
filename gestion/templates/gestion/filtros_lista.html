@@ -1,0 +1,45 @@
+{% comment %} Desplegables de Precios y Almacén: familia, tipo y orden. Al cambiar uno se envía el formulario del
+   buscador (id="buscador-lista"), así que la búsqueda no se pierde. Los datos salen de views/listas.py. {% endcomment %}
+<div class="filtros-lista">
+    <label class="filtro-lista">
+        <span class="filtro-lista__nombre">Familia</span>
+        <span class="entrada{% if categoria_actual %} entrada--elegida{% endif %}">
+            <select name="categoria" form="buscador-lista" data-filtro autocomplete="off">
+                <option value="">Todas ({{ total_familias }})</option>
+                {% for familia in opciones_familia %}
+                    <option value="{{ familia.codigo }}"{% if familia.codigo == categoria_actual %} selected{% endif %}>{{ familia.nombre }} ({{ familia.n }})</option>
+                {% endfor %}
+            </select>
+        </span>
+    </label>
+    <label class="filtro-lista">
+        <span class="filtro-lista__nombre">Tipo</span>
+        <span class="entrada{% if tipo_actual %} entrada--elegida{% endif %}">
+            <select name="tipo" form="buscador-lista" data-filtro autocomplete="off">
+                <option value="">Todos</option>
+                {# Sin familia elegida salen todos los tipos, agrupados por familia #}
+                {% regroup opciones_tipo by familia as grupos %}
+                {% for grupo in grupos %}
+                    {% if not categoria_actual %}<optgroup label="{{ grupo.grouper }}">{% endif %}
+                    {% for tipo in grupo.list %}
+                        <option value="{{ tipo.pk }}"{% if tipo.pk == tipo_actual %} selected{% endif %}>{{ tipo.nombre }} ({{ tipo.n }})</option>
+                    {% endfor %}
+                    {% if not categoria_actual %}</optgroup>{% endif %}
+                {% endfor %}
+            </select>
+        </span>
+    </label>
+    <div class="filtro-lista">
+        <label class="filtro-lista__nombre" for="orden-lista">Ordenar por</label>
+        <span class="filtro-lista__orden">
+            <span class="entrada">
+                <select id="orden-lista" name="orden" form="buscador-lista" data-filtro autocomplete="off">
+                    {% for opcion in opciones_orden %}
+                        <option value="{{ opcion.valor }}"{% if opcion.elegida %} selected{% endif %}>{{ opcion.texto }}</option>
+                    {% endfor %}
+                </select>
+            </span>
+            <a class="boton-tabla" href="{{ url_invertir }}" title="Invertir el orden" aria-label="Invertir el orden (ahora, {{ texto_orden }})">⇅</a>
+        </span>
+    </div>
+</div>

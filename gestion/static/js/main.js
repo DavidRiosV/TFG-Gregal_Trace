@@ -151,6 +151,16 @@ document.querySelectorAll(".familias, .segmentos--desliza").forEach(function (fi
     }
 });
 
+// Desplegables de familia, tipo y orden (Precios, Almacén y Tipos): al elegir se actualiza la lista.
+// Al cambiar de familia se quita el tipo, que era de la otra.
+document.querySelectorAll("select[data-filtro]").forEach(function (lista) {
+    lista.addEventListener("change", function () {
+        var tipo = lista.form.elements.tipo;
+        if (lista.name === "categoria" && tipo) { tipo.value = ""; }
+        lista.form.submit();
+    });
+});
+
 // Pestañas de abajo en el detalle del proyecto: Apuntes, Notas y Albaranes.
 // Sin JavaScript se ven las tres seguidas; con él, solo la elegida. La elegida se guarda
 // en la dirección (#notas) para que al recargar o volver de guardar siga abierta.
