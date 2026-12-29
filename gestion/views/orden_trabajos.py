@@ -1,12 +1,14 @@
 """Orden de los listados de trabajos: obras, intervenciones, mantenimientos, ingeniería y urgencias."""
 from ..economia import completar, con_importes
 from ..models import Proyecto, sin_tildes
+from ..numeros import clave_numero, sin_numero
 from .listas import datos_orden
 
 # Por qué se ordena cada opción. None es «no lo tiene» y va siempre al final, en los dos sentidos
 CLAVES = {
     'inicio': lambda p: p.fecha_inicio,
-    'nombre': lambda p: sin_tildes(p.nombre).lower(),
+    'numero': lambda p: clave_numero(p.numero),
+    'nombre': lambda p: sin_tildes(sin_numero(p.numero, p.nombre)).lower(),
     'cliente': lambda p: sin_tildes(p.cliente).lower() or None,
     'ingresos': lambda p: p.economia.ingreso_real,
     'gastos': lambda p: p.economia.gastado,
@@ -15,9 +17,10 @@ CLAVES = {
 # Con el sentido en el que empieza cada una: lo más reciente y los importes más altos, primero
 OPCIONES = [('-inicio', 'Fecha de inicio'), ('nombre', 'Nombre'), ('cliente', 'Cliente')]
 OPCIONES_IMPORTES = [('-ingresos', 'Ingresos'), ('-gastos', 'Gastos'), ('-margen', 'Margen')]
-# Órdenes de entrada: los trae ya hechos la consulta y no se pueden invertir
-DE_ENTRADA = {'cita': 'Próxima cita', 'fin': 'Último terminado'}
+# Estos los trae ya hechos la consulta y no se pueden invertir
+DE_LA_CONSULTA = {'cita': 'Próxima cita', 'fin': 'Último terminado'}
 SENTIDOS = {
+    'numero': 'por número, de menor a mayor', '-numero': 'por número, de mayor a menor',
     'cita': 'la cita más cercana, primero', 'fin': 'el último terminado, primero',
     'inicio': 'del más antiguo al más reciente', '-inicio': 'del más reciente al más antiguo',
     'nombre': 'por nombre, de la A a la Z', '-nombre': 'por nombre, de la Z a la A',
@@ -35,11 +38,14 @@ def poner_importes(proyectos):
         proyecto.economia = importes[proyecto.pk]
 
 
-def ordenar_trabajos(request, proyectos, de_entrada):
-    """Ordena por ?orden=... Los importes solo los ve Oficina, así que solo Oficina ordena por ellos."""
+def ordenar_trabajos(request, proyectos, de_entrada, tambien=''):
+    """Ordena por ?orden=... «tambien» es el orden que ya trae la consulta, si se quiere ofrecer.
+    Los importes solo los ve Oficina, así que solo Oficina ordena por ellos."""
     opciones = OPCIONES + (OPCIONES_IMPORTES if request.user.has_perm('gestion.change_material') else [])
-    if de_entrada in DE_ENTRADA:
-        opciones = [(de_entrada, DE_ENTRADA[de_entrada])] + opciones
+    if tambien:
+        opciones = [(tambien, DE_LA_CONSULTA[tambien])] + opciones
+    if de_entrada == 'numero':
+        opciones = [('numero', 'Número')] + opciones
     orden = request.GET.get('orden', '')
     if orden not in SENTIDOS or orden.lstrip('-') not in [codigo.lstrip('-') for codigo, _ in opciones]:
         orden = de_entrada

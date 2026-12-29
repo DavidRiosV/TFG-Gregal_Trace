@@ -45,7 +45,7 @@ class ResumenEnElListado(PruebaBase):
             self.assertContains(respuesta, self.obra.nombre)
             self.assertNotContains(respuesta, 'Ingresos')
             self.assertNotContains(respuesta, '4.950')
-            self.assertEqual(respuesta.context['orden_actual'], 'cita')   # ni pueden ordenar por importes
+            self.assertEqual(respuesta.context['orden_actual'], 'numero')   # ni pueden ordenar por importes
 
     def test_no_hace_mas_consultas_con_mas_trabajos(self):
         from django.db import connection
@@ -90,11 +90,12 @@ class OrdenarTrabajos(PruebaBase):
             with self.subTest(orden=orden):
                 self.assertEqual(self.orden(orden), esperado)
 
-    def test_de_entrada_la_cita_mas_cercana(self):
+    def test_los_que_no_tienen_numero_por_la_cita_mas_cercana(self):
+        self.assertEqual(self.orden('cita'), 'bca')
         self.assertEqual(self.orden(), 'bca')
         self.assertEqual(self.orden('nada'), 'bca')
 
-    def test_terminados_de_entrada_el_ultimo_terminado(self):
+    def test_terminados_sin_numero_por_el_ultimo_terminado(self):
         hoy = date.today()
         for proyecto, dias in ((self.a, 3), (self.b, 1), (self.c, 2)):
             Proyecto.objects.filter(pk=proyecto.pk).update(estado='TER', fecha_fin=hoy - timedelta(dias))

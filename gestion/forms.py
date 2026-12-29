@@ -11,6 +11,7 @@ from django.contrib.auth.password_validation import validate_password
 
 from . import existencias
 from .models import clave_nombre, Contacto, Asignacion, Certificacion, GastoSubcontrata, Ingreso, Kilometraje, NotaVehiculo, RevisionVehiculo, Vehiculo, Albaran, CampoHora, Categoria, Cita, Consumo, Estimacion, Material, Nota, Proyecto, Tipo, Usuario, FORMATOS_ALBARAN, buscar_materiales, puestos_de_horas, PUESTO_SUBCONTRATA, sin_tildes, Subcontrata, Pago, SaldoBanco
+from .numeros import clave_numero, con_numero, separar_numero, sin_numero
 from .tipos import CERTIFICACIONES
 
 
@@ -61,7 +62,7 @@ class ProyectoForm(forms.ModelForm):
         model = Proyecto
         fields = ['numero', 'nombre', 'cliente', 'tipo', 'descripcion', 'fecha_inicio', 'fecha_fin', 'estado']
         labels = {
-            'numero': 'Nº de intervención',
+            'numero': 'Número',
             'nombre': 'Nombre o dirección',
             'cliente': 'Cliente',
             'tipo': 'Tipo',
@@ -72,7 +73,8 @@ class ProyectoForm(forms.ModelForm):
         }
         help_texts = {
             'cliente': 'Elige uno de la lista o escribe uno nuevo.',
-            'numero': 'El de Notion y la carpeta de OneDrive (INT26087). Con él se le suben solos los albaranes.',
+            'numero': 'El de Notion y la carpeta de OneDrive. Con él se le suben solos los albaranes.',
+            'nombre': 'Sin el número: sale solo delante.',
         }
         widgets = {
             # list= une el campo con el <datalist> de clientes que ya existen (sugerencias al escribir)
@@ -82,9 +84,16 @@ class ProyectoForm(forms.ModelForm):
             'fecha_fin': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
         }
 
-    def __init__(self, *args, nuevo=False, **kwargs):
+    def __init__(self, *args, nuevo=False, tipo='', **kwargs):
         super().__init__(*args, **kwargs)
+        # El nombre se guarda con el número delante, pero aquí se escriben por separado
+        if self.instance.pk:
+            self.initial['nombre'] = sin_numero(self.instance.numero, self.instance.nombre)
         if nuevo:
+            ultimo = max(filter(clave_numero, Proyecto.objects.filter(tipo=tipo).values_list('numero', flat=True)),
+                         key=clave_numero, default='')
+            if ultimo:
+                self.fields['numero'].help_text += f' El último es {ultimo}.'
             # Un trabajo nuevo: el tipo lo pone la vista (según el listado) y no lleva fecha de fin.
             # Empieza en proceso o, si el cliente aún no lo ha aceptado, presupuestado
             for campo in ('tipo', 'fecha_fin'):
@@ -100,8 +109,11 @@ class ProyectoForm(forms.ModelForm):
         return self.cleaned_data['estado'] or 'PRO'
 
     def clean_numero(self):
-        # «int 26087» -> «INT26087». Dos trabajos no pueden tener el mismo número
+        # «int 26087» -> «INT26087». Si se ha dejado vacío pero está escrito en el nombre, se coge de ahí.
+        # Dos trabajos no pueden tener el mismo número
         numero = ''.join(self.cleaned_data['numero'].split()).upper()
+        if not numero:
+            numero = separar_numero(self.data.get(self.add_prefix('nombre'), ''))[0]
         if numero and Proyecto.objects.filter(numero=numero).exclude(pk=self.instance.pk).exists():
             raise forms.ValidationError('Ya hay otro trabajo con este número.')
         return numero
@@ -112,6 +124,16 @@ class ProyectoForm(forms.ModelForm):
         fecha_inicio = self.cleaned_data.get('fecha_inicio')
         fecha_fin = self.cleaned_data.get('fecha_fin')
         estado = self.cleaned_data.get('estado')
+
+        # El número, delante del nombre una sola vez
+        numero, nombre = self.cleaned_data.get('numero', ''), self.cleaned_data.get('nombre')
+        if nombre:
+            if numero and not sin_numero(numero, nombre):
+                self.add_error('nombre', 'Escribe también el nombre.')
+            elif len(con_numero(numero, nombre)) > 150:
+                self.add_error('nombre', f'El nombre es demasiado largo: con el número caben {150 - len(con_numero(numero, "")) - 3} letras.')
+            else:
+                self.cleaned_data['nombre'] = con_numero(numero, nombre)
 
         if fecha_inicio and fecha_fin and fecha_fin < fecha_inicio:
             self.add_error('fecha_fin', 'La fecha de fin no puede ser anterior a la de inicio.')

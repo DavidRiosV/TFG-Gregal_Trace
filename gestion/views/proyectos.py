@@ -63,8 +63,8 @@ def lista_proyectos(request, tipo):
     if estado == 'PRE' and request.user.has_perm('gestion.change_material'):
         en_estudio = proyectos.aggregate(total=Sum('presupuesto'))['total']
 
-    # Se ordenan todos, no solo los de la página
-    proyectos, orden = ordenar_trabajos(request, proyectos, de_entrada='fin' if estado == 'TER' else 'cita')
+    # De entrada, por número de menor a mayor (los que no tienen, al final). Se ordenan todos, no solo los de la página
+    proyectos, orden = ordenar_trabajos(request, proyectos, de_entrada='numero', tambien='fin' if estado == 'TER' else 'cita')
 
     # De 25 en 25: con muchos trabajos la página no se hace eterna
     pagina = Paginator(proyectos, 25).get_page(request.GET.get('pagina'))
@@ -110,7 +110,7 @@ def proyecto_crear(request, tipo):
     datos_tipo = TIPOS[tipo]
 
     if request.method == 'POST':
-        formulario = ProyectoForm(request.POST, nuevo=True)
+        formulario = ProyectoForm(request.POST, nuevo=True, tipo=datos_tipo['codigo'])
         if formulario.is_valid():
             # commit=False: crea el objeto sin guardarlo para poder rellenar el tipo y quién lo creó
             proyecto = formulario.save(commit=False)
@@ -121,7 +121,7 @@ def proyecto_crear(request, tipo):
             return redirect('detalle_proyecto', pk=proyecto.pk)
     else:
         # El tipo lo marca el listado desde el que se crea, y también si es un presupuesto
-        formulario = ProyectoForm(nuevo=True, initial={'estado': 'PRE' if request.GET.get('estado') == 'PRE' else 'PRO'})
+        formulario = ProyectoForm(nuevo=True, tipo=datos_tipo['codigo'], initial={'estado': 'PRE' if request.GET.get('estado') == 'PRE' else 'PRO'})
 
     return render(request, 'gestion/proyecto_form.html', {
         'formulario': formulario,

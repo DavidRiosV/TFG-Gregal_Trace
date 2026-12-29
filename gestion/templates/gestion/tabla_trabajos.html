@@ -23,7 +23,7 @@
                         {% if seccion == 'urgencias' %}
                             <span class="tabla__detalle">{{ proyecto.get_tipo_destino_display }}, abierta por {% if proyecto.creado_por %}{{ proyecto.creado_por.get_full_name|default:proyecto.creado_por.username }}{% else %}un usuario eliminado{% endif %}</span>
                         {% endif %}
-                        {# Próxima cita (en ámbar si es hoy o mañana). De entrada, los trabajos van ordenados por ella #}
+                        {# Próxima cita (en ámbar si es hoy o mañana). #}
                         {% with cita=proyecto.siguiente_cita %}
                             {% if cita and proyecto.estado != 'TER' and proyecto.estado != 'REC' %}
                                 <span class="entrega{% if cita.es_cercana %} entrega--cerca{% endif %}" title="Próxima cita{% if cita.motivo %}: {{ cita.motivo }}{% endif %}">
