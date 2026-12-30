@@ -26,13 +26,13 @@
                 {% if proyecto.creado_por %}<div><dt>Abierto por</dt><dd>{{ proyecto.creado_por.get_full_name|default:proyecto.creado_por.username }}</dd></div>{% endif %}
             </dl>
         </div>
-        <div class="pagina__acciones">
+        <div class="pagina__acciones{% if perms.gestion.change_proyecto or perms.gestion.delete_proyecto %} pagina__acciones--ficha{% endif %}">
             {# Parte de trabajo en PDF con la plantilla de Gregal (sin precios: se le puede dar al cliente) #}
-            <a class="boton boton--secundario boton--pdf" href="{% url 'parte_pdf' proyecto.pk %}" target="_blank" rel="noopener">{% include "gestion/icono.html" with nombre="pdf" %}Parte (PDF)</a>
+            <a class="boton boton--secundario boton--pdf solo-ordenador" href="{% url 'parte_pdf' proyecto.pk %}" target="_blank" rel="noopener">{% include "gestion/icono.html" with nombre="pdf" %}Parte (PDF)</a>
             {% if perms.gestion.change_proyecto or perms.gestion.delete_proyecto %}
                 {% if perms.gestion.change_proyecto %}
                     {% if proyecto.estado == 'PRE' %}
-                        <form method="post" action="{% url 'cambiar_estado' proyecto.pk %}">{% csrf_token %}<input type="hidden" name="estado" value="REC"><button type="submit" class="boton boton--secundario">Rechazado</button></form>
+                        <form method="post" action="{% url 'cambiar_estado' proyecto.pk %}" class="solo-ordenador">{% csrf_token %}<input type="hidden" name="estado" value="REC"><button type="submit" class="boton boton--secundario">Rechazado</button></form>
                     {% endif %}
                     <form method="post" action="{% url 'cambiar_estado' proyecto.pk %}">
                         {% csrf_token %}
@@ -56,6 +56,11 @@
                         <svg class="icono" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
                     </summary>
                     <div class="mas-acciones__panel">
+                        {# En el móvil solo queda fuera el botón principal; lo demás está aquí #}
+                        <a class="mas-acciones__opcion solo-movil" href="{% url 'parte_pdf' proyecto.pk %}" target="_blank" rel="noopener">{% include "gestion/icono.html" with nombre="pdf" %}Parte (PDF)</a>
+                        {% if perms.gestion.change_proyecto and proyecto.estado == 'PRE' %}
+                            <form method="post" action="{% url 'cambiar_estado' proyecto.pk %}" class="solo-movil">{% csrf_token %}<input type="hidden" name="estado" value="REC"><button type="submit" class="mas-acciones__opcion">{% include "gestion/icono.html" with nombre="descartar" %}Rechazado</button></form>
+                        {% endif %}
                         {% if perms.gestion.change_material %}
                             <a class="mas-acciones__opcion" href="{% url 'parte_pdf' proyecto.pk %}?importes=1" target="_blank" rel="noopener">{% include "gestion/icono.html" with nombre="euro" %}PDF interno con importes</a>
                         {% endif %}
@@ -66,7 +71,7 @@
                             {# Eliminar: formulario POST y confirmación en JavaScript (diapositivas 80-81) #}
                             <form method="post" action="{% url 'proyecto_eliminar' proyecto.pk %}">
                                 {% csrf_token %}
-                                <button type="submit" class="mas-acciones__opcion mas-acciones__opcion--peligro" onclick="return confirm('Se borrará «{{ proyecto.nombre|escapejs }}» con todos sus apuntes, observaciones y albaranes. No se puede deshacer.');">{% include "gestion/icono.html" with nombre="borrar" %}Eliminar</button>
+                                <button type="submit" class="mas-acciones__opcion mas-acciones__opcion--peligro" data-confirmar="Se borrará «{{ proyecto.nombre }}» con todos sus apuntes, observaciones y albaranes. No se puede deshacer.">{% include "gestion/icono.html" with nombre="borrar" %}Eliminar</button>
                             </form>
                         {% endif %}
                     </div>
@@ -255,7 +260,7 @@
                                         <span class="fila__principal"><span class="fila__titulo">{{ c.importe|floatformat:"2g" }} €{% if c.factura %} {% include "gestion/factura_estado.html" with f=c %}{% endif %}</span><span class="fila__meta">{{ c.fecha|date:"d/m/Y" }}{% if c.concepto %} · {{ c.concepto }}{% endif %}{% if c.factura %} · <span class="sin-cortar">Factura {{ c.factura }}</span>{% endif %}</span></span>
                                         {% include "gestion/factura_botones.html" with f=c ficha=True %}
                                         <a class="boton-tabla" href="{% url 'economia_editar' 'certificacion' c.pk %}" aria-label="Editar {{ cobros.singular|lower }}" title="Editar">{% include "gestion/icono.html" with nombre="editar" %}</a>
-                                        <form method="post" action="{% url 'economia_eliminar' 'certificacion' c.pk %}">{% csrf_token %}<button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Borrar {{ cobros.singular|lower }}" onclick="return confirm('¿Borrar {{ cobros.la }} de {{ c.importe|floatformat:2|escapejs }} €{% if c.factura %} y su factura {{ c.factura|escapejs }}{% endif %}?')">{% include "gestion/icono.html" with nombre="borrar" %}</button></form>
+                                        <form method="post" action="{% url 'economia_eliminar' 'certificacion' c.pk %}">{% csrf_token %}<button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Borrar {{ cobros.singular|lower }}">{% include "gestion/icono.html" with nombre="borrar" %}</button></form>
                                     </li>
                                 {% endfor %}
                             </ul>
@@ -292,7 +297,7 @@
                                         <span class="fila__principal"><span class="fila__titulo">{{ g.empresa }} · {{ g.importe|floatformat:"2g" }} €{% if g.forma == 'PAC' %} <span class="etiqueta etiqueta--aviso">Pactado</span>{% endif %}</span><span class="fila__meta">{{ g.fecha|date:"d/m/Y" }}{% if g.precio_unidad is not None %} · {{ g.unidades|floatformat:"-2g" }} ud × {{ g.precio_unidad|floatformat:"2g" }} €{% endif %}{% if g.concepto %} · {{ g.concepto }}{% endif %}{% if g.forma == 'FAC' and g.pactado is not None %} · se pactó en {{ g.pactado|floatformat:"2g" }} €{% endif %}</span></span>
                                         {% if g.forma == 'PAC' %}<a class="boton-tabla" href="{% url 'gasto_subcontrata_editar' g.pk %}?factura=1&ficha=1" aria-label="Marcar la factura de {{ g.empresa }} como recibida" title="Factura recibida">{% include "gestion/icono.html" with nombre="hecho" %}</a>{% endif %}
                                         <a class="boton-tabla" href="{% url 'gasto_subcontrata_editar' g.pk %}?ficha=1" aria-label="Editar gasto de subcontrata" title="Editar">{% include "gestion/icono.html" with nombre="editar" %}</a>
-                                        <form method="post" action="{% url 'gasto_subcontrata_eliminar' g.pk %}?ficha=1">{% csrf_token %}<button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Borrar gasto de subcontrata" title="Borrar" onclick="return confirm('¿Borrar el gasto de {{ g.empresa|escapejs }}?')">{% include "gestion/icono.html" with nombre="borrar" %}</button></form>
+                                        <form method="post" action="{% url 'gasto_subcontrata_eliminar' g.pk %}?ficha=1">{% csrf_token %}<button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Borrar gasto de subcontrata" title="Borrar">{% include "gestion/icono.html" with nombre="borrar" %}</button></form>
                                     </li>
                                 {% endfor %}
                             </ul>
@@ -319,7 +324,7 @@
                                         <span class="fila__principal"><span class="fila__titulo">{{ i.importe|floatformat:"2g" }} €{% if i.factura %} {% include "gestion/factura_estado.html" with f=i %}{% endif %}</span><span class="fila__meta">{{ i.fecha|date:"d/m/Y" }}{% if i.concepto %} · {{ i.concepto }}{% endif %}{% if i.factura %} · <span class="sin-cortar">Factura {{ i.factura }}</span>{% endif %}</span></span>
                                         {% include "gestion/factura_botones.html" with f=i ficha=True %}
                                         <a class="boton-tabla" href="{% url 'economia_editar' 'ingreso' i.pk %}" aria-label="Editar ingreso" title="Editar">{% include "gestion/icono.html" with nombre="editar" %}</a>
-                                        <form method="post" action="{% url 'economia_eliminar' 'ingreso' i.pk %}">{% csrf_token %}<button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Borrar ingreso" onclick="return confirm('¿Borrar el ingreso de {{ i.importe|floatformat:2|escapejs }} €{% if i.factura %} y su factura {{ i.factura|escapejs }}{% endif %}?')">{% include "gestion/icono.html" with nombre="borrar" %}</button></form>
+                                        <form method="post" action="{% url 'economia_eliminar' 'ingreso' i.pk %}">{% csrf_token %}<button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Borrar ingreso">{% include "gestion/icono.html" with nombre="borrar" %}</button></form>
                                     </li>
                                 {% endfor %}
                             </ul>
@@ -416,7 +421,7 @@
                             </div>
                             {{ grafico_meses|json_script:"datos-grafico-trabajo" }}
                         {% else %}
-                            <p class="vacio">Todavía no hay apuntes para hacer el gráfico.</p>
+                            <div class="vacio"><p>Todavía no hay apuntes para hacer el gráfico.</p>{% if puede_apuntar %}<a class="boton boton--secundario boton--pequeno" href="#horas" data-ir-pestana="horas">Apuntar horas</a>{% endif %}</div>
                         {% endif %}
                     </div>
 
@@ -496,7 +501,7 @@
                             </div>
                             {{ grafico_material|json_script:"datos-grafico-material" }}
                         {% else %}
-                            <p class="vacio">Todavía no hay material apuntado.</p>
+                            <div class="vacio"><p>Todavía no hay material apuntado.</p>{% if puede_apuntar_material %}<a class="boton boton--secundario boton--pequeno" href="#apuntar" data-ir-pestana="apuntar">Apuntar material</a>{% endif %}</div>
                         {% endif %}
                     </div>
                 </div>
