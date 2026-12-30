@@ -26,11 +26,12 @@ services:
   web:
     build: .
     env_file: .env.docker
-    # Al arrancar: crea o actualiza las tablas, copia los estáticos a /app/static y lanza Gunicorn
+    # Al arrancar: crea o actualiza las tablas, copia los estáticos a /app/static y lanza Gunicorn.
+    # Con --threads, una petición lenta (leer un albarán, el calendario de Outlook) no deja esperando a los demás
     command: >
       sh -c "python manage.py migrate --noinput &&
              python manage.py collectstatic --noinput &&
-             gunicorn mysite.wsgi:application --bind 0.0.0.0:8000 --workers 3"
+             gunicorn mysite.wsgi:application --bind 0.0.0.0:8000 --workers 3 --threads 4"
     volumes:
       - estaticos:/app/static
       - media:/app/media
