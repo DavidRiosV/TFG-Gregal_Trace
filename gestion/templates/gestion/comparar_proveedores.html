@@ -86,7 +86,7 @@
         <ul class="comparar-materiales">
             {% for m in comparados %}
                 <li>
-                    <a class="comparar-materiales__nombre" href="{{ m.url }}">{{ m.nombre }}</a>
+                    <a class="comparar-materiales__nombre" data-arriba href="{{ m.url }}">{{ m.nombre }}</a>
                     <span class="comparar-materiales__precios">
                         {% for oferta in m.ofertas %}
                             <span class="proveedor-precio{% if not oferta.demas %} proveedor-precio--elegido{% endif %}"><span>{{ oferta.proveedor }}</span><span class="proveedor-precio__importe">{{ oferta.precio|floatformat:"2g" }} €{% if oferta.demas %} (+{{ oferta.demas|floatformat:"0g" }} %){% endif %}</span></span>

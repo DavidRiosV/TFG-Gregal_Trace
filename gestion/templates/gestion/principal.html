@@ -61,6 +61,8 @@
             {% block pie %}{% include "gestion/pie.html" %}{% endblock %}
         </div>
     </div>
+    {# Aquí y no abajo: la página sale ya a la altura en la que se estaba #}
+    <script src="{% static 'js/posicion.js' %}?v=1"></script>
 
     {% include "gestion/menu_movil.html" %}
 
@@ -78,7 +80,7 @@
 {% endblock %}
     <script src="{% static 'js/horas_cola.js' %}?v=1"></script>
     <script src="{% static 'js/desplegables.js' %}?v=4"></script>
-    <script src="{% static 'js/main.js' %}?v=35"></script>
+    <script src="{% static 'js/main.js' %}?v=36"></script>
     <script src="{% static 'js/acciones.js' %}?v=1"></script>
     {% block scripts %}{% endblock %}
     <script src="{% static 'js/movimiento.js' %}?v=2"></script>
