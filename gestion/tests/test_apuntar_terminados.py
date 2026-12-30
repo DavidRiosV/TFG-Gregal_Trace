@@ -1,7 +1,10 @@
 """Apuntar en un trabajo ya terminado lo que se olvidó."""
+import json
 from decimal import Decimal
 
+from django.test import override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from gestion.models import Consumo, Proyecto
 
@@ -62,3 +65,54 @@ class ApuntarEnTerminados(PruebaBase):
         Proyecto.objects.filter(pk=self.terminada.pk).update(estado='REC')
         self.horas(self.oficina)
         self.assertFalse(Consumo.objects.exists())
+
+    def pedir(self, cuerpo=None, clave='clave'):
+        return self.client.post(reverse('api_apuntes_terminados'), json.dumps(cuerpo) if cuerpo else '', content_type='application/json',
+                                headers={'authorization': f'Bearer {clave}'})
+
+    def test_oficina_lo_ve_en_el_inicio_hasta_pulsar_visto(self):
+        self.horas(self.oficial)
+        apunte = Consumo.objects.get()
+        visto = reverse('terminados_visto', args=[self.terminada.pk])
+        self.assertNotContains(self.client.get(reverse('index')), 'Apuntado en trabajos terminados')   # el operario no
+        self.assertEqual(self.client.post(visto, {'hasta': apunte.pk}).status_code, 302)
+        self.assertTrue(Consumo.objects.get().por_ver)
+        self.client.force_login(self.oficina)
+        self.assertContains(self.client.get(reverse('index')), 'Pablo: 2 h de')
+        self.client.post(visto, {'hasta': apunte.pk - 1})   # entró después de cargar la página: sigue por ver
+        self.assertTrue(Consumo.objects.get().por_ver)
+        self.client.post(visto, {'hasta': apunte.pk})
+        self.assertNotContains(self.client.get(reverse('index')), 'Apuntado en trabajos terminados')
+
+    def test_no_se_avisa_de_lo_de_oficina_ni_de_los_trabajos_en_proceso(self):
+        self.horas(self.oficina)
+        self.ficha = reverse('detalle_proyecto', args=[self.obra.pk])
+        self.horas(self.oficial)
+        self.assertEqual(Consumo.objects.count(), 2)
+        self.assertFalse(Consumo.objects.filter(por_ver=True).exists())
+
+    def test_el_operario_corrige_lo_suyo_hasta_que_oficina_lo_ve(self):
+        self.horas(self.oficial)
+        apunte = Consumo.objects.get()
+        editar = reverse('consumo_editar', args=[apunte.pk])
+        self.assertContains(self.client.get(self.ficha), editar)
+        Consumo.objects.update(avisado=timezone.now())
+        self.client.post(editar, {'material': self.hora_oficial.pk, 'campo': self.electricidad.pk, 'cantidad': '3.00', 'fecha': '2026-12-30'})
+        apunte.refresh_from_db()
+        self.assertEqual((apunte.cantidad, apunte.por_ver, apunte.avisado), (Decimal('3.00'), True, None))
+        Consumo.objects.update(por_ver=False)
+        self.client.post(reverse('consumo_eliminar', args=[apunte.pk]))
+        self.assertTrue(Consumo.objects.exists())
+
+    @override_settings(API_TOKEN='clave')
+    def test_el_correo_sale_una_vez(self):
+        self.horas(self.oficial)
+        self.client.logout()
+        self.assertEqual(self.pedir(clave='otra').status_code, 401)
+        datos = self.pedir().json()
+        self.assertEqual((datos['total'], datos['trabajos'][0]['nombre'], datos['trabajos'][0]['apuntes'][0]['quien']),
+                         (1, self.terminada.nombre, Consumo.objects.get().trabajador.get_full_name()))
+        self.assertEqual(self.pedir({'avisados': datos['ids']}).json(), {'avisados': 1})
+        self.assertEqual(self.pedir().json()['total'], 0)
+        self.assertTrue(Consumo.objects.get().por_ver)   # en el Inicio sigue hasta que lo vean
+        self.assertEqual(self.pedir({'avisados': 'no'}).status_code, 400)

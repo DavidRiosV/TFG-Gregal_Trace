@@ -13,6 +13,7 @@ urlpatterns = [
     # Entrada para n8n (clave API_TOKEN del .env): trabajos desde Notion y albaranes desde OneDrive
     path('api/trabajo/', views.api_trabajo, name='api_trabajo'),
     path('api/albaran/', views.api_albaran, name='api_albaran'),
+    path('api/apuntes-terminados/', views.api_apuntes_terminados, name='api_apuntes_terminados'),
     path('api/materiales-dudosos/', views.api_materiales_dudosos, name='api_materiales_dudosos'),
     # App instalable (PWA): el service worker tiene que estar en la raíz para controlar toda la web
     path('sw.js', views.service_worker, name='service_worker'),
@@ -34,6 +35,7 @@ urlpatterns = [
     path('apunte/<int:pk>/editar/', views.consumo_editar, name='consumo_editar'),
     path('apunte/<int:pk>/eliminar/', views.consumo_eliminar, name='consumo_eliminar'),
     path('apunte/<int:pk>/repetir/', views.consumo_repetir, name='consumo_repetir'),
+    path('proyecto/<int:pk>/visto/', views.terminados_visto, name='terminados_visto'),
     # Notas, citas y albaranes
     path('nota/<int:pk>/eliminar/', views.nota_eliminar, name='nota_eliminar'),
     path('citas/', views.lista_citas, name='lista_citas'),

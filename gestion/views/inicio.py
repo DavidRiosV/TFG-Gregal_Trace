@@ -12,6 +12,7 @@ from ..economia import completar, con_importes
 from ..tesoreria import compras, suma, ventas
 from .comun import datos_menu
 from .revisar import avisos_revisar
+from .terminados import avisos_terminados
 from .vehiculos import avisos_aceite, avisos_papeles
 
 
@@ -77,6 +78,8 @@ def index(request):
             'avisos_papeles': avisos_papeles(Vehiculo.objects.all()) if request.user.has_perm('gestion.view_vehiculo') else [],
             # Materiales de los albaranes que esperan una decisión
             'avisos_revisar': avisos_revisar(request.user),
+            # Lo que han apuntado los operarios en trabajos ya terminados
+            'avisos_terminados': avisos_terminados(),
             'en_proceso': Proyecto.objects.exclude(tipo='URG').filter(estado='PRO').count(),
             'presupuestados': Proyecto.objects.filter(estado='PRE').count(),
             'citas_hoy': sum(1 for cita in proximas if cita.fecha == hoy),

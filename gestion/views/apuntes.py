@@ -21,6 +21,7 @@ from .comun import datos_menu, filtros_material, slug_del_tipo, url_con_filtros,
 from .listas import por_paginas
 from .previa import pide_previa, previa_material
 from .subcontratas import guardar_gasto
+from .terminados import hay_que_avisar
 
 # Cuántos se enseñan de una vez en cada pestaña de la ficha: una obra larga junta miles de apuntes
 APUNTES_POR_PAGINA = 100
@@ -66,6 +67,7 @@ def guardar_horas(formulario, proyecto, usuario):
     consumo.trabajador = usuario
     # El precio sale de la combinación puesto + campo y se congela en el apunte
     consumo.precio_unitario = precio_hora(consumo.material, consumo.campo)
+    consumo.por_ver = hay_que_avisar(usuario, proyecto)
     consumo.save()
     return consumo
 
@@ -409,14 +411,16 @@ def detalle_proyecto(request, pk):
 
 
 # ---------------------------------------------------------------------------
-# Editar, eliminar y repetir apuntes. El operario solo los suyos de horas y con el trabajo en proceso; Oficina, todos.
+# Editar, eliminar y repetir apuntes. El operario solo los suyos de horas; Oficina, todos.
+# Con el trabajo terminado, el operario solo corrige lo que ha añadido después, y mientras Oficina no lo haya visto.
 # ---------------------------------------------------------------------------
 def puede_tocar_apunte(usuario, consumo):
     if not consumo.proyecto.admite_apuntes():
         return False
     if usuario.has_perm('gestion.change_proyecto'):
         return True
-    return not consumo.proyecto.esta_terminado() and consumo.trabajador == usuario and consumo.material.unidad == 'H'
+    return (consumo.trabajador == usuario and consumo.material.unidad == 'H'
+            and (consumo.por_ver or not consumo.proyecto.esta_terminado()))
 
 
 @permission_required('gestion.change_consumo')
@@ -451,6 +455,8 @@ def consumo_editar(request, pk):
                 consumo.precio_unitario = precio_hora(consumo.material, consumo.campo)
             elif consumo.material != material_antes:
                 consumo.precio_unitario = consumo.material.precio
+            if hay_que_avisar(request.user, consumo.proyecto):
+                consumo.por_ver, consumo.avisado = True, None   # ha cambiado: Oficina recibe el aviso con lo corregido
             try:
                 existencias.guardar(consumo)
             except existencias.NoHaySuficiente as error:
@@ -514,7 +520,7 @@ def consumo_repetir(request, pk):
                       else original.material.precio)
             nuevo = Consumo(proyecto=proyecto, material=original.material, campo=original.campo,
                             cantidad=original.cantidad, precio_unitario=precio, del_almacen=original.del_almacen,
-                            trabajador=request.user, fecha=date.today())
+                            trabajador=request.user, fecha=date.today(), por_ver=hay_que_avisar(request.user, proyecto))
             try:
                 existencias.guardar(nuevo)
             except existencias.NoHaySuficiente as error:

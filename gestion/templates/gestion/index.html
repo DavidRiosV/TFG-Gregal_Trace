@@ -96,6 +96,27 @@
                 {% if atencion.trabajos_mas > 0 %}<p class="filas__mas">Y {{ atencion.trabajos_mas }} trabajo{{ atencion.trabajos_mas|pluralize }} más cerca de su presupuesto.</p>{% endif %}
             </section>
         {% endif %}
+        {% if es_oficina and avisos_terminados %}
+            {# ---------- Lo que han apuntado los operarios en trabajos ya terminados, hasta que Oficina pulsa «Visto» ---------- #}
+            <section class="panel panel--lista avisos-aceite">
+                <div class="panel__cabecera"><h2 class="panel__titulo">Apuntado en trabajos terminados</h2></div>
+                <ul class="filas">
+                    {% for aviso in avisos_terminados|slice:":5" %}
+                        <li class="fila-con-boton">
+                            <a class="fila" href="{% url 'detalle_proyecto' aviso.proyecto.pk %}#apuntes">
+                                <span class="fila__principal">
+                                    <span class="fila__titulo">{{ aviso.proyecto.nombre }}</span>
+                                    {% for a in aviso.apuntes|slice:":3" %}<span class="fila__meta">{{ a.quien }}: {{ a.que }}, el {{ a.fecha }}</span>{% endfor %}
+                                    {% if aviso.apuntes|length > 3 %}<span class="fila__meta">Y {{ aviso.apuntes|length|add:"-3" }} más</span>{% endif %}
+                                </span>
+                            </a>
+                            <form method="post" action="{% url 'terminados_visto' aviso.proyecto.pk %}">{% csrf_token %}<input type="hidden" name="hasta" value="{{ aviso.ultimo|stringformat:'d' }}"><button type="submit" class="boton boton--secundario boton--pequeno">Visto</button></form>
+                        </li>
+                    {% endfor %}
+                </ul>
+                {% if avisos_terminados|length > 5 %}<p class="filas__mas">Y {{ avisos_terminados|length|add:"-5" }} trabajos más. Salen al marcar estos como vistos.</p>{% endif %}
+            </section>
+        {% endif %}
         {% if es_oficina and avisos_revisar %}
             {# ---------- Materiales de los albaranes que esperan una decisión ---------- #}
             <section class="panel panel--lista avisos-aceite">

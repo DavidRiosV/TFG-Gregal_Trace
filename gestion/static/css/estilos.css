@@ -3327,6 +3327,10 @@ summary.menu__grupo:hover { color: var(--sobre-color); }
 /* --- Ficha del trabajo en el móvil: el botón principal y «···» en la misma fila --- */
 .solo-movil { display: none; }
 .filas__mas { margin: 0; padding: 10px 24px 14px; border-top: 1px solid var(--linea); color: var(--texto-suave); font-size: 13.5px; }
+.fila-con-boton { display: flex; align-items: center; }
+.fila-con-boton .fila { flex: 1; min-width: 0; }
+.fila-con-boton form { flex: none; padding-right: 24px; }
+#horas .aviso--en-linea { margin: 0 0 18px; }
 @media (max-width: 760px) {
     .ficha .pagina__acciones--ficha { flex-wrap: nowrap; }
     .ficha .pagina__acciones--ficha > form:not(.solo-ordenador) { flex: 1 1 0; width: auto; min-width: 0; padding: 0; }

@@ -575,10 +575,15 @@ class Consumo(models.Model):
     # Material que ha salido del almacén: sus unidades ya están descontadas de Material.stock.
     # Se guarda con existencias.guardar(), que hace la cuenta.
     del_almacen = models.BooleanField('Sale del almacén', default=False)
+    # Lo ha apuntado un operario con el trabajo ya terminado y Oficina aún no lo ha visto (views/terminados.py)
+    por_ver = models.BooleanField('Por ver', default=False)
+    # Cuándo se avisó de ello por correo (lo manda n8n)
+    avisado = models.DateTimeField(null=True, blank=True, editable=False)
 
     class Meta:
-        # Estadísticas suma los apuntes de un año
-        indexes = [models.Index(fields=['fecha'], name='consumo_fecha')]
+        # Estadísticas suma los apuntes de un año; lo que queda por ver se busca en cada Inicio de Oficina
+        indexes = [models.Index(fields=['fecha'], name='consumo_fecha'),
+                   models.Index(fields=['proyecto'], name='consumo_por_ver', condition=models.Q(por_ver=True))]
 
     def total(self):
         return self.cantidad * self.precio_unitario

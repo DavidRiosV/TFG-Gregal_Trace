@@ -142,7 +142,7 @@
             <h2 class="panel__titulo pestanas-proyecto__titulo">{% if ingenieria %}Horas de ingeniero{% else %}Horas de trabajo{% endif %}</h2>
             <div class="panel__cuerpo">
                 {% if puesto_sin_precio %}<p class="aviso aviso--error aviso--en-linea">La hora de ingeniero está a 0 €. <a href="{% url 'material_editar' puesto_sin_precio.pk %}">Pon su precio</a> antes de apuntar, o no sumará gasto.</p>{% endif %}
-                {% if proyecto.esta_terminado %}<p class="aviso aviso--info aviso--en-linea">Este trabajo está terminado. Apunta aquí solo las horas que faltaban.</p>{% endif %}
+                {% if proyecto.esta_terminado %}<p class="aviso aviso--info aviso--en-linea">Este trabajo está terminado. Apunta aquí solo las horas que faltaban{% if not es_oficina %}: Oficina recibirá un aviso{% endif %}.</p>{% endif %}
                 <form method="post" class="formulario" novalidate data-horas-proyecto="{{ proyecto.pk|stringformat:'d' }}" data-horas-trabajo="{{ proyecto.nombre }}">
                     {% csrf_token %}
                     <input type="hidden" name="apunte" value="horas">
