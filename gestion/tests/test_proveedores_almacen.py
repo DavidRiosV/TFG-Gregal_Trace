@@ -78,6 +78,39 @@ class ProveedoresEnAlmacen(PruebaBase):
         self.assertEqual(self.precios(self.te), {'Mariano Juan': Decimal('0.90')})
         self.assertEqual(PrecioProveedor.objects.get(material=self.te).fecha, date.today())
 
+    def elegido(self, material):
+        material.refresh_from_db()
+        return material.proveedor, material.precio
+
+    def test_al_guardar_el_material_se_queda_con_el_mas_barato(self):
+        respuesta = self.guardar(self.codo, ('Grupo Siete', '0.30'), volver=self.url)
+        self.assertEqual(self.elegido(self.codo), ('Grupo Siete', Decimal('0.30')))
+        self.assertContains(self.client.get(respuesta.url), 'Su precio pasa a 0,30 €, el de Grupo Siete')
+        # Si sube o se quita el más barato, pasa al siguiente
+        self.guardar(self.codo, ('Grupo Siete', '0.90'))
+        self.assertEqual(self.elegido(self.codo), ('Mariano Juan', Decimal('0.34')))
+        self.guardar(self.codo, ('Mariano Juan', ''))
+        self.assertEqual(self.elegido(self.codo), ('Antonio Cabot', Decimal('0.68')))
+
+    def test_si_empata_con_antonio_cabot_se_coge_el_otro(self):
+        self.guardar(self.codo, ('Mariano Juan', '0.68'))
+        self.assertEqual(self.elegido(self.codo), ('Mariano Juan', Decimal('0.68')))
+        # Entre los demás, el que ya tenía
+        self.guardar(self.codo, ('Grupo Siete', '0.68'))
+        self.assertEqual(self.elegido(self.codo), ('Mariano Juan', Decimal('0.68')))
+
+    def test_el_proveedor_habitual_sin_precio_apuntado_cuenta_con_el_del_material(self):
+        self.guardar(self.te, ('Mariano Juan', '0.90'))
+        self.assertEqual(self.elegido(self.te), ('Würth', Decimal('0.40')))
+        # Al cambiar a otro más barato, el suyo no se pierde
+        self.guardar(self.te, ('Mariano Juan', '0.35'))
+        self.assertEqual(self.elegido(self.te), ('Mariano Juan', Decimal('0.35')))
+        self.assertEqual(self.precios(self.te)['Würth'], Decimal('0.40'))
+
+    def test_sin_ningun_proveedor_el_precio_se_queda_como_esta(self):
+        self.guardar(self.codo, ('Mariano Juan', ''), ('Antonio Cabot', ''))
+        self.assertEqual(self.elegido(self.codo), ('', Decimal('0.50')))
+
     def test_si_algo_esta_mal_no_guarda_nada(self):
         for filas in ([('Mariano Juan', '9'), ('Nuevo', 'caro')], [('Mariano Juan', '-1')], [('', '3')], [('Nuevo', '0')],
                       [('x' * 101, '3')], [('Nuevo', '0.001')]):

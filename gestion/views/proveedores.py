@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import permission_required
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect
+from django.template.defaultfilters import floatformat
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
@@ -13,6 +14,9 @@ from ..models import clave_nombre, Material, PrecioProveedor
 from .comun import proveedores_existentes
 
 __all__ = ['material_proveedores']
+
+# Si empata a precio con otro proveedor, se compra al otro
+ULTIMO_EN_EMPATE = clave_nombre('Antonio Cabot')
 
 
 def precios_por_material():
@@ -94,10 +98,33 @@ def _leer(proveedor, precio, nombres):
     return nombre, valor.quantize(Decimal('0.01'))
 
 
+def _elegir_mas_barato(material, quitados):
+    """Deja el material con el precio de su proveedor más barato. A igual precio, antes cualquiera que Antonio Cabot;
+    después, el que ya tenía y el de la compra más reciente. Devuelve si ha cambiado el precio o el proveedor."""
+    ofertas = list(material.precios_proveedor.all())
+    actual = clave_nombre(material.proveedor)
+    # El habitual sin precio propio cuenta con el del material (como en la lista), salvo que se acabe de quitar
+    if actual and material.precio and actual not in quitados and all(clave_nombre(o.proveedor) != actual for o in ofertas):
+        ofertas.append(PrecioProveedor(material=material, proveedor=material.proveedor, precio=material.precio))
+    if not ofertas:
+        return False
+    mejor = min(ofertas, key=lambda o: (o.precio, clave_nombre(o.proveedor) == ULTIMO_EN_EMPATE,
+                                        clave_nombre(o.proveedor) != actual, -(o.fecha or date.min).toordinal()))
+    if (material.precio, material.proveedor) == (mejor.precio, mejor.proveedor):
+        return False
+    for oferta in ofertas:
+        if not oferta.pk and oferta is not mejor:
+            oferta.save()   # deja de ser el habitual: su precio se apunta para no perderlo
+    material.precio, material.proveedor = mejor.precio, mejor.proveedor
+    material.save(update_fields=['precio', 'proveedor'])
+    return True
+
+
 @require_POST
 @permission_required('gestion.change_material')
 def material_proveedores(request, pk):
-    """Guarda de una vez los precios de los proveedores de un material. Con el precio vacío, se quita ese proveedor."""
+    """Guarda de una vez los precios de los proveedores de un material. Con el precio vacío, se quita ese proveedor.
+    El material se queda siempre con el precio del más barato."""
     material = get_object_or_404(Material.objects.exclude(unidad='H'), pk=pk)
     volver = request.POST.get('volver', '')
     if not volver.startswith(reverse('almacen')):
@@ -109,15 +136,19 @@ def material_proveedores(request, pk):
     except ValueError:
         messages.error(request, f'No se ha guardado nada de «{material.nombre}»: cada proveedor lleva su nombre y un precio de al menos 0,01 €.')
         return redirect(volver)
+    quitados = set()
     with transaction.atomic():
         antes = {p.proveedor: p for p in material.precios_proveedor.all()}
         for nombre, precio in filas:
             anterior = antes.get(nombre)
             if precio is None:
+                quitados.add(clave_nombre(nombre))
                 if anterior:
                     anterior.delete()
             elif not anterior or anterior.precio != precio:
                 PrecioProveedor.objects.update_or_create(material=material, proveedor=nombre,
                                                          defaults={'precio': precio, 'fecha': date.today()})
-    messages.success(request, f'Proveedores de «{material.nombre}» guardados.')
+        cambia = _elegir_mas_barato(material, quitados)
+    elegido = f' Su precio pasa a {floatformat(material.precio, '2g')} €, el de {material.proveedor}.' if cambia else ''
+    messages.success(request, f'Proveedores de «{material.nombre}» guardados.{elegido}')
     return redirect(volver)
