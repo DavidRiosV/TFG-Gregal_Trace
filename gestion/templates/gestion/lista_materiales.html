@@ -22,16 +22,20 @@
 </header>
 
 <section class="panel panel--lista">
-    <div class="barra-herramientas barra-herramientas--familias">
-        {% include "gestion/filtros_lista.html" %}
-    </div>
-    <div class="barra-herramientas">
+    <div class="barra-herramientas barra-lista">
         <form class="buscador" id="buscador-lista" method="get" role="search">
             {% if clase_actual %}<input type="hidden" name="clase" value="{{ clase_actual }}">{% endif %}
             {% include "gestion/icono.html" with nombre="buscar" %}
             <input type="search" name="q" value="{{ busqueda }}" placeholder="Buscar por nombre o proveedor">
             <button type="submit" class="buscador__boton">Buscar</button>
         </form>
+        {% include "gestion/filtros_lista.html" %}
+    </div>
+    <div class="barra-lista__pie">
+        <p class="barra-herramientas__total">
+            {{ pagina.paginator.count }} material{{ pagina.paginator.count|pluralize:"es" }}
+            · {{ texto_orden }}{% if con_filtros %} · <a href="{{ url_sin_filtros }}">Quitar filtros</a>{% endif %}
+        </p>
         {# Clase: material principal, accesorios o soportes #}
         <nav class="segmentos segmentos--desliza" aria-label="Filtrar por clase">
             {% for boton in botones_clase %}
@@ -39,10 +43,6 @@
             {% endfor %}
         </nav>
     </div>
-    <p class="barra-herramientas__total barra-herramientas__total--fila">
-        {{ pagina.paginator.count }} material{{ pagina.paginator.count|pluralize:"es" }}
-        · {{ texto_orden }}{% if con_filtros %} · <a href="{{ url_sin_filtros }}">Quitar filtros</a>{% endif %}
-    </p>
 
     {% if materiales %}
         <div class="tabla-contenedor">
@@ -83,7 +83,7 @@
                                 {% if perms.gestion.delete_material and material.unidad != 'H' %}
                                     <form method="post" action="{% url 'material_eliminar' material.pk %}">
                                         {% csrf_token %}
-                                        <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar {{ material.nombre }}" title="Eliminar" onclick="return confirm('¿Eliminar «{{ material.nombre|escapejs }}» del catálogo?');">{% include "gestion/icono.html" with nombre="borrar" %}</button>
+                                        <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar {{ material.nombre }}" title="Eliminar">{% include "gestion/icono.html" with nombre="borrar" %}</button>
                                     </form>
                                 {% endif %}
                             </td>
@@ -100,6 +100,7 @@
                 <a href="?{% if categoria_actual %}categoria={{ categoria_actual }}{% endif %}">Quitar la búsqueda</a>
             {% else %}
                 <p>No hay materiales con estos filtros.</p>
+                {% if con_filtros %}<a class="boton boton--secundario boton--pequeno" href="{{ url_sin_filtros }}">Quitar filtros</a>{% endif %}
             {% endif %}
         </div>
     {% endif %}

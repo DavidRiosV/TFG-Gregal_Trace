@@ -3,16 +3,15 @@ familia y ver qué hay y qué no); Oficina además cambia las unidades desde la 
 from decimal import Decimal, InvalidOperation
 from urllib.parse import urlencode
 
-from django.contrib import messages
 from django.contrib.auth.decorators import permission_required
 from django.db.models import Count, DecimalField, ExpressionWrapper, F, Q, Sum
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import get_object_or_404, render
 from django.template.defaultfilters import floatformat
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from ..models import buscar_materiales, Material
-from .comun import datos_menu
+from .comun import datos_menu, guardado
 from .listas import desplegables, filtrar_lista, filtros_lista, ordenar_lista, paginar, url_cambiando
 from .previa import pide_previa, previa
 from .proveedores import filtro_proveedor, poner_proveedores
@@ -121,17 +120,14 @@ def almacen(request):
 def almacen_cambiar(request, pk):
     """Oficina cambia las unidades que hay de un material (lo que se ha contado en el almacén)."""
     material = get_object_or_404(Material.objects.exclude(unidad='H'), pk=pk)
-    volver = request.POST.get('volver', '')
-    if not volver.startswith(reverse('almacen')):
-        volver = reverse('almacen')
     try:
         stock = Decimal(request.POST.get('stock', '').strip().replace(',', '.'))
     except InvalidOperation:
         stock = None
     if stock is None or not stock.is_finite() or stock < 0 or stock >= Decimal('1e8'):
-        messages.error(request, f'Escribe cuántas unidades hay de «{material.nombre}» (0 o más).')
-        return redirect(volver)
+        return guardado(request, 'almacen', f'Escribe cuántas unidades hay de «{material.nombre}» (0 o más).', ok=False)
     material.stock = stock.quantize(Decimal('0.01'))
     material.save(update_fields=['stock'])
-    messages.success(request, f'«{material.nombre}»: {material.stock.normalize():f} {material.abreviatura()} en almacén.')
-    return redirect(volver)
+    return guardado(request, 'almacen', f'«{material.nombre}»: {material.stock.normalize():f} {material.abreviatura()} en almacén.',
+                    valor=floatformat(material.stock, '-2u'), hay=material.hay_en_almacen(),
+                    texto=f"{floatformat(material.stock, '-2g')} {material.abreviatura()}" if material.hay_en_almacen() else 'No hay')
