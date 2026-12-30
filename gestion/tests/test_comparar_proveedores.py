@@ -81,6 +81,7 @@ class CompararProveedores(PruebaBase):
             for proveedor, precio in (('Cabot', 2), ('Juan', 1)):
                 PrecioProveedor.objects.create(material=material, proveedor=proveedor, precio=precio)
         self.assertEqual(self.ver().context['mejores'], 'Juan')
+        self.assertContains(self.ver(), '<p class="comparar__texto">El más barato es <strong>Juan</strong>.</p>', html=True)
 
     def test_empate_cuenta_para_los_dos(self):
         PrecioProveedor.objects.filter(material=self.codo).update(precio=Decimal('1'))

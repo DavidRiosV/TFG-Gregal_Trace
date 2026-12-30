@@ -56,10 +56,10 @@
     <div class="comparar">
         {% if material %}
             <h2 class="comparar__titulo">{{ material.nombre }}: a cuánto lo vende cada proveedor</h2>
-            <p class="comparar__texto">{% if filas|length == 1 %}Solo hay precio de {{ filas.0.nombre }}, así que no hay con quién comparar.{% else %}Lo más barato: <strong>{{ mejores }}</strong>.{% endif %} <a href="{{ url_todos }}">Ver todos los materiales</a></p>
+            <p class="comparar__texto">{% if filas|length == 1 %}Solo hay precio de {{ filas.0.nombre }}, así que no hay con quién comparar.{% else %}El más barato es <strong>{{ mejores }}</strong>.{% endif %} <a href="{{ url_todos }}">Ver todos los materiales</a></p>
         {% elif num_comparados %}
             <h2 class="comparar__titulo">Cuánto más caro es cada proveedor que el más barato</h2>
-            <p class="comparar__texto">{% if mejores %}Entre los que comparten bastantes materiales, el más barato de media es <strong>{{ mejores }}</strong>. {% endif %}Cuanto más corta la barra, más barato: 0 % es que siempre tiene el mejor precio. Se {{ num_comparados|pluralize:"compara,comparan" }} {{ num_comparados }} material{{ num_comparados|pluralize:"es" }}, los que venden dos o más proveedores.{% if con_filtros %} <a href="?">Quitar filtros</a>{% endif %}</p>
+            <p class="comparar__texto">{% if mejores %}El más barato es <strong>{{ mejores }}</strong>.{% else %}Hay pocos materiales en común para saber cuál es el más barato.{% endif %}{% if con_filtros %} <a href="?">Quitar filtros</a>{% endif %}</p>
         {% else %}
             <p class="comparar__texto">No hay materiales con precio de dos proveedores{% if con_filtros %} con estos filtros. <a href="?">Quitar filtros</a>{% else %} todavía. Se apuntan en <a href="{% url 'almacen' %}">Almacén</a>.{% endif %}</p>
         {% endif %}
