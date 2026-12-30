@@ -8,6 +8,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
+from ..deshacer import borrar
 from ..forms import PagoForm, PagoSubcontrataForm, SaldoBancoForm
 from ..models import GastoSubcontrata, Pago, sin_tildes
 from ..tesoreria import compras, flujo_del_anio, NOMBRES_MES, MESES, por_meses, suma, ventas
@@ -34,6 +35,20 @@ def euros(importe):
     return f'{importe:.2f}'.replace('.', ',')
 
 
+def grafica_caja(meses):
+    """Alto de las dos barras de cada mes (en % de la gráfica) y las rayas de la escala, en números redondos."""
+    mayor = max([float(max(m['ventas'], m['compras'])) for m in meses])
+    if not mayor:
+        return None
+    # Entre 2 y 5 tramos de 1, 2 o 5 por una potencia de 10
+    tramo = next(t for t in (n * 10 ** e for e in range(10) for n in (1, 2, 5)) if mayor <= t * 5)
+    tope = tramo * -(-mayor // tramo)
+    return {
+        'rayas': [{'valor': tramo * n, 'alto': f'{tramo * n * 100 / tope:.2f}'} for n in range(int(tope // tramo) + 1)],
+        'meses': [{**m, 'entra': f"{float(m['ventas']) * 100 / tope:.2f}", 'sale': f"{float(m['compras']) * 100 / tope:.2f}"} for m in meses],
+    }
+
+
 @permission_required('gestion.change_material')
 def tesoreria(request):
     """Resumen: qué entra, qué sale y con cuánto se queda la cuenta cada mes."""
@@ -52,6 +67,7 @@ def tesoreria(request):
     return render(request, 'gestion/tesoreria.html', {
         'anio': anio,
         'meses': flujo['meses'],
+        'grafica': grafica_caja(flujo['meses']),
         'apuntado': flujo['apuntado'],
         'formulario': formulario,
         'por_cobrar': suma(por_cobrar),
@@ -64,6 +80,7 @@ def tesoreria(request):
         'pagos_atrasados': [m for m in por_pagar if m.atrasado],
         'total_ventas': sum(m['ventas'] for m in flujo['meses']),
         'total_compras': sum(m['compras'] for m in flujo['meses']),
+        'total_neto': sum(m['neto'] for m in flujo['meses']),
         'subcontratas_sin_plazo': GastoSubcontrata.objects.filter(plazo='').count(),
         'url_anio_anterior': f'?anio={anio - 1}',
         'url_anio_siguiente': f'?anio={anio + 1}',
@@ -203,6 +220,5 @@ def pago_eliminar(request, pk):
     """Borra un pago. Las subcontratas se borran en su trabajo. Solo por POST."""
     pago = get_object_or_404(Pago, pk=pk)
     if request.method == 'POST':
-        pago.delete()
-        messages.success(request, f'Pago a {pago.nombre} borrado.')
+        borrar(request, pago, f'Pago a {pago.nombre} borrado.')
     return volver_al_listado(request)

@@ -83,7 +83,7 @@
                             <td class="factura__botones"><span class="factura__acciones">
                                 {% if not m.pagado %}<form method="post" action="{{ m.url_pagada }}">{% csrf_token %}<input type="hidden" name="volver" value="{{ request.get_full_path }}"><button type="submit" class="boton-tabla" aria-label="Marcar como pagada: {{ m.quien }}" title="Marcar como pagada hoy">{% include "gestion/icono.html" with nombre="hecho" %}</button></form>{% endif %}
                                 <a class="boton-tabla" href="{{ m.url_editar }}" aria-label="Editar: {{ m.quien }}" title="Editar">{% include "gestion/icono.html" with nombre="editar" %}</a>
-                                {% if m.url_eliminar %}<form method="post" action="{{ m.url_eliminar }}">{% csrf_token %}<input type="hidden" name="volver" value="{{ request.get_full_path }}"><button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Borrar: {{ m.quien }}" title="Borrar" onclick="return confirm('¿Borrar el pago a {{ m.quien|escapejs }}?')">{% include "gestion/icono.html" with nombre="borrar" %}</button></form>{% endif %}
+                                {% if m.url_eliminar %}<form method="post" action="{{ m.url_eliminar }}">{% csrf_token %}<input type="hidden" name="volver" value="{{ request.get_full_path }}"><button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Borrar: {{ m.quien }}" title="Borrar">{% include "gestion/icono.html" with nombre="borrar" %}</button></form>{% endif %}
                             </span></td>
                         </tr>
                     {% endfor %}
@@ -92,7 +92,7 @@
         </div>
         {% include "gestion/paginas.html" %}
     {% else %}
-        <div class="vacio"><p>{% if busqueda %}Nada coincide con «{{ busqueda }}».{% else %}No hay {{ apartado }} en {% if mes %}{{ nombre_mes|lower }} de {% endif %}{{ anio }}.{% endif %}</p></div>
+        <div class="vacio"><p>{% if busqueda %}Nada coincide con «{{ busqueda }}».{% else %}No hay {{ apartado }} en {% if mes %}{{ nombre_mes|lower }} de {% endif %}{{ anio }}.{% endif %}</p>{% if not busqueda %}{% if apartado == 'compras' %}<a class="boton boton--pequeno" href="{% url 'pago_crear' %}">Apuntar un pago</a>{% else %}<a class="boton boton--pequeno" href="{% url 'factura_crear' %}">Nueva factura</a>{% endif %}{% endif %}</div>
     {% endif %}
 </section>
 

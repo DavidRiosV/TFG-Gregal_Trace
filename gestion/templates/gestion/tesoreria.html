@@ -33,18 +33,52 @@
 
 <section class="panel">
     <h2 class="panel__titulo">Flujo de caja de {{ anio }}</h2>
-    <ol class="flujo">
-        {% for m in meses %}
-            <li class="flujo__mes{% if m.actual %} flujo__mes--actual{% endif %}{% if not m.ventas and not m.compras %} flujo__mes--vacio{% endif %}">
-                <span class="flujo__nombre">{{ m.nombre }}</span>
-                <a class="flujo__linea" href="{% url 'tesoreria_ventas' %}?anio={{ anio }}&mes={{ m.numero }}"><span>Entra</span><span>{{ m.ventas|floatformat:"0g" }} €</span></a>
-                <a class="flujo__linea" href="{% url 'tesoreria_compras' %}?anio={{ anio }}&mes={{ m.numero }}"><span>Sale</span><span>{% if m.compras %}−{% endif %}{{ m.compras|floatformat:"0g" }} €</span></a>
-                <span class="flujo__linea flujo__neto{% if m.neto < 0 %} importe--negativo{% elif m.neto > 0 %} flujo__neto--positivo{% endif %}"><span>Diferencia</span><span>{% if m.neto > 0 %}+{% endif %}{{ m.neto|floatformat:"0g" }} €</span></span>
-                {% if m.saldo is not None %}<span class="flujo__linea flujo__saldo{% if m.saldo < 0 %} importe--negativo{% endif %}"><span>En el banco</span><span>{{ m.saldo|floatformat:"0g" }} €</span></span>{% endif %}
-            </li>
-        {% endfor %}
-    </ol>
-    <p class="ayuda-campo flujo__pie">En {{ anio }} entran {{ total_ventas|floatformat:"0g" }} € y salen {{ total_compras|floatformat:"0g" }} €, con IVA. Lo pagado cuenta el día que se pagó; lo pendiente, el día que vence; y lo que ya venció, este mes. Una factura a un cliente sin vencimiento se espera a los 30 días.</p>
+    {% if grafica %}
+        {# Dos barras por mes. Las cifras exactas, al pasar por encima (o al llegar con el tabulador) y en la tabla de debajo #}
+        <ul class="caja__leyenda" aria-hidden="true"><li class="caja__clave caja__clave--entra">Entra</li><li class="caja__clave caja__clave--sale">Sale</li></ul>
+        <div class="caja" role="group" aria-label="Lo que entra y sale cada mes de {{ anio }}">
+            <div class="caja__escala" aria-hidden="true">
+                {% for raya in grafica.rayas %}<span style="bottom: {{ raya.alto }}%">{{ raya.valor|floatformat:"0g" }}{% if forloop.last %} €{% endif %}</span>{% endfor %}
+            </div>
+            <div class="caja__barras">
+                <div class="caja__rayas" aria-hidden="true">{% for raya in grafica.rayas %}<span style="bottom: {{ raya.alto }}%"></span>{% endfor %}</div>
+                {% for m in grafica.meses %}
+                    <div class="caja__mes{% if m.actual %} caja__mes--actual{% endif %}{% if m.numero > 6 %} caja__mes--derecha{% endif %}" tabindex="0" role="img" aria-label="{{ m.nombre }}: entran {{ m.ventas|floatformat:"0g" }} € y salen {{ m.compras|floatformat:"0g" }} €">
+                        <span class="caja__par">
+                            <span class="caja__barra caja__barra--entra" style="height: {{ m.entra }}%"></span>
+                            <span class="caja__barra caja__barra--sale" style="height: {{ m.sale }}%"></span>
+                        </span>
+                        <span class="caja__nombre">{{ m.corto }}</span>
+                        <span class="caja__detalle" aria-hidden="true">
+                            <strong>{{ m.nombre }}</strong>
+                            <span class="caja__clave caja__clave--entra">Entra <b>{{ m.ventas|floatformat:"0g" }} €</b></span>
+                            <span class="caja__clave caja__clave--sale">Sale <b>{{ m.compras|floatformat:"0g" }} €</b></span>
+                            <span>Diferencia <b>{% if m.neto > 0 %}+{% endif %}{{ m.neto|floatformat:"0g" }} €</b></span>
+                            {% if m.saldo is not None %}<span>En el banco <b>{{ m.saldo|floatformat:"0g" }} €</b></span>{% endif %}
+                        </span>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% else %}
+        <div class="vacio"><p>No hay compras ni ventas en {{ anio }}.</p><a class="boton boton--pequeno" href="{% url 'pago_crear' %}">Apuntar un pago</a></div>
+    {% endif %}
+    <table class="tabla-caja">
+        <thead><tr><th scope="col">Mes</th><th scope="col">Entra</th><th scope="col">Sale</th><th scope="col"><span class="tabla-caja__largo">Diferencia</span><span class="tabla-caja__corto">Dif.</span></th>{% if apuntado %}<th scope="col"><span class="tabla-caja__largo">En el banco</span><span class="tabla-caja__corto">Banco</span></th>{% endif %}</tr></thead>
+        <tbody>
+            {% for m in meses %}
+                <tr{% if m.actual %} class="tabla-caja__actual"{% endif %}>
+                    <th scope="row"><span class="tabla-caja__largo">{{ m.nombre }}</span><span class="tabla-caja__corto">{{ m.corto }}</span></th>
+                    <td>{% if m.ventas %}<a href="{% url 'tesoreria_ventas' %}?anio={{ anio }}&mes={{ m.numero }}">{{ m.ventas|floatformat:"0g" }} €</a>{% else %}<span class="tabla__nada">—</span>{% endif %}</td>
+                    <td>{% if m.compras %}<a href="{% url 'tesoreria_compras' %}?anio={{ anio }}&mes={{ m.numero }}">{{ m.compras|floatformat:"0g" }} €</a>{% else %}<span class="tabla__nada">—</span>{% endif %}</td>
+                    <td{% if m.neto < 0 %} class="importe--negativo"{% endif %}>{% if m.neto %}{% if m.neto > 0 %}+{% endif %}{{ m.neto|floatformat:"0g" }} €{% else %}<span class="tabla__nada">—</span>{% endif %}</td>
+                    {% if apuntado %}<td{% if m.saldo is not None and m.saldo < 0 %} class="importe--negativo"{% endif %}>{% if m.saldo is not None %}{{ m.saldo|floatformat:"0g" }} €{% else %}<span class="tabla__nada">—</span>{% endif %}</td>{% endif %}
+                </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot><tr><th scope="row"><span class="tabla-caja__largo">Todo {{ anio }}</span><span class="tabla-caja__corto">Total</span></th><td>{{ total_ventas|floatformat:"0g" }} €</td><td>{{ total_compras|floatformat:"0g" }} €</td><td{% if total_neto < 0 %} class="importe--negativo"{% endif %}>{% if total_neto > 0 %}+{% endif %}{{ total_neto|floatformat:"0g" }} €</td>{% if apuntado %}<td></td>{% endif %}</tr></tfoot>
+    </table>
+    <p class="ayuda-campo flujo__pie">Con IVA. Lo pagado cuenta el día que se pagó; lo pendiente, el día que vence; y lo que ya venció, este mes. Una factura a un cliente sin vencimiento se espera a los 30 días.</p>
     <p class="ayuda-campo flujo__pie">No cuentan los cobros <a href="{% url 'facturas' %}?estado=sin">sin facturar</a>{% if subcontratas_sin_plazo %} ni <a href="{% url 'tesoreria_compras' %}?estado=sin">{{ subcontratas_sin_plazo }} gasto{{ subcontratas_sin_plazo|pluralize }} de subcontrata sin plazo de pago</a>{% endif %}.</p>
 </section>
 {% endblock %}
