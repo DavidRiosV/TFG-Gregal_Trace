@@ -1,12 +1,14 @@
-// Selector de fecha propio: el mismo calendario en el ordenador y en el móvil, con los colores de la aplicación.
-// Al pulsar el campo se abre; también se puede escribir («3/1», «03-01-27», «hoy», «ayer», «mañana») o usar las flechas.
-// El campo del navegador (<input type="date">) sigue ahí, escondido, y es lo que se envía.
+// Selectores de fecha y de hora propios: los mismos en el ordenador y en el móvil, con los colores de la aplicación.
+// Al pulsar el campo se abren; también se puede escribir (fechas: «3/1», «03-01-27», «hoy», «ayer», «mañana»;
+// horas: «9», «930», «9:30») o usar las flechas.
+// El campo del navegador (<input type="date"> o "time") sigue ahí, escondido, y es lo que se envía.
 // Sin JavaScript queda ese mismo campo, que también funciona.
 (function () {
     var MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
     var DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
     var ICONOS = {
         fecha: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/>',
+        hora: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
         anterior: '<path d="m15 6-6 6 6 6"/>',
         siguiente: '<path d="m9 6 6 6-6 6"/>',
     };
@@ -155,6 +157,64 @@
         panel.appendChild(tabla);
     }
 
+    // ---------- Horas ----------
+    // Dos toques: la hora y los minutos. Al tocar la hora ya queda puesta en punto, y los minutos cierran
+    var HORA = {
+        icono: "hora",
+        ayuda: "--:--",
+        mostrar: function (valor) { return valor.slice(0, 5); },
+        // Lo escrito a mano, como «09:30»; null si no es una hora
+        leer: function (texto) {
+            var partes = /^(\d{1,2})(?:\s*[:.,h ]\s*(\d{2})?|(\d{2}))?\s*h?$/.exec(texto.trim().toLowerCase());
+            if (!partes) { return null; }
+            var hora = +partes[1], minutos = +(partes[2] || partes[3] || 0);
+            return hora < 24 && minutos < 60 ? dos(hora) + ":" + dos(minutos) : null;
+        },
+        abrir: function () { abierto.hora = abierto.nativo.value.slice(0, 5); },
+        alEscribir: function (valor) { abierto.hora = valor; },
+        pintar: pintarHoras,
+        // Izquierda y derecha, una hora; arriba y abajo, un cuarto
+        teclas: function (tecla) {
+            var minutos = { ArrowLeft: -60, ArrowRight: 60, ArrowUp: -15, ArrowDown: 15 }[tecla];
+            if (!minutos) { return false; }
+            var partes = abierto.hora.split(":");
+            var total = abierto.hora ? (partes[0] * 60 + +partes[1] + minutos + 1440) % 1440 : 540;   // sin hora puesta, las 9:00
+            abierto.hora = dos(Math.floor(total / 60)) + ":" + dos(total % 60);
+            return true;
+        },
+        intro: function () { return abierto.hora; },
+    };
+
+    function pintarHoras(panel) {
+        var hora = abierto.hora.slice(0, 2), minutos = abierto.hora.slice(3);
+        function grupo(titulo, clase, valores, puesto, etiqueta, alPulsar) {
+            panel.appendChild(crear("p", "selector__semana selector__semana--titulo", titulo));
+            var tabla = crear("div", clase);
+            valores.forEach(function (valor) {
+                var celda = boton("selector__opcion", etiqueta(valor), function () { alPulsar(valor); });
+                celda.setAttribute("aria-pressed", valor === puesto ? "true" : "false");
+                if (valor < "06" && clase === "selector__horas") { celda.classList.add("selector__opcion--noche"); }
+                tabla.appendChild(celda);
+            });
+            panel.appendChild(tabla);
+        }
+        var horas = [];
+        for (var i = 0; i < 24; i++) { horas.push(dos((i + 6) % 24)); }   // de las 6 de la mañana en adelante; la madrugada, al final
+        grupo("Hora", "selector__horas", horas, hora, function (v) { return String(+v); }, function (v) {
+            var abiertoAhora = abierto;
+            abierto.hora = v + ":" + (minutos || "00");
+            poner(abierto.nativo, abierto.hora);
+            if (abierto === abiertoAhora) { pintar(); }
+        });
+        grupo("Minutos", "selector__minutos", ["00", "15", "30", "45"], minutos, function (v) { return ":" + v; }, function (v) {
+            elegir((hora || "09") + ":" + v);
+        });
+        var pie = crear("div", "selector__pie");
+        pie.appendChild(boton("tiempo-rapido", "Listo", function () { elegir(abierto.hora); }));
+        ponerBorrar(pie);
+        panel.appendChild(pie);
+    }
+
     // ---------- El panel: igual para todos los tipos ----------
     function ponerBorrar(pie) {
         if (abierto.nativo.required || !abierto.nativo.value) { return; }
@@ -283,7 +343,7 @@
             if (leido) { tipo.alEscribir(leido); pintar(); }   // el calendario acompaña a lo que se escribe
         });
         entrada.addEventListener("blur", function () {
-            if (escrito) { aceptar(); } else if (abierto && abierto.entrada === entrada) { cerrar(); }
+            if (escrito) { aceptar(); } else if (abierto && abierto.entrada === entrada) { cerrar(); alDia(); }
         });
         entrada.addEventListener("keydown", function (evento) {
             var este = abierto && abierto.entrada === entrada;
@@ -309,4 +369,5 @@
     window.addEventListener("resize", colocar);
     document.addEventListener("scroll", colocar, true);
     document.querySelectorAll("input[type=date]").forEach(function (nativo) { preparar(nativo, FECHA); });
+    document.querySelectorAll("input[type=time]").forEach(function (nativo) { preparar(nativo, HORA); });
 })();

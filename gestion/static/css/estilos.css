@@ -3130,7 +3130,7 @@ a.desplegable-lista__opcion { display: block; color: inherit; text-decoration: n
 }
 .sin-obra__asignar > .boton-tabla { width: auto; padding: 0 12px; }
 
-/* --- Selector de fecha (selectores.js) --- */
+/* --- Selectores de fecha y de hora (selectores.js) --- */
 .selector-campo { position: relative; display: flex; flex: 1; align-items: center; gap: 4px; min-width: 0; cursor: pointer; }
 .entrada:has(> .selector-campo) { padding: 0 10px; }
 .selector-campo input { cursor: pointer; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
@@ -3160,6 +3160,11 @@ a.desplegable-lista__opcion { display: block; color: inherit; text-decoration: n
 .selector__meses { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .selector__meses .selector__opcion { min-height: 52px; }
 .selector__opcion::first-letter { text-transform: uppercase; }
+.selector__semana--titulo { margin: 0; padding: 2px 4px 6px; text-align: left; }
+.selector__horas { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; margin-bottom: 10px; }
+.selector__minutos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.selector__minutos .selector__opcion { border-color: var(--linea); }
+.selector__opcion--noche { color: var(--texto-suave); }
 .selector__marcada { background: var(--verde-suave); }
 .selector [aria-pressed="true"] { background: var(--verde-accion); color: var(--sobre-color); font-weight: 700; opacity: 1; }
 .selector__pie { display: flex; align-items: center; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--linea); }
