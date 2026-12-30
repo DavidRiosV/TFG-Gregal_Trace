@@ -2,6 +2,7 @@ import os
 import unicodedata
 from datetime import date, timedelta
 from decimal import Decimal, ROUND_HALF_UP
+from functools import lru_cache
 
 from django.db import models
 from django.db.models.signals import post_delete
@@ -156,8 +157,10 @@ def horas_texto(horas):
     return f'{h} h'
 
 
+@lru_cache(maxsize=10000)
 def sin_tildes(texto):
-    """«Válvula» -> «valvula». Para que el buscador encuentre igual con o sin tildes ni mayúsculas."""
+    """«Válvula» -> «valvula». Para que el buscador encuentre igual con o sin tildes ni mayúsculas.
+    Recuerda los últimos: los buscadores repasan los mismos nombres una y otra vez."""
     return ''.join(c for c in unicodedata.normalize('NFD', texto) if unicodedata.category(c) != 'Mn').lower()
 
 
@@ -569,6 +572,10 @@ class Consumo(models.Model):
     # Se guarda con existencias.guardar(), que hace la cuenta.
     del_almacen = models.BooleanField('Sale del almacén', default=False)
 
+    class Meta:
+        # Estadísticas suma los apuntes de un año
+        indexes = [models.Index(fields=['fecha'], name='consumo_fecha')]
+
     def total(self):
         return self.cantidad * self.precio_unitario
 
@@ -621,6 +628,7 @@ class Cita(models.Model):
 
     class Meta:
         ordering = ['fecha', 'hora', 'id']
+        indexes = [models.Index(fields=['fecha'], name='cita_fecha')]
 
     def dias(self):
         return dias_texto(self.fecha)
@@ -769,6 +777,8 @@ class LineaAlbaran(models.Model):
 
     class Meta:
         ordering = ['id']
+        # Solo las que están por revisar: el menú las cuenta en cada página y son muy pocas del total
+        indexes = [models.Index(fields=['propuesta'], condition=models.Q(estado='REV'), name='linea_por_revisar')]
 
     def importe(self):
         return self.cantidad * (self.precio or (self.material.precio if self.material else 0))
@@ -915,6 +925,7 @@ class Asignacion(models.Model):
     class Meta:
         # DIA, MAN y TAR quedan en ese orden también alfabéticamente
         ordering = ['fecha', 'franja', 'id']
+        indexes = [models.Index(fields=['fecha'], name='asignacion_fecha')]
 
     def __str__(self):
         return f"{self.empleado.username} · {self.fecha:%d/%m/%Y} ({self.get_franja_display()}) en {self.proyecto.nombre}"
@@ -1014,6 +1025,8 @@ class Kilometraje(models.Model):
     class Meta:
         # La más reciente primero
         ordering = ['-fecha', '-km', '-id']
+        # La última lectura de cada vehículo, para los avisos del cambio de aceite
+        indexes = [models.Index(fields=['vehiculo', '-fecha', '-km', '-id'], name='km_ultima_lectura')]
 
     def __str__(self):
         return f"{self.vehiculo.matricula}: {self.km} km el {self.fecha:%d/%m/%Y}"
