@@ -11,6 +11,7 @@ var Desplegables = (function () {
     var actual = null;    // { entrada, lista (<select> o <datalist>), soloLista, escribiendo } o, en un buscador, { entrada, total, formulario }
     var elegida = -1;     // opción marcada con el teclado
     var contador = 0;
+    var MAXIMO = 200;     // opciones que se pintan de una vez: con miles (el catálogo) se quedaba congelado al abrir
 
     function sinTildes(texto) { return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
     function crear(etiqueta, clase, texto) {
@@ -58,6 +59,11 @@ var Desplegables = (function () {
         var opciones = coincidencias();
         var grupoAnterior = null;
         var puesta = actual.formulario ? null : esSelect(actual.lista) ? actual.lista.value : actual.entrada.value;
+        var total = opciones.length;
+        // Sin escribir nada, desde un poco antes de la que está puesta, para que se vea
+        var puestaEn = actual.escribiendo ? -1 : opciones.findIndex(function (o) { return o.valor === puesta; });
+        var desde = puestaEn < MAXIMO ? 0 : Math.min(puestaEn - 20, total - MAXIMO);
+        opciones = opciones.slice(desde, desde + MAXIMO);
         panel.textContent = "";
         elegida = -1;
         opciones.forEach(function (o, i) {
@@ -79,6 +85,7 @@ var Desplegables = (function () {
         });
         actual.visibles = opciones;
         if (actual.formulario && actual.total > opciones.length) { panel.appendChild(botonVerTodos(actual)); }
+        if (total > MAXIMO && !actual.formulario) { panel.appendChild(crear("p", "desplegable-lista__vacio", "Hay " + (total - MAXIMO) + " más. Escribe para encontrarlo.")); }
         if (!opciones.length && actual.soloLista) { panel.appendChild(crear("p", "desplegable-lista__vacio", "No hay ninguno que coincida.")); }
         panel.hidden = !panel.childNodes.length;
         // Escribiendo, la primera ya queda marcada para elegirla con Intro. Si se puede poner algo nuevo, no
