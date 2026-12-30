@@ -22,32 +22,39 @@
 <div class="indicadores">
     {% if es_oficina %}
         <a class="indicador{% if urgencias_abiertas %} indicador--aviso{% endif %}" href="{% url 'urgencias' %}">
+            <span class="indicador__icono">{% include "gestion/icono.html" with nombre="urgencias" %}</span>
             <span class="indicador__nombre">Urgencias abiertas</span>
             <span class="indicador__valor">{{ urgencias_abiertas }}</span>
         </a>
         <div class="indicador">
+            <span class="indicador__icono">{% include "gestion/icono.html" with nombre="obras" %}</span>
             <span class="indicador__nombre">Trabajos en proceso</span>
             <span class="indicador__valor">{{ en_proceso }}</span>
             {% if presupuestados %}<span class="indicador__detalle">y {{ presupuestados }} presupuestado{{ presupuestados|pluralize }}</span>{% endif %}
         </div>
         <div class="indicador{% if citas_hoy %} indicador--destacado{% endif %}">
+            <span class="indicador__icono">{% include "gestion/icono.html" with nombre="cita" %}</span>
             <span class="indicador__nombre">Citas hoy</span>
             <span class="indicador__valor">{{ citas_hoy }}</span>
         </div>
         <div class="indicador">
+            <span class="indicador__icono">{% include "gestion/icono.html" with nombre="cita" %}</span>
             <span class="indicador__nombre">Citas esta semana</span>
             <span class="indicador__valor">{{ citas_semana }}</span>
         </div>
     {% else %}
         <div class="indicador">
+            <span class="indicador__icono">{% include "gestion/icono.html" with nombre="reloj" %}</span>
             <span class="indicador__nombre">Mis horas hoy</span>
             <span class="indicador__valor">{{ horas_hoy_texto }}</span>
         </div>
         <div class="indicador">
+            <span class="indicador__icono">{% include "gestion/icono.html" with nombre="reloj" %}</span>
             <span class="indicador__nombre">Mis horas esta semana</span>
             <span class="indicador__valor">{{ horas_semana_texto }}</span>
         </div>
         <a class="indicador{% if urgencias_abiertas %} indicador--aviso{% endif %}" href="{% url 'urgencias' %}">
+            <span class="indicador__icono">{% include "gestion/icono.html" with nombre="urgencias" %}</span>
             <span class="indicador__nombre">Urgencias abiertas</span>
             <span class="indicador__valor">{{ urgencias_abiertas|default:0 }}</span>
         </a>
