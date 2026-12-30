@@ -19,6 +19,7 @@
 </header>
 
 {% if error %}<p class="aviso aviso--info">{{ error }}</p>{% endif %}
+{% if copia_de %}<p class="aviso aviso--info">Outlook tal como estaba el {{ copia_de|date:"d/m" }} a las {{ copia_de|time:"H:i" }}. Se está actualizando: recarga la página en unos segundos para ver lo último.</p>{% endif %}
 
 <section class="panel panel--lista">
     <div class="barra-herramientas">

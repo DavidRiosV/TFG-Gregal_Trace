@@ -9,12 +9,17 @@ funciones de apoyo que no son vistas.
 Solo se usa la biblioteca estándar de Python: Outlook ya publica cada repetición
 («todos los lunes») como un evento suelto, así que no hace falta una librería de calendarios.
 """
+import logging
+import threading
+import time
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
-from django.core.cache import cache
+from django.core.cache import caches
+
+registro = logging.getLogger(__name__)
 
 # Outlook usa nombres de zona horaria de Windows; aquí se traducen a los de Python
 ZONAS_WINDOWS = {
@@ -25,8 +30,14 @@ ZONAS_WINDOWS = {
     'UTC': 'UTC',
 }
 MADRID = ZoneInfo('Europe/Madrid')
-# Se guarda 10 minutos para no descargar el calendario en cada visita
-SEGUNDOS_EN_CACHE = 600
+# Outlook tarda un par de segundos en responder, así que se guarda una copia, la misma para todos los procesos de la web.
+# Pasados 10 minutos se sigue enseñando esa copia y la nueva se descarga por detrás; con más de un día ya no se usa
+SEGUNDOS_AL_DIA = 600
+SEGUNDOS_GUARDADO = 24 * 3600
+# Si Outlook no responde, no se le vuelve a preguntar en un minuto: cada visita esperaría para nada
+SEGUNDOS_SIN_INTENTAR = 60
+ESPERA = 10
+COPIA, FALLO, DESCARGANDO = 'outlook_copia', 'outlook_fallo', 'outlook_descargando'
 
 
 def url_ics():
@@ -40,15 +51,51 @@ def url_outlook_web():
 
 
 def descargar_ics():
-    """Texto del .ics. Lanza OSError si no hay enlace o no se puede descargar."""
-    texto = cache.get('calendario_outlook')
-    if texto is None:
-        if not url_ics():
-            raise OSError('No está configurado el enlace del calendario (OUTLOOK_ICS_URL en el .env).')
-        with urllib.request.urlopen(url_ics(), timeout=10) as respuesta:
+    """Descarga el .ics y guarda la copia. Lanza OSError (o ValueError si no es texto) si no se puede."""
+    guardado = caches['compartida']
+    try:
+        with urllib.request.urlopen(url_ics(), timeout=ESPERA) as respuesta:
             texto = respuesta.read().decode('utf-8')
-        cache.set('calendario_outlook', texto, SEGUNDOS_EN_CACHE)
+    except (OSError, ValueError):
+        guardado.set(FALLO, True, SEGUNDOS_SIN_INTENTAR)
+        raise
+    guardado.set(COPIA, (time.time(), texto), SEGUNDOS_GUARDADO)
     return texto
+
+
+def actualizar_por_detras():
+    """Descarga la copia nueva sin hacer esperar a quien está viendo la página."""
+    def tarea():
+        try:
+            descargar_ics()
+        except (OSError, ValueError) as fallo:
+            registro.warning('No se ha podido actualizar el calendario de Outlook: %s', type(fallo).__name__)
+        finally:
+            caches['compartida'].delete(DESCARGANDO)
+
+    # add solo guarda si no estaba: así no lo descargan varias visitas a la vez
+    if caches['compartida'].add(DESCARGANDO, True, ESPERA * 3):
+        threading.Thread(target=tarea, daemon=True).start()
+
+
+def calendario_outlook():
+    """(texto del .ics, hora de la copia si tiene más de 10 minutos o None). Solo espera a Outlook si no hay ninguna copia.
+    Lanza OSError si no hay enlace o no se puede leer."""
+    if not url_ics():
+        raise OSError('No está configurado el enlace del calendario (OUTLOOK_ICS_URL en el .env).')
+    guardado = caches['compartida']
+    copia = guardado.get(COPIA)
+    ha_fallado = guardado.get(FALLO)
+    if copia is None:
+        if ha_fallado:
+            raise OSError('Outlook no ha respondido hace menos de un minuto.')
+        return descargar_ics(), None
+    momento, texto = copia
+    if time.time() - momento < SEGUNDOS_AL_DIA:
+        return texto, None
+    if not ha_fallado:
+        actualizar_por_detras()
+    return texto, datetime.fromtimestamp(momento)
 
 
 def desplegar_lineas(texto):

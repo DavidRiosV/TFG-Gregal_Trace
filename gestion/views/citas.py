@@ -9,7 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 
-from ..calendario import descargar_ics, dias_del_evento, leer_eventos, url_outlook_web
+from ..calendario import calendario_outlook, dias_del_evento, leer_eventos, url_outlook_web
 from ..deshacer import borrar
 from ..forms import CitaGestionForm
 from ..models import Asignacion, buscar_texto, Cita, RevisionVehiculo, Usuario
@@ -58,9 +58,11 @@ def calendario(request):
         por_dia[desde + timedelta(days=numero)] = []
 
     error = ''
+    copia_de = None
     if es_oficina and ver in ('todo', 'outlook'):
         try:
-            eventos = leer_eventos(descargar_ics())
+            texto, copia_de = calendario_outlook()
+            eventos = leer_eventos(texto)
         except (OSError, ValueError):
             # Sin internet, enlace caducado o calendario despublicado: se avisa y se siguen viendo las citas
             eventos = []
@@ -155,6 +157,7 @@ def calendario(request):
         'hasta': hasta,
         'ver_actual': ver,
         'error': error,
+        'copia_de': copia_de,
         'url_anterior': url_desde(desde - timedelta(days=DIAS_CALENDARIO)),
         'url_siguiente': url_desde(desde + timedelta(days=DIAS_CALENDARIO)),
         'url_hoy': url_desde(hoy),

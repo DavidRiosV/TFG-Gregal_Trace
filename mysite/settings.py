@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.1/ref/settings/
 """
 
+import tempfile
 from pathlib import Path
 import os
 import environ
@@ -120,6 +121,15 @@ DATABASES = {
 # La conexión se guarda un minuto para la siguiente página, en vez de abrir una nueva cada vez
 DATABASES['default']['CONN_MAX_AGE'] = 60
 DATABASES['default']['CONN_HEALTH_CHECKS'] = True
+
+# «compartida» se guarda en archivos para que la vean todos los procesos de Gunicorn (copia del calendario de Outlook)
+CACHES = {
+    'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'},
+    'compartida': {
+        'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',
+        'LOCATION': Path(tempfile.gettempdir()) / 'gregal_cache',
+    },
+}
 
 
 # Password validation
