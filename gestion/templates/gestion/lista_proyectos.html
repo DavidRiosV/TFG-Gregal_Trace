@@ -38,6 +38,7 @@
                 <a href="?estado={{ estado_actual }}">Quitar la búsqueda</a>
             {% elif estado_actual == 'PRO' %}
                 <p>No hay {{ titulo|lower }} en proceso ahora mismo.</p>
+                {% if perms.gestion.add_proyecto and perms.gestion.change_proyecto %}<a class="boton boton--pequeno" href="{% url 'proyecto_crear' slug %}">{{ nuevo }}</a>{% endif %}
                 <a href="?estado=TER">Ver las terminadas</a>
             {% elif estado_actual == 'TER' %}
                 <p>Todavía no hay {{ titulo|lower }} terminadas.</p>

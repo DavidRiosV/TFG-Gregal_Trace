@@ -2,7 +2,7 @@
 <section class="estimado">
     <div class="estimado__cabecera">
         <h3 class="economia__titulo">Estimado y real</h3>
-        <a href="#presupuestar" data-ir-pestana="presupuestar">{% if estimado %}Cambiar lo estimado{% else %}Presupuestar{% endif %}</a>
+        {% if estimado %}<a href="#presupuestar" data-ir-pestana="presupuestar">Cambiar lo estimado</a>{% endif %}
     </div>
     {% if estimado %}
         <table class="estimado__tabla">
@@ -17,6 +17,6 @@
         </table>
         {% if estimado.beneficio is not None %}<p class="ayuda-campo">{% if not estimado.perdida %}Si gastas lo estimado, ganas <strong>{{ estimado.beneficio|floatformat:"2g" }} €</strong> ({{ estimado.margen|floatformat:"1" }} % del presupuesto acordado).{% else %}Lo estimado pasa del presupuesto acordado en <strong class="importe--negativo">{{ estimado.perdida|floatformat:"2g" }} €</strong>.{% endif %}</p>{% endif %}
     {% else %}
-        <p class="vacio">Todavía no has presupuestado lo que vas a gastar en este trabajo.</p>
+        <div class="vacio"><p>Todavía no has presupuestado este trabajo. Escribe lo que piensas gastar y aquí lo verás comparado con lo gastado.</p><a class="boton boton--pequeno" href="#presupuestar" data-ir-pestana="presupuestar">Presupuestar</a></div>
     {% endif %}
 </section>

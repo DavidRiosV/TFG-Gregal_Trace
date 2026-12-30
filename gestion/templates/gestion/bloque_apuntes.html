@@ -34,7 +34,7 @@
                                     <form method="post" action="{% url 'consumo_eliminar' consumo.pk %}">
                                         {% csrf_token %}
                                         {% if apuntes.pagina.number > 1 %}<input type="hidden" name="apuntes" value="{{ apuntes.pagina.number }}">{% endif %}
-                                        <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar apunte" title="Eliminar" onclick="return confirm('¿Eliminar el apunte de {{ consumo.cantidad_texto }} de {{ consumo.descripcion|escapejs }}?{% if consumo.del_almacen %} Vuelve al almacén.{% endif %}');">{% include "gestion/icono.html" with nombre="borrar" %}</button>
+                                        <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar apunte" title="Eliminar">{% include "gestion/icono.html" with nombre="borrar" %}</button>
                                     </form>
                                 {% endif %}
                             </td>
@@ -46,5 +46,5 @@
     </div>
     {% include "gestion/paginas.html" with pagina=apuntes.pagina base_paginas=apuntes.base_paginas ancla=apuntes.ancla %}
 {% else %}
-    <div class="vacio"><p>Todavía no hay apuntes. El primero que añadas aparecerá aquí con tu nombre.</p></div>
+    <div class="vacio"><p>Todavía no hay apuntes. El primero que añadas aparecerá aquí con tu nombre.</p>{% if puede_apuntar %}<a class="boton boton--pequeno" href="#horas" data-ir-pestana="horas">Apuntar horas</a>{% endif %}{% if puede_apuntar_material %} <a class="boton boton--secundario boton--pequeno" href="#apuntar" data-ir-pestana="apuntar">Apuntar material</a>{% endif %}</div>
 {% endif %}

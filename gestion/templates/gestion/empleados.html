@@ -89,7 +89,7 @@
                                     {% if perms.gestion.delete_usuario and not empleado.num_apuntes and empleado != user %}
                                         <form method="post" action="{% url 'empleado_eliminar' empleado.pk %}">
                                             {% csrf_token %}
-                                            <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar a {{ empleado.get_full_name|default:empleado.username }}" title="Eliminar" onclick="return confirm('Se eliminará a {{ empleado.get_full_name|default:empleado.username|escapejs }} y ya no podrá entrar.');">{% include "gestion/icono.html" with nombre="borrar" %}</button>
+                                            <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar a {{ empleado.get_full_name|default:empleado.username }}" title="Eliminar" data-confirmar="Se eliminará a {{ empleado.get_full_name|default:empleado.username }} y ya no podrá entrar.">{% include "gestion/icono.html" with nombre="borrar" %}</button>
                                         </form>
                                     {% endif %}
                                 </td>
@@ -99,7 +99,7 @@
             </table>
         </div>
     {% else %}
-        <div class="vacio"><p>{% if busqueda %}Nadie coincide con «{{ busqueda }}».{% elif vista == 'oficina' %}No hay nadie de oficina ni ingenieros. Da de alta el primero.{% else %}Todavía no hay oficiales ni peones. Da de alta el primero.{% endif %}</p></div>
+        <div class="vacio"><p>{% if busqueda %}Nadie coincide con «{{ busqueda }}».{% elif vista == 'oficina' %}No hay nadie de oficina ni ingenieros. Da de alta el primero.{% else %}Todavía no hay oficiales ni peones. Da de alta el primero.{% endif %}</p>{% if not busqueda and perms.gestion.add_usuario %}<a class="boton boton--pequeno" href="{% url 'empleado_crear' %}">Nuevo empleado</a>{% endif %}</div>
     {% endif %}
 </section>
 

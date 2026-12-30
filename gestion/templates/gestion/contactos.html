@@ -36,7 +36,7 @@
                     </span>
                     <a class="boton-tabla" href="{{ f.url_editar }}" aria-label="Editar {{ f.nombre }}" title="Editar">{% include "gestion/icono.html" with nombre="editar" %}</a>
                     {% if f.url_eliminar %}
-                        <form method="post" action="{{ f.url_eliminar }}">{% csrf_token %}<button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar {{ f.nombre }}" title="Eliminar" onclick="return confirm('¿Eliminar «{{ f.nombre|escapejs }}» de Contactos?')">{% include "gestion/icono.html" with nombre="borrar" %}</button></form>
+                        <form method="post" action="{{ f.url_eliminar }}">{% csrf_token %}<button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar {{ f.nombre }}" title="Eliminar">{% include "gestion/icono.html" with nombre="borrar" %}</button></form>
                     {% endif %}
                     {% if f.url_ver %}<a class="boton-tabla" href="{{ f.url_ver }}" aria-label="Ver {% if apartado == 'proveedores' %}los materiales{% else %}los trabajos{% endif %} de {{ f.nombre }}" title="Ver sus {% if apartado == 'proveedores' %}materiales{% else %}trabajos{% endif %}">{% include "gestion/icono.html" with nombre="siguiente" %}</a>{% endif %}
                 </li>
@@ -44,7 +44,7 @@
         </ul>
         {% include "gestion/paginas.html" %}
     {% else %}
-        <div class="vacio"><p>{% if busqueda %}Nadie coincide con «{{ busqueda }}».{% else %}Todavía no hay contactos.{% endif %}</p></div>
+        <div class="vacio"><p>{% if busqueda %}Nadie coincide con «{{ busqueda }}».{% else %}Todavía no hay contactos.{% endif %}</p>{% if not busqueda %}<a class="boton boton--pequeno" href="{{ url_nuevo }}">{{ texto_nuevo }}</a>{% endif %}</div>
     {% endif %}
 </section>
 

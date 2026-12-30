@@ -48,7 +48,7 @@
             {% endfor %}
         </ul>
     {% else %}
-        <div class="vacio"><p>{% if gestiona %}Todavía no hay vehículos. Da de alta la primera furgoneta o coche.{% else %}No tienes ningún vehículo a tu cargo.{% endif %}</p></div>
+        <div class="vacio"><p>{% if gestiona %}Todavía no hay vehículos. Da de alta la primera furgoneta o coche.{% else %}No tienes ningún vehículo a tu cargo.{% endif %}</p>{% if perms.gestion.add_vehiculo %}<a class="boton boton--pequeno" href="{% url 'vehiculo_crear' %}">Nuevo vehículo</a>{% endif %}</div>
     {% endif %}
 </section>
 {% endblock %}

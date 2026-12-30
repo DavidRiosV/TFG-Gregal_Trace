@@ -54,7 +54,7 @@
                             <td class="tabla__estado">{% if f.factura %}{% include "gestion/factura_estado.html" %}{% if f.pagada_el %}<span class="tabla__detalle">{{ f.pagada_el|date:"d/m/Y" }}</span>{% endif %}{% endif %}</td>
                             <td class="factura__botones"><span class="factura__acciones">
                                 {% include "gestion/factura_botones.html" %}
-                                {% if f.factura %}<form method="post" action="{% url 'factura_quitar' f.tipo_cobro f.pk %}">{% csrf_token %}<button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Quitar la factura {{ f.factura }}" title="Quitar la factura" onclick="return confirm('¿Quitar la factura {{ f.factura|escapejs }}? El importe se queda en el balance del trabajo.')">{% include "gestion/icono.html" with nombre="borrar" %}</button></form>{% endif %}
+                                {% if f.factura %}<form method="post" action="{% url 'factura_quitar' f.tipo_cobro f.pk %}">{% csrf_token %}<button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Quitar la factura {{ f.factura }}" title="Quitar la factura" data-confirmar="El importe se queda en el balance del trabajo." data-titulo="¿Quitar la factura {{ f.factura }}?" data-si="Quitar">{% include "gestion/icono.html" with nombre="borrar" %}</button></form>{% endif %}
                             </span></td>
                         </tr>
                     {% endfor %}
@@ -62,7 +62,7 @@
             </table>
         </div>
     {% else %}
-        <div class="vacio"><p>{% if busqueda %}Nada coincide con «{{ busqueda }}».{% elif estado_actual == 'emitida' %}No hay facturas pendientes de cobrar.{% elif estado_actual == 'pagada' %}Todavía no hay facturas pagadas.{% elif estado_actual == 'sin' %}Todo está facturado.{% else %}Todavía no hay facturas.{% endif %}</p></div>
+        <div class="vacio"><p>{% if busqueda %}Nada coincide con «{{ busqueda }}».{% elif estado_actual == 'emitida' %}No hay facturas pendientes de cobrar.{% elif estado_actual == 'pagada' %}Todavía no hay facturas pagadas.{% elif estado_actual == 'sin' %}Todo está facturado.{% else %}Todavía no hay facturas.{% endif %}</p>{% if not busqueda and estado_actual != 'sin' %}<a class="boton boton--pequeno" href="{% url 'factura_crear' %}">Nueva factura</a>{% endif %}</div>
     {% endif %}
     {% include "gestion/paginas.html" %}
 </section>
