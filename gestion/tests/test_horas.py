@@ -64,12 +64,12 @@ class ApuntarHoras(PruebaBase):
                      linea_cantidad=['4.00', '2.00'])
         self.assertFalse(Consumo.objects.exists())
 
-    def test_en_un_proyecto_terminado_no_se_apunta(self):
+    def test_en_un_proyecto_terminado_tambien_se_apunta(self):
         self.client.force_login(self.oficial)
         self.client.post(reverse('detalle_proyecto', args=[self.terminada.pk]),
                          {'apunte': 'horas', 'material': self.hora_oficial.pk, 'campo': self.electricidad.pk,
                           'cantidad': '1.00', 'fecha': '2026-11-17'})
-        self.assertFalse(Consumo.objects.exists())
+        self.assertEqual(Consumo.objects.get().proyecto, self.terminada)
 
     def test_el_operario_no_apunta_material(self):
         self.client.force_login(self.oficial)

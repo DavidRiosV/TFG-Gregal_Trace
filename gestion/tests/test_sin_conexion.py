@@ -82,14 +82,20 @@ class EnviarPendientes(PruebaBase):
         self.enviar(self.peon, material=self.hora_oficial.pk)
         self.assertEqual(Consumo.objects.get().material, self.hora_peon)
 
-    def test_obra_terminada_se_rechaza_con_el_motivo(self):
+    def test_si_se_termino_mientras_no_habia_red_se_apunta_igual(self):
+        self.assertEqual(self.enviar(self.peon, proyecto=self.terminada.pk).status_code, 200)
+        self.assertEqual(Consumo.objects.get().proyecto, self.terminada)
+
+    def test_obra_rechazada_se_rechaza_con_el_motivo(self):
+        Proyecto.objects.filter(pk=self.terminada.pk).update(estado='REC')
         respuesta = self.enviar(self.peon, proyecto=self.terminada.pk)
         self.assertEqual(respuesta.status_code, 422)
-        self.assertIn('terminado', respuesta.json()['motivo'])
+        self.assertIn('rechazado', respuesta.json()['motivo'])
         self.assertFalse(Consumo.objects.exists())
 
     def test_un_rechazo_se_puede_reintentar_con_el_mismo_codigo(self):
         codigo = str(uuid.uuid4())
+        Proyecto.objects.filter(pk=self.terminada.pk).update(estado='REC')
         self.enviar(self.peon, proyecto=self.terminada.pk, codigo=codigo)
         Proyecto.objects.filter(pk=self.terminada.pk).update(estado='PRO', fecha_fin=None)
         self.assertEqual(self.enviar(self.peon, proyecto=self.terminada.pk, codigo=codigo).status_code, 200)

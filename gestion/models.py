@@ -117,6 +117,10 @@ class Proyecto(models.Model):
     def esta_terminado(self):
         return self.estado == 'TER'
 
+    def admite_apuntes(self):
+        """Horas y material: en marcha, o terminado (siempre queda algo que se olvidó apuntar)."""
+        return self.estado in ('PRO', 'TER')
+
     def lugar_por_estado(self):
         return self.ORDEN_ESTADOS.index(self.estado)
 

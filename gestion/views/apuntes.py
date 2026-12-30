@@ -135,9 +135,9 @@ def detalle_proyecto(request, pk):
     request.session['ultimo_nombre'] = proyecto.nombre
 
     # Quién puede hacer qué: los operarios apuntan horas, notas y albaranes; el material lo apunta Oficina.
-    # Solo se apunta en los trabajos en proceso (pero sí notas, albaranes y citas)
+    # Se apunta en los trabajos en proceso y en los terminados (notas, albaranes y citas, en todos)
     es_oficina = request.user.has_perm('gestion.change_proyecto')
-    puede_apuntar = request.user.has_perm('gestion.add_consumo') and proyecto.estado == 'PRO'
+    puede_apuntar = request.user.has_perm('gestion.add_consumo') and proyecto.admite_apuntes()
     # En Ingeniería solo hay gastos (horas de ingeniero y subcontratas) y los apunta Oficina o un ingeniero
     ingenieria = proyecto.es_ingenieria()
     if ingenieria:
@@ -166,12 +166,12 @@ def detalle_proyecto(request, pk):
     formulario_subcontrata = GastoSubcontrataForm(**opciones_subcontrata)
     opciones_estimacion = {'proyecto': proyecto, 'auto_id': 'estimar_%s'}
     formulario_estimacion = None   # se crea abajo: solo lo ve Oficina
-    # Pestaña que se abre al cargar: Balance en Oficina; los operarios, Horas si pueden apuntar o Apuntes.
+    # Pestaña que se abre al cargar: Balance en Oficina; los operarios, Horas si está en proceso o Apuntes.
     # Si un formulario vuelve con errores, se abre su pestaña
     if request.user.has_perm('gestion.change_material'):
         pestana = 'economia'
     else:
-        pestana = 'horas' if puede_apuntar else 'apuntes'
+        pestana = 'horas' if puede_apuntar and not proyecto.esta_terminado() else 'apuntes'
 
     if request.method == 'POST':
         # La página tiene varios formularios: un campo oculto «apunte» dice cuál se ha enviado
@@ -409,14 +409,14 @@ def detalle_proyecto(request, pk):
 
 
 # ---------------------------------------------------------------------------
-# Editar, eliminar y repetir apuntes. El operario solo los suyos de horas; Oficina, todos.
+# Editar, eliminar y repetir apuntes. El operario solo los suyos de horas y con el trabajo en proceso; Oficina, todos.
 # ---------------------------------------------------------------------------
 def puede_tocar_apunte(usuario, consumo):
-    if consumo.proyecto.estado != 'PRO':
+    if not consumo.proyecto.admite_apuntes():
         return False
     if usuario.has_perm('gestion.change_proyecto'):
         return True
-    return consumo.trabajador == usuario and consumo.material.unidad == 'H'
+    return not consumo.proyecto.esta_terminado() and consumo.trabajador == usuario and consumo.material.unidad == 'H'
 
 
 @permission_required('gestion.change_consumo')
@@ -502,7 +502,7 @@ def consumo_repetir(request, pk):
     original = get_object_or_404(Consumo.objects.select_related('proyecto', 'material'), pk=pk)
     proyecto = original.proyecto
     if request.method == 'POST':
-        if proyecto.estado != 'PRO':
+        if not proyecto.admite_apuntes():
             messages.error(request, f'Este trabajo está {proyecto.get_estado_display().lower()} y no admite apuntes.')
         elif original.material.es_subcontrata():
             messages.error(request, 'Las subcontratas ya no se apuntan por horas: añádelas en la ficha del trabajo, con su importe.')
