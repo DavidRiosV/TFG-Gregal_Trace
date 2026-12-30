@@ -2826,11 +2826,12 @@ html { scrollbar-gutter: stable; }
 
     .tabla--almacen .col-tipo { width: 26%; }
     .tabla--almacen .col-stock { width: 140px; }
-    .tabla--almacen:has(.col-proveedores) { min-width: 940px; }
+    .tabla--almacen:has(.col-proveedores) { min-width: 1060px; }
     .tabla--almacen:has(.col-proveedores) .col-tipo { width: 16%; }
     .tabla--almacen .col-proveedores { width: 236px; }
     .tabla--almacen .col-precio { width: 122px; }
     .tabla--almacen:has(.col-proveedores) .col-stock { width: 112px; }
+    .tabla--almacen .col-total { width: 128px; }
     .tabla--almacen .col-cambiar { width: 164px; }
 
     .tabla--materiales { min-width: 940px; }
@@ -3218,3 +3219,28 @@ a.desplegable-lista__opcion { display: block; color: inherit; text-decoration: n
     .linea-albaran__elegir .desplegable--suelto input { font-size: 16px; }
 }
 .sin-obra__asignar > .boton-tabla { width: auto; padding: 0 12px; }
+
+/* --- Almacén: lo que vale (precio x unidades), por tipo y en total --- */
+.panel.valor-almacen { margin-bottom: 20px; padding: 0; }
+.valor-almacen__cabecera { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 18px 24px; cursor: pointer; list-style: none; }
+.valor-almacen__cabecera::-webkit-details-marker { display: none; }
+.valor-almacen__titulo { font-weight: 700; }
+.valor-almacen__total { font-size: 24px; font-variant-numeric: tabular-nums; }
+.valor-almacen__plegar { margin-left: auto; color: var(--verde-accion); font-size: 14px; font-weight: 700; }
+.valor-almacen__plegar::after { content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 2px 3px 9px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.valor-almacen[open] .valor-almacen__plegar::after { margin-bottom: -1px; transform: rotate(-135deg); }
+.valor-almacen__tipos { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 0 28px; margin: 0; padding: 0 24px; list-style: none; }
+.valor-tipo { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; height: 100%; padding: 10px 0; border-top: 1px solid var(--linea); color: inherit; text-decoration: none; }
+a.valor-tipo:hover .valor-tipo__nombre { color: var(--verde-accion); text-decoration: underline; }
+.valor-tipo__n { display: block; color: var(--texto-suave); font-size: 13px; }
+.valor-tipo__total { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.valor-almacen__nota { margin: 0; padding: 12px 24px 16px; border-top: 1px solid var(--linea); color: var(--texto-suave); font-size: 13.5px; }
+.valor-almacen__nota [data-valor-aviso] { color: var(--rojo); font-weight: 700; }
+.tabla__valor { font-weight: 700; white-space: nowrap; }
+.tabla__valor--sin-guardar { color: var(--rojo); }
+@media (max-width: 760px) {
+    .valor-almacen__cabecera { padding: 14px 16px; }
+    .valor-almacen__tipos { padding: 0 16px; }
+    .valor-almacen__nota { padding: 10px 16px 14px; }
+    .tabla__valor::before { content: "Total: "; color: var(--texto-suave); font-weight: 500; }
+}

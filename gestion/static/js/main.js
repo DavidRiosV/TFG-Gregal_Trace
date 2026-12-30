@@ -663,6 +663,52 @@ document.querySelectorAll("[data-unidades]").forEach(function (zona) {
     } catch (error) { /* Sin sessionStorage, la lista se abre por arriba */ }
 })();
 
+// Almacén: el precio total de cada material, la suma de su tipo y el valor del almacén cambian mientras se escriben unidades
+(function () {
+    var resumen = document.querySelector("[data-valor-almacen]");
+    if (!resumen) { return; }
+    // Plegado o abierto, como se dejó la última vez; en el móvil empieza plegado
+    var CLAVE = "almacen-valor";
+    var guardado = null;
+    try { guardado = localStorage.getItem(CLAVE); } catch (error) { /* sin memoria */ }
+    resumen.open = guardado ? guardado === "abierto" : window.innerWidth > 760;
+    resumen.querySelector("summary").addEventListener("click", function () {
+        try { localStorage.setItem(CLAVE, resumen.open ? "plegado" : "abierto"); } catch (error) { /* sin memoria */ }
+    });
+
+    var tabla = document.querySelector(".tabla--almacen");
+    if (!tabla) { return; }
+    function euros(importe) { return importe.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" }) + " €"; }
+    var filas = Array.from(tabla.querySelectorAll("[data-valor]")).map(function (celda) {
+        var casilla = celda.parentNode.querySelector("input[name='stock']");
+        return { celda: celda, casilla: casilla, precio: Number(celda.dataset.precio) || 0, tipo: celda.dataset.tipo };
+    });
+    function unidades(fila) { return Math.max(0, Number(fila.casilla.value) || 0); }
+    function pintar() {
+        var total = 0, tipos = {}, cambiadas = false;
+        filas.forEach(function (fila) {
+            var valor = fila.precio * unidades(fila);
+            total += valor;
+            tipos[fila.tipo] = (tipos[fila.tipo] || 0) + valor;
+            var cambiada = fila.casilla.value !== fila.casilla.defaultValue;
+            cambiadas = cambiadas || cambiada;
+            if (cambiada || fila.celda.classList.contains("tabla__valor--sin-guardar")) {
+                fila.celda.textContent = fila.precio ? euros(valor) : "—";
+                fila.celda.classList.toggle("tabla__valor--sin-guardar", cambiada);
+                fila.celda.title = cambiada ? "Sin guardar: pulsa ✓" : "";
+            }
+        });
+        resumen.querySelector("[data-valor-total]").textContent = euros(total);
+        resumen.querySelectorAll("[data-valor-tipo]").forEach(function (suma) { suma.textContent = euros(tipos[suma.dataset.valorTipo] || 0); });
+        resumen.querySelector("[data-valor-aviso]").hidden = !cambiadas;
+    }
+    tabla.addEventListener("input", function (evento) { if (evento.target.name === "stock") { pintar(); } });
+    // Al volver atrás, el navegador puede devolver lo que se había escrito
+    window.addEventListener("pageshow", function () {
+        if (filas.some(function (fila) { return fila.casilla.value !== fila.casilla.defaultValue; })) { pintar(); }
+    });
+})();
+
 // Presupuestar: el total de cada grupo y el de todo cambian mientras se escribe
 document.querySelectorAll("[data-estimar]").forEach(function (formulario) {
     function euros(importe) { return importe.toLocaleString("es-ES", { style: "currency", currency: "EUR", useGrouping: "always" }); }

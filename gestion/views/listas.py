@@ -29,16 +29,21 @@ ORDENES = {
     '-precio': (SIN_PRECIO, '-precio', 'nombre'),
     'cantidad': ('stock', 'nombre'),
     '-cantidad': ('-stock', 'nombre'),
+    'total': (F('precio') * F('stock'), 'nombre'),
+    '-total': ((F('precio') * F('stock')).desc(), 'nombre'),
 }
 # Opciones de «Ordenar por», con el sentido en el que empieza cada una (la cantidad, de más a menos)
 OPCIONES_ORDEN = [('familia', 'Familia'), ('tipo', 'Tipo'), ('nombre', 'Nombre'), ('precio', 'Precio'),
                   ('-cantidad', 'Cantidad en almacén')]
+# Solo en Almacén: lo que valen las unidades que hay de cada material
+ORDEN_TOTAL = ('-total', 'Precio total')
 SENTIDOS = {
     'familia': 'por familia y tipo', '-familia': 'por familia, empezando por la última',
     'tipo': 'por tipo, de la A a la Z', '-tipo': 'por tipo, de la Z a la A',
     'nombre': 'por nombre, de la A a la Z', '-nombre': 'por nombre, de la Z a la A',
     'precio': 'del más barato al más caro', '-precio': 'del más caro al más barato',
     'cantidad': 'de menos a más unidades', '-cantidad': 'de más a menos unidades',
+    'total': 'de menos a más precio total', '-total': 'de más a menos precio total',
 }
 
 
@@ -69,9 +74,11 @@ def datos_orden(request, opciones, orden, sentidos):
     }
 
 
-def ordenar_lista(request, materiales, con_precio=True):
+def ordenar_lista(request, materiales, con_precio=True, con_total=False):
     """Ordena los materiales por ?orden=... y devuelve también los datos de «Ordenar por»."""
     opciones = [opcion for opcion in OPCIONES_ORDEN if con_precio or opcion[0] != 'precio']
+    if con_total:
+        opciones.append(ORDEN_TOTAL)
     campos = [codigo.lstrip('-') for codigo, _ in opciones]
     orden = request.GET.get('orden', '')
     if orden not in ORDENES or orden.lstrip('-') not in campos:

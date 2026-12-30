@@ -65,10 +65,14 @@ def poner_proveedores(materiales, precios, actual, orden):
             p['elegido'] = bool(actual) and p['clave'] == clave
             if p['elegido']:
                 material.precio_lista = p['precio']
+        # Lo que valen las unidades que hay, como en el Excel del almacén: precio x unidades
+        material.valor = (material.precio_lista or 0) * material.stock
     if actual and orden in ('precio', '-precio'):
         con_precio = [m for m in materiales if m.precio_lista]
         con_precio.sort(key=lambda m: m.precio_lista, reverse=orden == '-precio')
         materiales = con_precio + [m for m in materiales if not m.precio_lista]
+    if actual and orden in ('total', '-total'):
+        materiales.sort(key=lambda m: m.valor, reverse=orden == '-total')
     return materiales
 
 

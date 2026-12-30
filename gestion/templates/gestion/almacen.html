@@ -14,6 +14,30 @@
     </div>
 </header>
 
+{% if valor %}
+{# Lo que vale lo que se ve en la lista, sumado por tipo. Al escribir unidades abajo, cambia al momento (main.js) #}
+<details class="panel valor-almacen" data-valor-almacen open>
+    <summary class="valor-almacen__cabecera">
+        <span class="valor-almacen__titulo">{% if con_filtros %}Valor de lo filtrado{% else %}Valor del almacén{% endif %}</span>
+        <strong class="valor-almacen__total" data-valor-total>{{ valor.total|floatformat:"2g" }} €</strong>
+        <span class="valor-almacen__plegar">Por tipo</span>
+    </summary>
+    {% if valor.tipos %}
+        <ul class="valor-almacen__tipos">
+            {% for tipo in valor.tipos %}
+                <li>
+                    {% if tipo.url %}<a href="{{ tipo.url }}" class="valor-tipo">{% else %}<span class="valor-tipo">{% endif %}
+                        <span class="valor-tipo__nombre">{{ tipo.nombre }}<span class="valor-tipo__n">{{ tipo.n }} material{{ tipo.n|pluralize:"es" }}</span></span>
+                        <span class="valor-tipo__total" data-valor-tipo="{{ tipo.pk }}">{{ tipo.total|floatformat:"2g" }} €</span>
+                    {% if tipo.url %}</a>{% else %}</span>{% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    <p class="valor-almacen__nota">Precio por unidades de cada material{% if valor.sin_precio %}. {{ valor.sin_precio }} con unidades y sin precio no suma{{ valor.sin_precio|pluralize:"n" }}{% endif %}.<span data-valor-aviso hidden> Hay unidades cambiadas sin guardar: pulsa ✓ en cada una.</span></p>
+</details>
+{% endif %}
+
 <section class="panel panel--lista">
     <div class="barra-herramientas barra-herramientas--familias">
         {% include "gestion/filtros_lista.html" %}
@@ -48,6 +72,7 @@
                             <th scope="col" class="num col-precio">{% if proveedor_actual %}{% with "Precio de "|add:proveedor_actual as texto_precio %}{% include "gestion/cabecera_orden.html" with cabecera=cabeceras.precio texto=texto_precio %}{% endwith %}{% else %}{% include "gestion/cabecera_orden.html" with cabecera=cabeceras.precio texto="Precio" %}{% endif %}</th>
                         {% endif %}
                         <th scope="col" class="num col-stock">{% include "gestion/cabecera_orden.html" with cabecera=cabeceras.cantidad texto="En almacén" %}</th>
+                        {% if perms.gestion.change_material %}<th scope="col" class="num col-total">{% include "gestion/cabecera_orden.html" with cabecera=cabeceras.total texto="Precio total" %}</th>{% endif %}
                         {% if perms.gestion.change_material %}<th scope="col" class="num col-cambiar">Cambiar unidades</th>{% endif %}
                     </tr>
                 </thead>
@@ -92,6 +117,7 @@
                                 {% endif %}
                             </td>
                             {% if perms.gestion.change_material %}
+                                <td class="num tabla__valor" data-valor data-precio="{{ material.precio_lista|default:0|stringformat:"s" }}" data-tipo="{{ material.tipo_id|default:0 }}">{% if material.precio_lista %}{{ material.valor|floatformat:"2g" }} €{% else %}—{% endif %}</td>
                                 <td class="num">
                                     <form method="post" action="{% url 'almacen_cambiar' material.pk %}" class="stock-form">
                                         {% csrf_token %}

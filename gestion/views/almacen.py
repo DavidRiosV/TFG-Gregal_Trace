@@ -20,6 +20,26 @@ from .proveedores import filtro_proveedor, poner_proveedores
 BOTONES_HAY = [('', 'Todo'), ('si', 'Hay'), ('no', 'No hay')]
 
 
+def valor_del_almacen(request, materiales):
+    """Lo que vale lo que hay en la lista: la suma de cada tipo, de más a menos, y el total."""
+    tipos = {}
+    for material in materiales:
+        if material.stock <= 0:
+            continue
+        if material.tipo_id not in tipos:
+            tipos[material.tipo_id] = {
+                'pk': material.tipo_id or 0, 'nombre': material.tipo.nombre if material.tipo else 'Sin tipo', 'n': 0, 'total': 0,
+                'url': material.tipo and url_cambiando(request, categoria=material.tipo.categoria_id, tipo=material.tipo_id)}
+        tipos[material.tipo_id]['n'] += 1
+        tipos[material.tipo_id]['total'] += material.valor
+    return {
+        'tipos': sorted(tipos.values(), key=lambda tipo: (-tipo['total'], tipo['nombre'])),
+        'total': sum(tipo['total'] for tipo in tipos.values()),
+        # Los que tienen unidades pero no precio: no suman, así que se avisa
+        'sin_precio': sum(1 for m in materiales if m.stock > 0 and not m.precio_lista),
+    }
+
+
 @permission_required('gestion.view_material')
 def almacen(request):
     # Las horas (mano de obra) no se guardan en el almacén
@@ -58,7 +78,7 @@ def almacen(request):
                    for codigo, texto in BOTONES_HAY]
 
     # Los precios solo los ve Oficina, así que un trabajador tampoco puede ordenar por ellos
-    materiales, orden = ordenar_lista(request, materiales, con_precio=es_oficina)
+    materiales, orden = ordenar_lista(request, materiales, con_precio=es_oficina, con_total=es_oficina)
     if pide_previa(request):
         # Al elegir uno, la lista se queda con él: ahí se ven y se cambian sus unidades
         return previa(materiales, lambda m: (
@@ -79,6 +99,8 @@ def almacen(request):
         'nav_tipos': datos_menu(),
         'seccion': 'almacen',
     }
+    if es_oficina:
+        contexto['valor'] = valor_del_almacen(request, materiales)
     contexto.update(filtros | orden | de_proveedores | desplegables(encontrados, filtros))
     return render(request, 'gestion/almacen.html', contexto)
 
