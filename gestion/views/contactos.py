@@ -13,6 +13,7 @@ from django.urls import reverse
 from ..forms import ContactoForm, SubcontrataForm
 from ..models import clave_nombre, Contacto, Material, PrecioProveedor, Proyecto, sin_tildes, Subcontrata
 from .comun import datos_menu
+from .listas import por_paginas
 from .previa import pide_previa, previa
 from .proveedores import precios_por_material
 
@@ -109,8 +110,9 @@ def contactos(request, apartado='clientes'):
     filas.sort(key=lambda f: clave_nombre(f['nombre']))
     if pide_previa(request):
         return previa(filas, lambda f: (f['nombre'], [f.get('detalle'), f.get('telefono')], f.get('url_ver') or f['url_editar']))
+    paginas = por_paginas(request, filas)
     return render(request, 'gestion/contactos.html', {
-        'filas': filas,
+        'filas': paginas['pagina'].object_list,
         'apartado': apartado,
         'url_gastos': reverse('subcontratas') if apartado == 'subcontratas' else '',
         'url_nuevo': reverse('contacto_crear', args=[apartado]),
@@ -118,7 +120,7 @@ def contactos(request, apartado='clientes'):
         'busqueda': busqueda,
         'nav_tipos': datos_menu(),
         'seccion': 'contactos',
-    })
+    } | paginas)
 
 
 def pagina_de_trabajos(request, trabajos, **datos):

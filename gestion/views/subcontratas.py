@@ -11,6 +11,7 @@ from django.urls import reverse
 from ..forms import GastoSubcontrataForm, SubcontrataForm
 from ..models import GastoSubcontrata, Proyecto, sin_tildes, Subcontrata
 from .comun import datos_menu
+from .listas import por_paginas
 from .previa import euros, pide_previa, previa
 
 __all__ = ['subcontratas', 'gasto_subcontrata_editar', 'gasto_subcontrata_eliminar',
@@ -69,6 +70,7 @@ def subcontratas(request):
     for clave, texto in (('', 'Todas'), (GastoSubcontrata.PACTADO, 'Pactadas'), (GastoSubcontrata.FACTURA, 'Con factura')):
         parametros = request.GET.copy()
         parametros.pop('estado', None)
+        parametros.pop('pagina', None)
         if clave:
             parametros['estado'] = clave
         botones.append({'texto': texto, 'activo': clave == estado, 'url': '?' + parametros.urlencode(),
@@ -79,8 +81,9 @@ def subcontratas(request):
         return previa(gastos, lambda g: (str(g.empresa), [g.proyecto.nombre, g.concepto, euros(g.importe)],
                                          reverse('gasto_subcontrata_editar', args=[g.pk])))
 
+    paginas = por_paginas(request, gastos)
     return render(request, 'gestion/subcontratas.html', {
-        'gastos': gastos,
+        'gastos': paginas['pagina'].object_list,
         'total': sum(g.importe for g in gastos),
         'botones': botones,
         'estado_actual': estado,
@@ -89,7 +92,7 @@ def subcontratas(request):
         'formulario': formulario,
         'nav_tipos': datos_menu(),
         'seccion': 'contactos',
-    })
+    } | paginas)
 
 
 @permission_required('gestion.change_material')

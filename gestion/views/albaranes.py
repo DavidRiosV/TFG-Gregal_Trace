@@ -14,7 +14,12 @@ from ..forms import agrupar_por_tipo, MaterialAlbaranForm
 from ..lector import apuntar, asignar_obra, lanzar_lectura, lectura_activada
 from ..models import Albaran, buscar_texto, Categoria, LineaAlbaran, Material, Proyecto
 from .comun import datos_menu, TIPOS
+from .listas import por_paginas
 from .previa import pide_previa, previa
+
+
+# Albaranes sin obra que se enseñan de una vez: cada uno lleva la lista de todos los trabajos abiertos
+SIN_OBRA_A_LA_VEZ = 10
 
 
 @permission_required('gestion.view_albaran')
@@ -84,10 +89,12 @@ def lista_albaranes(request):
     # Los que llegaron de OneDrive y Claude no supo de qué obra son
     sin_obra = (Albaran.objects.filter(proyecto__isnull=True).select_related('subido_por')
                 .prefetch_related('lineas__material'))
+    paginas = por_paginas(request, proyectos, por_pagina=25)
     return render(request, 'gestion/albaranes.html', {
-        'sin_obra': sin_obra,
-        'trabajos_abiertos': agrupar_por_tipo(Proyecto.objects.filter(estado='PRO').exclude(tipo='ING').order_by('nombre')) if sin_obra else [],
-        'proyectos': proyectos,
+        'sin_obra': sin_obra[:SIN_OBRA_A_LA_VEZ],
+        'num_sin_obra': sin_obra.count(),
+        'trabajos_abiertos': agrupar_por_tipo(Proyecto.objects.filter(estado='PRO').exclude(tipo='ING').order_by('nombre')) if sin_obra.exists() else [],
+        'proyectos': paginas['pagina'].object_list,
         'pestanas': pestanas,
         'tipo_actual': seccion,
         'titulo_tipo': secciones[seccion]['titulo'],
@@ -96,7 +103,7 @@ def lista_albaranes(request):
         'albaranes_mes': Albaran.objects.filter(fecha__year=hoy.year, fecha__month=hoy.month).count(),
         'nav_tipos': datos_menu(),
         'seccion': 'albaranes',
-    })
+    } | paginas)
 
 
 def volver_al_albaran(albaran):

@@ -68,9 +68,9 @@
 
 <section class="panel panel--lista pestanas-proyecto" data-pestanas data-pestana-inicial="{{ pestana }}">
     <div class="pestanas-proyecto__barra" role="tablist" aria-label="Apartados del vehículo">
-        <a class="pestana-proyecto" href="#kilometraje" role="tab" data-pestana="kilometraje">{% include "gestion/icono.html" with nombre="vehiculo" %}<span>Kilometraje</span><span class="pestana-proyecto__numero">{{ lecturas|length }}</span></a>
+        <a class="pestana-proyecto" href="#kilometraje" role="tab" data-pestana="kilometraje">{% include "gestion/icono.html" with nombre="vehiculo" %}<span>Kilometraje</span><span class="pestana-proyecto__numero">{{ paginas_km.pagina.paginator.count }}</span></a>
         <a class="pestana-proyecto" href="#revisiones" role="tab" data-pestana="revisiones">{% include "gestion/icono.html" with nombre="herramienta" %}<span>Revisiones</span><span class="pestana-proyecto__numero">{{ revisiones_proximas|length }}</span></a>
-        <a class="pestana-proyecto" href="#anotaciones" role="tab" data-pestana="anotaciones">{% include "gestion/icono.html" with nombre="nota" %}<span>Anotaciones</span><span class="pestana-proyecto__numero">{{ notas|length }}</span></a>
+        <a class="pestana-proyecto" href="#anotaciones" role="tab" data-pestana="anotaciones">{% include "gestion/icono.html" with nombre="nota" %}<span>Anotaciones</span><span class="pestana-proyecto__numero">{{ paginas_notas.pagina.paginator.count }}</span></a>
     </div>
 
     {# ---------- Kilometraje: lo apunta Oficina o el responsable; queda quién y cuándo ---------- #}
@@ -118,6 +118,7 @@
                     </tbody>
                 </table>
             </div>
+            {% include "gestion/paginas.html" with pagina=paginas_km.pagina base_paginas=paginas_km.base_paginas ancla=paginas_km.ancla %}
         {% else %}
             <div class="vacio vacio--corto"><p>Todavía no hay kilómetros apuntados.</p></div>
         {% endif %}
@@ -192,6 +193,7 @@
                 <li class="vacio vacio--corto"><p>Todavía no hay anotaciones.</p></li>
             {% endfor %}
         </ul>
+        {% include "gestion/paginas.html" with pagina=paginas_notas.pagina base_paginas=paginas_notas.base_paginas ancla=paginas_notas.ancla %}
     </div>
 </section>
 {% endblock %}

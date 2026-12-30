@@ -90,7 +90,7 @@
     </div>
     <div class="indicador">
         <span class="indicador__nombre">Apuntes</span>
-        <span class="indicador__valor">{{ consumos|length }}</span>
+        <span class="indicador__valor">{{ apuntes.pagina.paginator.count }}</span>
     </div>
     {% if perms.gestion.change_material %}
         <div class="indicador">
@@ -113,12 +113,12 @@
         {% if puede_apuntar_material %}
             <a class="pestana-proyecto" href="#apuntar" role="tab" data-pestana="apuntar">{% include "gestion/icono.html" with nombre="materiales" %}<span>Material</span></a>
         {% endif %}
-        <a class="pestana-proyecto" href="#apuntes" role="tab" data-pestana="apuntes">{% include "gestion/icono.html" with nombre="presupuesto" %}<span>Apuntes</span><span class="pestana-proyecto__numero">{{ consumos|length }}</span></a>
+        <a class="pestana-proyecto" href="#apuntes" role="tab" data-pestana="apuntes">{% include "gestion/icono.html" with nombre="presupuesto" %}<span>Apuntes</span><span class="pestana-proyecto__numero">{{ apuntes.pagina.paginator.count }}</span></a>
         {% if perms.gestion.view_nota %}
-            <a class="pestana-proyecto" href="#notas" role="tab" data-pestana="notas">{% include "gestion/icono.html" with nombre="nota" %}<span>Observaciones</span><span class="pestana-proyecto__numero">{{ notas|length }}</span></a>
+            <a class="pestana-proyecto" href="#notas" role="tab" data-pestana="notas">{% include "gestion/icono.html" with nombre="nota" %}<span>Observaciones</span><span class="pestana-proyecto__numero">{{ paginas_notas.pagina.paginator.count }}</span></a>
         {% endif %}
         {% if perms.gestion.view_albaran and not ingenieria or perms.gestion.view_albaran and albaranes %}
-            <a class="pestana-proyecto" href="#albaranes" role="tab" data-pestana="albaranes">{% include "gestion/icono.html" with nombre="albaran" %}<span>Albaranes y fotos</span><span class="pestana-proyecto__numero">{{ albaranes|length }}</span></a>
+            <a class="pestana-proyecto" href="#albaranes" role="tab" data-pestana="albaranes">{% include "gestion/icono.html" with nombre="albaran" %}<span>Albaranes y fotos</span><span class="pestana-proyecto__numero">{{ paginas_albaranes.pagina.paginator.count }}</span></a>
         {% endif %}
         {% if perms.gestion.add_cita or citas_proximas or citas_pasadas %}
             <a class="pestana-proyecto" href="#citas" role="tab" data-pestana="citas">{% include "gestion/icono.html" with nombre="cita" %}<span>Citas</span><span class="pestana-proyecto__numero">{{ citas_proximas|length }}</span></a>

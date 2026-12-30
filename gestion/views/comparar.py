@@ -8,7 +8,7 @@ from django.shortcuts import render
 
 from ..models import Material
 from .comun import datos_menu
-from .listas import desplegables, filtrar_lista, filtros_lista, url_cambiando
+from .listas import desplegables, filtrar_lista, filtros_lista, por_paginas, url_cambiando
 from .proveedores import precios_por_material
 
 __all__ = ['comparar_proveedores']
@@ -69,17 +69,19 @@ def comparar_proveedores(request):
     else:
         filas = _medias(materiales)
         comparados = [m for m in materiales if len(m.ofertas) > 1]
-        for material in comparados:
-            material.url = url_cambiando(request, material=material.pk)
         mejor = next((f for f in filas if f['media'] is not None and not f['pocos']), None)
         if mejor:
             mejor['mejor'] = True
+
+    paginas = por_paginas(request, comparados)
+    for material in paginas['pagina']:
+        material.url = url_cambiando(request, material=material.pk)
 
     contexto = {
         'filas': filas,
         'material': elegido,
         'materiales': materiales,
-        'comparados': comparados,
+        'comparados': paginas['pagina'].object_list,
         'num_comparados': len(comparados),
         # En un material puede haber empate: se nombran todos
         'mejores': ' y '.join(f['nombre'] for f in filas if f.get('mejor')),
@@ -88,5 +90,5 @@ def comparar_proveedores(request):
         'nav_tipos': datos_menu(),
         'seccion': 'materiales',
     }
-    contexto.update(filtros | desplegables(todos, filtros))
+    contexto.update(paginas | filtros | desplegables(todos, filtros))
     return render(request, 'gestion/comparar_proveedores.html', contexto)

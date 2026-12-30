@@ -34,7 +34,7 @@
     {% comment %} El catálogo para las líneas por revisar, una sola vez. Antes iba entero dentro de cada línea
        y con muchas líneas la página pesaba varios megas {% endcomment %}
     <template id="catalogo-materiales">
-        {% regroup materiales_albaran by categoria.nombre as familias %}
+        {% regroup materiales_albaran by categoria__nombre as familias %}
         {% for familia in familias %}
             <optgroup label="{{ familia.grouper }}">
                 {% for material in familia.list %}<option value="{{ material.pk }}">{{ material.nombre }}</option>{% endfor %}
@@ -87,3 +87,4 @@
         <li class="vacio vacio--corto"><p>Todavía no hay albaranes ni fotos en este proyecto.</p></li>
     {% endfor %}
 </ul>
+{% include "gestion/paginas.html" with pagina=paginas_albaranes.pagina base_paginas=paginas_albaranes.base_paginas ancla=paginas_albaranes.ancla %}

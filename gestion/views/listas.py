@@ -92,11 +92,17 @@ def ordenar_lista(request, materiales, con_precio=True, con_total=False):
 POR_PAGINA = 50
 
 
+def por_paginas(request, lista, parametro='pagina', por_pagina=POR_PAGINA, ancla=''):
+    """La página ?pagina=... de una lista o consulta y lo que necesita paginas.html. Con otro parámetro y su ancla
+    puede haber varias listas en la misma página (las pestañas de un trabajo: ?apuntes=2#apuntes)."""
+    pagina = Paginator(lista, por_pagina).get_page(request.GET.get(parametro))
+    base = url_cambiando(request, **{parametro: ''})
+    return {'pagina': pagina, 'base_paginas': base + ('&' if len(base) > 1 else '') + parametro + '=', 'ancla': ancla}
+
+
 def paginar(request, materiales):
-    """La página ?pagina=... de la lista y lo que necesita paginas.html."""
-    pagina = Paginator(materiales, POR_PAGINA).get_page(request.GET.get('pagina'))
-    base = url_cambiando(request)
-    return {'materiales': pagina.object_list, 'pagina': pagina, 'base_paginas': base + ('&' if len(base) > 1 else '') + 'pagina='}
+    datos = por_paginas(request, materiales)
+    return datos | {'materiales': datos['pagina'].object_list}
 
 
 def filtros_lista(request):

@@ -18,8 +18,8 @@
 {# Albaranes que llegaron de OneDrive y Claude no supo de qué obra son: Oficina elige el trabajo #}
 {% if sin_obra %}
 <section class="panel panel--lista sin-obra" id="sin-obra">
-    <h2 class="panel__titulo">Sin obra <span class="segmento__numero">{{ sin_obra|length }}</span></h2>
-    <p class="sin-obra__ayuda">Han llegado desde OneDrive y no se ha encontrado de qué trabajo son. Ábrelos, elige el trabajo y se apuntará su material.</p>
+    <h2 class="panel__titulo">Sin obra <span class="segmento__numero">{{ num_sin_obra }}</span></h2>
+    <p class="sin-obra__ayuda">Han llegado desde OneDrive y no se ha encontrado de qué trabajo son. Ábrelos, elige el trabajo y se apuntará su material.{% if num_sin_obra > sin_obra|length %} Salen los {{ sin_obra|length }} últimos; al asignarlos aparecen los siguientes.{% endif %}</p>
     <ul class="albaranes">
         {% for albaran in sin_obra %}
             <li class="albaran">
@@ -102,6 +102,7 @@
             </li>
         {% endfor %}
     </ul>
+    {% include "gestion/paginas.html" %}
 </section>
 
 {% include "gestion/volver.html" with volver_url=url_inicio volver_texto="Volver al inicio" %}

@@ -17,6 +17,7 @@ Lista de materiales para elegir con un toque, agrupada por tipo. Cada opción es
         {% empty %}
             <p class="lista-materiales__vacio">{% if busqueda_material %}No hay ningún material con «{{ busqueda_material }}».{% else %}Elige una familia o busca un material para ver la lista.{% endif %}</p>
         {% endfor %}
+        {% if formulario.sin_ensenar %}<p class="lista-materiales__vacio">Hay {{ formulario.sin_ensenar }} más. Elige un tipo o usa el buscador para verlos.</p>{% endif %}
     </div>
     {% for error in formulario.material.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
 </div>

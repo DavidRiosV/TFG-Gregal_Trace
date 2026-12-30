@@ -42,6 +42,7 @@
                 </li>
             {% endfor %}
         </ul>
+        {% include "gestion/paginas.html" %}
     {% else %}
         <div class="vacio"><p>{% if busqueda %}Nadie coincide con «{{ busqueda }}».{% else %}Todavía no hay contactos.{% endif %}</p></div>
     {% endif %}

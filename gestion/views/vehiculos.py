@@ -12,6 +12,7 @@ from django.urls import reverse
 from ..forms import CambioAceiteForm, KilometrajeForm, NotaVehiculoForm, RevisionVehiculoForm, VehiculoForm
 from ..models import Kilometraje, NotaVehiculo, RevisionVehiculo, Vehiculo
 from .comun import datos_menu
+from .listas import por_paginas
 
 NOMBRES_MES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto',
                'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
@@ -209,15 +210,19 @@ def detalle_vehiculo(request, pk):
         lectura.recorrido = lectura.km - anterior.km if anterior else None
 
     hoy = date.today()
+    paginas_km = por_paginas(request, lecturas, 'lecturas', ancla='#kilometraje')
+    paginas_notas = por_paginas(request, vehiculo.notas.select_related('autor'), 'notas', 30, '#anotaciones')
     return render(request, 'gestion/vehiculo.html', {
         'vehiculo': vehiculo,
         'gestiona': gestiona,
-        'lecturas': lecturas,
+        'paginas_km': paginas_km,
+        'lecturas': paginas_km['pagina'].object_list,
         'ultimo': lecturas[0] if lecturas else None,
         'km_meses': km_por_meses(lecturas),
         'revisiones_proximas': vehiculo.revisiones.filter(fecha__gte=hoy),
         'revisiones_pasadas': vehiculo.revisiones.filter(fecha__lt=hoy).order_by('-fecha', '-hora'),
-        'notas': vehiculo.notas.select_related('autor'),
+        'paginas_notas': paginas_notas,
+        'notas': paginas_notas['pagina'].object_list,
         'formulario_km': formulario_km,
         'formulario_revision': formulario_revision,
         'formulario_nota': formulario_nota,

@@ -15,8 +15,14 @@ from ..lector import lanzar_lecturas
 from ..models import Certificacion, Consumo, horas_texto, Ingreso, Material, Nota, precio_hora, Proyecto, puesto_ingeniero, Usuario
 from ..tipos import CUOTAS
 from .comun import datos_menu, filtros_material, slug_del_tipo, url_con_filtros
+from .listas import por_paginas
 from .previa import pide_previa, previa_material
 from .subcontratas import guardar_gasto
+
+# Cuántos se enseñan de una vez en cada pestaña de la ficha: una obra larga junta miles de apuntes
+APUNTES_POR_PAGINA = 100
+NOTAS_POR_PAGINA = 30
+ALBARANES_POR_PAGINA = 25
 
 
 def puesto_del_rol(usuario):
@@ -280,10 +286,18 @@ def detalle_proyecto(request, pk):
     # Apartado al que pertenece el proyecto, para el botón de volver y el menú
     slug_volver = slug_del_tipo(proyecto)
 
+    apuntes = por_paginas(request, consumos, 'apuntes', APUNTES_POR_PAGINA, '#apuntes')
+    notas = por_paginas(request, proyecto.notas.select_related('autor'), 'notas', NOTAS_POR_PAGINA, '#notas')
+    albaranes = por_paginas(request, proyecto.albaranes.select_related('subido_por').prefetch_related('lineas__material', 'lineas__propuesta'),
+                            'albaranes', ALBARANES_POR_PAGINA, '#albaranes')
+    # El catálogo para las líneas por revisar (Oficina), solo si hay alguna: son miles de materiales
+    por_revisar = request.user.has_perm('gestion.change_albaran') and any(a.lineas_por_revisar() for a in albaranes['pagina'])
+
     contexto = {
         'proyecto': proyecto,
         'cobros': cobros,
-        'consumos': consumos,
+        'apuntes': apuntes,
+        'consumos': apuntes['pagina'].object_list,
         'horas': horas,
         'horas_texto': horas_texto(horas),
         'es_oficina': es_oficina,
@@ -297,11 +311,12 @@ def detalle_proyecto(request, pk):
         'formulario_albaran': formulario_albaran,
         'formulario_cita': formulario_cita,
         'pestana': pestana,
-        'notas': proyecto.notas.select_related('autor'),
-        'albaranes': proyecto.albaranes.select_related('subido_por').prefetch_related('lineas__material', 'lineas__propuesta'),
-        # Para elegir el material de las líneas de albarán por revisar (Oficina)
-        'materiales_albaran': (Material.objects.exclude(unidad='H').select_related('categoria').order_by('categoria__orden', 'nombre')
-                               if request.user.has_perm('gestion.change_albaran') else []),
+        'paginas_notas': notas,
+        'notas': notas['pagina'].object_list,
+        'paginas_albaranes': albaranes,
+        'albaranes': albaranes['pagina'].object_list,
+        'materiales_albaran': (Material.objects.exclude(unidad='H').order_by('categoria__orden', 'categoria__nombre', 'nombre')
+                               .values('pk', 'nombre', 'categoria__nombre') if por_revisar else []),
         # Citas: primero las que quedan; luego las pasadas, de la más reciente a la más antigua
         'citas_proximas': proyecto.citas.filter(fecha__gte=date.today()),
         'citas_pasadas': proyecto.citas.filter(fecha__lt=date.today()).order_by('-fecha', '-hora'),
@@ -454,7 +469,9 @@ def consumo_eliminar(request, pk):
             messages.success(request, f'Apunte de {nombre} eliminado.{vuelve}')
         else:
             messages.error(request, 'Solo puedes eliminar tus apuntes de horas, y en proyectos que sigan en proceso.')
-    return redirect(reverse('detalle_proyecto', args=[consumo.proyecto.pk]) + '#apuntes')
+    # Vuelve a la misma página de la lista
+    pagina = request.POST.get('apuntes', '')
+    return redirect(reverse('detalle_proyecto', args=[consumo.proyecto.pk]) + (f'?apuntes={pagina}' if pagina.isdecimal() else '') + '#apuntes')
 
 
 @permission_required('gestion.add_consumo')

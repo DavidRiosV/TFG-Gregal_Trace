@@ -250,6 +250,9 @@ class ConsumoForm(ApunteForm):
     """Apuntar material (Oficina). Se le pasan la familia, el tipo y lo buscado para filtrar
     la lista, igual que el formulario que recibe datos extra (Sesiones, diapositivas 26-27)."""
 
+    # Materiales que se enseñan de una vez para elegir
+    MAXIMO = 200
+
     class Meta(ApunteForm.Meta):
         fields = ApunteForm.Meta.fields + ['del_almacen']
         labels = dict(ApunteForm.Meta.labels, del_almacen='Sale del almacén')
@@ -277,15 +280,21 @@ class ConsumoForm(ApunteForm):
         self.fields['material'].queryset = materiales
 
         # Para la plantilla: los materiales agrupados por tipo (Tuberías, Válvulas...)
+        # Como mucho MAXIMO: con una familia de miles, la página pesaba demasiado. El que esté elegido sale siempre
         self.agrupados = {}
-        for material in materiales:
+        ofrecidos = list(materiales[:self.MAXIMO])
+        self.sin_ensenar = max(materiales.count() - self.MAXIMO, 0) if len(ofrecidos) == self.MAXIMO else 0
+        elegido = str(self['material'].value() or '')
+        if self.sin_ensenar and elegido.isdecimal() and all(str(m.pk) != elegido for m in ofrecidos):
+            ofrecidos = [*materiales.filter(pk=elegido), *ofrecidos]
+        for material in ofrecidos:
             nombre_tipo = material.tipo.nombre if material.tipo else 'Otros'
             self.agrupados.setdefault(nombre_tipo, []).append(material)
             disponible = self.disponible(material)
             material.disponible = material.cantidad_texto(disponible) if disponible > 0 else ''
         # Si solo hay un material posible, se deja marcado
-        if len(materiales) == 1 and not self.is_bound and not self.instance.pk:
-            self.initial['material'] = materiales[0].pk
+        if len(ofrecidos) == 1 and not self.is_bound and not self.instance.pk:
+            self.initial['material'] = ofrecidos[0].pk
 
     def disponible(self, material):
         return material.stock + self.sacado.get(material.pk, 0)
