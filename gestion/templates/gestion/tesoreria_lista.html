@@ -54,6 +54,7 @@
                     </li>
                 {% endfor %}
             </ul>
+            {% include "gestion/paginas.html" %}
         {% else %}
             <div class="vacio"><p>{% if busqueda %}Nada coincide con «{{ busqueda }}».{% else %}Todas las subcontratas tienen su plazo.{% endif %}</p></div>
         {% endif %}
@@ -89,6 +90,7 @@
                 </tbody>
             </table>
         </div>
+        {% include "gestion/paginas.html" %}
     {% else %}
         <div class="vacio"><p>{% if busqueda %}Nada coincide con «{{ busqueda }}».{% else %}No hay {{ apartado }} en {% if mes %}{{ nombre_mes|lower }} de {% endif %}{{ anio }}.{% endif %}</p></div>
     {% endif %}

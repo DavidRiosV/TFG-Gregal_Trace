@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 
+from django.db.models import Q
 from django.urls import reverse
 
 from .economia import MESES, NOMBRES_MES
@@ -30,10 +31,22 @@ class Movimiento:
     vence: date
     pagada_el: date | None
     hoy: date
-    url_editar: str
-    url_pagada: str
+    ruta: tuple   # lo que lleva la dirección de sus botones: ('pago', 12)
     proyecto: object = None
-    url_eliminar: str = ''
+
+    # Las direcciones se calculan al pintar la fila y no al leer los miles de movimientos del año
+    @property
+    def url_editar(self):
+        return reverse('factura_editar' if self.ruta[0] in ('certificacion', 'ingreso') else 'compra_editar', args=self.ruta)
+
+    @property
+    def url_pagada(self):
+        return reverse('factura_pagada' if self.ruta[0] in ('certificacion', 'ingreso') else 'compra_pagada', args=self.ruta)
+
+    @property
+    def url_eliminar(self):
+        # Las subcontratas se borran en su trabajo
+        return reverse('pago_eliminar', args=self.ruta[1:]) if self.ruta[0] == 'pago' else ''
 
     @property
     def pagado(self):
@@ -48,30 +61,38 @@ class Movimiento:
         return self.pagada_el or max(self.vence, self.hoy)
 
 
-def ventas(hoy):
+def solo_de(consulta, anio, desde):
+    """Los que cuentan en ese año: lo que se pagó en él y lo que está sin pagar. Con «desde», también lo pagado después
+    de ese día. Así no se leen todos los años cada vez. Sin año, todos."""
+    if anio is None:
+        return consulta
+    cuentan = Q(pagada_el__isnull=True) | Q(pagada_el__year=anio)
+    if desde:
+        cuentan |= Q(pagada_el__gt=desde)
+    return consulta.filter(cuentan)
+
+
+def ventas(hoy, anio=None, desde=None):
     movimientos = []
     for clase in (Certificacion, Ingreso):
-        for c in clase.objects.exclude(factura='').select_related('proyecto'):
+        for c in solo_de(clase.objects.exclude(factura='').select_related('proyecto'), anio, desde):
             movimientos.append(Movimiento(
                 quien=c.proyecto.cliente or 'Sin cliente', numero=c.factura, detalle=c.concepto, fecha=c.fecha,
                 importe=c.total_con_iva(), vence=c.vence or c.fecha + timedelta(days=DIAS_COBRO), pagada_el=c.pagada_el, hoy=hoy,
-                url_editar=reverse('factura_editar', args=[c.tipo_cobro(), c.pk]),
-                url_pagada=reverse('factura_pagada', args=[c.tipo_cobro(), c.pk]), proyecto=c.proyecto))
+                ruta=(c.tipo_cobro(), c.pk), proyecto=c.proyecto))
     return movimientos
 
 
-def compras(hoy):
+def compras(hoy, anio=None, desde=None):
     movimientos = [Movimiento(
         quien=p.nombre, numero=p.numero, detalle=' · '.join(filter(None, [p.get_tipo_display() if p.get_tipo_display() != p.nombre else '', p.concepto])), fecha=p.fecha,
         importe=p.importe, vence=p.vencimiento(), pagada_el=p.pagada_el, hoy=hoy,
-        url_editar=reverse('compra_editar', args=['pago', p.pk]), url_pagada=reverse('compra_pagada', args=['pago', p.pk]),
-        url_eliminar=reverse('pago_eliminar', args=[p.pk])) for p in Pago.objects.all()]
-    for g in GastoSubcontrata.objects.exclude(plazo='').select_related('proyecto', 'empresa'):
+        ruta=('pago', p.pk)) for p in solo_de(Pago.objects.all(), anio, desde)]
+    for g in solo_de(GastoSubcontrata.objects.exclude(plazo='').select_related('proyecto', 'empresa'), anio, desde):
         movimientos.append(Movimiento(
             quien=g.empresa.nombre, numero='', detalle=' · '.join(filter(None, ['Subcontrata', g.concepto])), fecha=g.fecha,
             importe=con_iva(g.importe, g.iva), vence=g.vencimiento(), pagada_el=g.pagada_el, hoy=hoy,
-            url_editar=reverse('compra_editar', args=['subcontrata', g.pk]),
-            url_pagada=reverse('compra_pagada', args=['subcontrata', g.pk]), proyecto=g.proyecto))
+            ruta=('subcontrata', g.pk), proyecto=g.proyecto))
     return movimientos
 
 
@@ -91,8 +112,9 @@ def por_meses(movimientos, anio):
 def flujo_del_anio(anio, hoy):
     """Lo que entra y sale cada mes y el saldo del banco al acabarlo. El saldo parte del último apuntado y le suma
     lo que entra y sale después; antes de ese mes no se sabe (None)."""
-    entradas, salidas = ventas(hoy), compras(hoy)
     apuntado = SaldoBanco.objects.first()
+    desde = apuntado and apuntado.fecha
+    entradas, salidas = ventas(hoy, anio, desde), compras(hoy, anio, desde)
 
     def despues_del_saldo(movimientos):
         # Lo pagado hasta ese día ya está dentro del saldo
