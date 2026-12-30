@@ -107,6 +107,8 @@ class Proyecto(models.Model):
 
     # Economía del trabajo (solo Oficina). Lo gastado no se guarda: sale de los apuntes de material y horas
     presupuesto = models.DecimalField('Presupuesto acordado', max_digits=10, decimal_places=2, null=True, blank=True)
+    # De qué se ha avisado ya por correo: 0, nada; 80, que se acerca al presupuesto; 100, que lo ha pasado (views/margen.py)
+    aviso_margen = models.PositiveSmallIntegerField(default=0, editable=False)
     # Ya no se usa: los ingresos van en su lista, con fecha (modelo Ingreso). La migración 0020 pasó allí lo que había
     ingreso = models.DecimalField('Ingreso', max_digits=10, decimal_places=2, null=True, blank=True)
     # Trabajo subcontratado a Gregal por horas: lo que se ingresa son las horas apuntadas por el precio por hora.

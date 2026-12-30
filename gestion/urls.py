@@ -13,6 +13,7 @@ urlpatterns = [
     # Entrada para n8n (clave API_TOKEN del .env): trabajos desde Notion y albaranes desde OneDrive
     path('api/trabajo/', views.api_trabajo, name='api_trabajo'),
     path('api/albaran/', views.api_albaran, name='api_albaran'),
+    path('api/avisos-margen/', views.api_avisos_margen, name='api_avisos_margen'),
     path('api/apuntes-terminados/', views.api_apuntes_terminados, name='api_apuntes_terminados'),
     path('api/materiales-dudosos/', views.api_materiales_dudosos, name='api_materiales_dudosos'),
     # App instalable (PWA): el service worker tiene que estar en la raíz para controlar toda la web

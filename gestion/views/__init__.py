@@ -26,5 +26,6 @@ from .presupuestos import *  # noqa: F401,F403
 from .cuenta import *  # noqa: F401,F403
 from .api import *  # noqa: F401,F403
 from .revisar import *  # noqa: F401,F403
+from .margen import *  # noqa: F401,F403
 from .terminados import *  # noqa: F401,F403
 from .panel import *  # noqa: F401,F403

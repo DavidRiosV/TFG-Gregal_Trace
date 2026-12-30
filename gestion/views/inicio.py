@@ -8,15 +8,12 @@ from django.shortcuts import render
 from django.urls import reverse
 
 from ..models import Asignacion, buscar_materiales, buscar_texto, Cita, Consumo, horas_texto, Material, Proyecto, Usuario, Vehiculo
-from ..economia import completar, con_importes
 from ..tesoreria import compras, suma, ventas
 from .comun import datos_menu
+from .margen import uso_del_presupuesto
 from .revisar import avisos_revisar
 from .terminados import avisos_terminados
 from .vehiculos import avisos_aceite, avisos_papeles
-
-
-CERCA_DEL_PRESUPUESTO = 80   # % gastado a partir del que se avisa
 
 
 def quienes(movimientos):
@@ -30,13 +27,7 @@ def pide_atencion(hoy):
     7 días, y trabajos en proceso que se acercan a su presupuesto o ya lo han pasado."""
     vencidas = sorted((m for m in ventas(hoy) if m.atrasado), key=lambda m: m.vence)
     pagos = sorted((m for m in compras(hoy) if not m.pagado and m.vence and m.vence <= hoy + timedelta(days=7)), key=lambda m: m.vence)
-    trabajos = []
-    for p in con_importes(Proyecto.objects.filter(estado='PRO', presupuesto__gt=0)):
-        gastado = completar(p).gastado
-        usado = int(gastado * 100 / p.presupuesto)
-        if usado >= CERCA_DEL_PRESUPUESTO:
-            trabajos.append({'proyecto': p, 'usado': usado, 'gastado': gastado, 'pasado': max(gastado - p.presupuesto, 0)})
-    trabajos.sort(key=lambda t: -t['usado'])
+    trabajos = [t for t in uso_del_presupuesto() if t['nivel']]
     return {
         'vencidas': {'n': len(vencidas), 'total': suma(vencidas), 'quienes': quienes(vencidas)},
         'pagos': {'n': len(pagos), 'total': suma(pagos), 'quienes': quienes(pagos), 'atrasados': sum(1 for m in pagos if m.atrasado)},
