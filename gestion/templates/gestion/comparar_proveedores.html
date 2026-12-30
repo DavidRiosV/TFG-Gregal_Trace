@@ -72,7 +72,7 @@
                             <span class="barra-proveedor__detalle">{% if material %}{% if fila.fecha %}Precio del {{ fila.fecha|date:"d/m/Y" }}{% endif %}{% elif fila.comparados %}El más barato en {{ fila.gana }} de {{ fila.comparados }}{% if fila.pocos %} · pocos datos{% endif %}{% else %}{{ fila.total }} material{{ fila.total|pluralize:"es" }} que solo vende él{% endif %}</span>
                         </span>
                         <span class="barra-proveedor__pista" aria-hidden="true">{% if material or fila.comparados %}<span class="barra-proveedor__barra" style="width: {{ fila.ancho }}%"></span>{% endif %}</span>
-                        <span class="barra-proveedor__valor">{% if material %}{{ fila.precio|floatformat:"2g" }} €{% if fila.demas %}<span class="barra-proveedor__detalle">+{{ fila.demas|floatformat:"0g" }} %</span>{% endif %}{% elif fila.media is None %}<span class="barra-proveedor__detalle">Sin comparar</span>{% else %}{% if fila.media %}+{% endif %}{{ fila.media|floatformat:"0g" }} %{% endif %}</span>
+                        <span class="barra-proveedor__valor">{% if material %}{{ fila.precio|floatformat:"2g" }} €{% if fila.demas %}<span class="barra-proveedor__detalle">{{ fila.demas|floatformat:"0g" }} % más caro</span>{% endif %}{% elif fila.media is None %}<span class="barra-proveedor__detalle">Sin comparar</span>{% else %}{{ fila.media|floatformat:"0g" }} %{% if fila.media %}<span class="barra-proveedor__detalle">más caro</span>{% endif %}{% endif %}</span>
                     </li>
                 {% endfor %}
             </ul>

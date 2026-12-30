@@ -47,6 +47,7 @@ class CompararProveedores(PruebaBase):
         self.assertEqual((filas[0]['gana'], filas[0]['comparados']), (2, 3))
         self.assertEqual((filas[1]['gana'], filas[1]['comparados'], filas[1]['total']), (1, 3, 4))
         self.assertEqual(respuesta.context['num_comparados'], 3)
+        self.assertContains(respuesta, '50 %<span class="barra-proveedor__detalle">más caro</span>')
 
     def test_salen_todos_los_proveedores_aunque_no_se_puedan_comparar(self):
         solo = self.filas()['Solo']
