@@ -5,7 +5,7 @@
 {% block contenido %}
 {% url 'lista_materiales' as url_lista %}
 <header class="pagina">
-    {% include "gestion/migas.html" with miga_url=url_lista miga_texto="Precios" miga_actual=titulo %}
+    {% include "gestion/migas.html" with miga_url=url_lista miga_texto="Material/Precios" miga_actual=titulo %}
     <h1 class="pagina__titulo">{{ titulo }}</h1>
 </header>
 

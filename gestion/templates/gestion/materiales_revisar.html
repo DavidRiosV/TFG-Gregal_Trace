@@ -196,5 +196,5 @@
 <datalist id="catalogo-nombres">{% for nombre in catalogo %}<option value="{{ nombre }}"></option>{% endfor %}</datalist>
 <datalist id="proveedores">{% for proveedor in proveedores %}<option value="{{ proveedor }}"></option>{% endfor %}</datalist>
 
-{% include "gestion/volver.html" with volver_url=url_materiales volver_texto="Volver a Precios" %}
+{% include "gestion/volver.html" with volver_url=url_materiales volver_texto="Volver a Material/Precios" %}
 {% endblock %}

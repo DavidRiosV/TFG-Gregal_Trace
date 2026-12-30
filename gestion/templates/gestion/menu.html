@@ -53,10 +53,10 @@
         {% if perms.gestion.change_material or perms.gestion.view_usuario or perms.gestion.change_albaran or perms.gestion.change_cita or perms.gestion.view_vehiculo %}
             <p class="menu__grupo">Gestión</p>
             {% if perms.gestion.change_material %}
-                {# Precios: los de los materiales y, en su otra pestaña, los de las horas #}
+                {# Material/Precios: los de los materiales y, en sus otras pestañas, comparar proveedores y los de las horas #}
                 <a class="menu__enlace{% if seccion == 'materiales' or seccion == 'precios_horas' %} menu__enlace--activo{% endif %}" href="{% url 'lista_materiales' %}"{% if seccion == 'materiales' %} aria-current="page"{% endif %}>
                     {% include "gestion/icono.html" with nombre="euro" %}
-                    <span>Precios</span>
+                    <span>Material/Precios</span>
                 </a>
                 <a class="menu__enlace{% if seccion == 'almacen' %} menu__enlace--activo{% endif %}" href="{% url 'almacen' %}"{% if seccion == 'almacen' %} aria-current="page"{% endif %}>
                     {% include "gestion/icono.html" with nombre="almacen" %}
