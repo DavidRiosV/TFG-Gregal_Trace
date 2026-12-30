@@ -365,7 +365,7 @@ class AlbaranForm(forms.ModelForm):
             'archivo': VariosArchivos(attrs={'accept': 'application/pdf,.pdf,image/*,.heic,.heif'}),
             'tipo': forms.RadioSelect(),
         }
-        error_messages = {'archivo': {'required': 'Elige el PDF o la foto del albarán.'}}
+        error_messages = {'archivo': {'required': 'Elige el PDF o la foto.'}}
 
     def clean_archivo(self):
         archivo = self.cleaned_data['archivo']
@@ -379,6 +379,9 @@ class AlbaranForm(forms.ModelForm):
         archivo.seek(0)
         if not cabecera_valida(extension, cabecera):
             raise forms.ValidationError('El archivo no es un PDF ni una foto válida.')
+        # «tipo» va antes en fields: aquí ya está comprobado
+        if self.cleaned_data.get('tipo') == 'INF' and extension != '.pdf':
+            raise forms.ValidationError('Los informes tienen que ser PDF.')
         return archivo
 
     def clean_descripcion(self):

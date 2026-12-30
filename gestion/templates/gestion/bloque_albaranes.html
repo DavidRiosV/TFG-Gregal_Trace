@@ -1,11 +1,11 @@
 {% load static %}
-{# Subir albarán o foto (cualquiera) y lista (borrar: solo Oficina) #}
+{# Subir albarán, informe o foto (cualquiera) y lista (borrar: solo Oficina) #}
 {% if perms.gestion.add_albaran %}
     {# enctype multipart/form-data: obligatorio para enviar archivos (Formularios, diapositiva 4) #}
     <form method="post" enctype="multipart/form-data" class="subir-albaran" novalidate>
         {% csrf_token %}
         <input type="hidden" name="apunte" value="albaran">
-        {# Albarán de un proveedor o foto de la obra #}
+        {# Albarán de un proveedor, informe o foto de la obra #}
         <div class="familias familias--formulario subir-albaran__tipo" role="radiogroup" aria-label="{{ formulario_albaran.tipo.label }}">
             {% for opcion in formulario_albaran.tipo %}
                 <label class="familia familia--opcion">{{ opcion.tag }} {{ opcion.choice_label }}</label>
@@ -17,7 +17,7 @@
             <span class="zona-pdf__icono">{% include "gestion/icono.html" with nombre="subir" %}</span>
             <span class="zona-pdf__texto">
                 <strong data-zona-pdf-nombre>Elige uno o varios PDF o fotos</strong>
-                <span><span class="solo-escritorio">o arrástralos aquí · </span>PDF o foto (JPG, PNG, HEIC), hasta 10 MB cada uno</span>
+                <span data-zona-pdf-formatos><span class="solo-escritorio">o arrástralos aquí · </span>PDF o foto (JPG, PNG, HEIC), hasta 10 MB cada uno</span>
             </span>
         </label>
         {% for error in formulario_albaran.archivo.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
@@ -26,7 +26,8 @@
                 <label for="{{ formulario_albaran.descripcion.id_for_label }}">Descripción <span class="campo__opcional">(opcional)</span></label>
                 <div class="entrada"><input type="text" name="{{ formulario_albaran.descripcion.html_name }}" id="{{ formulario_albaran.descripcion.id_for_label }}" value="{{ formulario_albaran.descripcion.value|default_if_none:'' }}" maxlength="120" placeholder="Ej.: Saltoki 4512 o cuadro eléctrico terminado"></div>
             </div>
-            <button type="submit" class="boton">{% include "gestion/icono.html" with nombre="subir" %}Subir</button>
+            {# main.js lo deja en gris hasta que haya un archivo elegido #}
+            <button type="submit" class="boton" data-zona-pdf-enviar>{% include "gestion/icono.html" with nombre="subir" %}Subir</button>
         </div>
     </form>
 {% endif %}
@@ -59,32 +60,38 @@
     {% endif %}
     <script src="{% static 'js/lineas_albaran.js' %}?v=4" defer></script>
 {% endif %}
-<ul class="albaranes">
-    {% for albaran in albaranes %}
-        <li class="albaran">
-            <a class="albaran__abrir" href="{% url 'albaran_ver' albaran.pk %}" target="_blank" rel="noopener">
-                {% if albaran.es_imagen and albaran.se_ve_en_navegador %}
-                    {# Las fotos se ven en miniatura #}
-                    <img class="albaran__icono albaran__icono--foto" src="{% url 'albaran_ver' albaran.pk %}" alt="" loading="lazy">
-                {% else %}
-                    <span class="albaran__icono{% if albaran.es_imagen %} albaran__icono--imagen{% endif %}" aria-hidden="true">{{ albaran.etiqueta }}</span>
-                {% endif %}
-                <span class="albaran__datos">
-                    <span class="albaran__titulo">{{ albaran.descripcion|default:albaran.nombre_archivo }}{% if albaran.tipo == 'FOT' %} <span class="etiqueta">Foto de la obra</span>{% endif %}</span>
-                    <span class="albaran__meta">{% if albaran.descripcion %}{{ albaran.nombre_archivo }} · {% endif %}{% with tamano=albaran.tamano_texto %}{% if tamano %}{{ tamano }} · {% endif %}{% endwith %}{{ albaran.subido_por.get_full_name|default:albaran.subido_por.username }}, {{ albaran.fecha|date:"d/m/Y H:i" }}</span>
-                </span>
-                <span class="albaran__ver">{% include "gestion/icono.html" with nombre="abrir" %}<span>Ver</span></span>
-            </a>
-            {% if perms.gestion.delete_albaran %}
-                <form method="post" action="{% url 'albaran_eliminar' albaran.pk %}">
-                    {% csrf_token %}
-                    <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar albarán" title="Eliminar" data-confirmar="Se borrará «{{ albaran.descripcion|default:albaran.nombre_archivo }}» y su archivo.">{% include "gestion/icono.html" with nombre="borrar" %}</button>
-                </form>
-            {% endif %}
-        </li>
-        {% if albaran.lectura %}{% include "gestion/lineas_albaran.html" %}{% endif %}
-    {% empty %}
-        <li class="vacio vacio--corto"><p>Todavía no hay albaranes ni fotos en este proyecto.</p></li>
-    {% endfor %}
-</ul>
+{# Separados por tipo, y cada archivo en su recuadro con lo que se ha leído de él #}
+{% for grupo in grupos_albaranes %}
+    <section class="albaranes-grupo">
+        <h3 class="albaranes-grupo__titulo">{{ grupo.titulo }} <span class="segmento__numero">{{ grupo.total }}</span></h3>
+        {% for albaran in grupo.albaranes %}
+            <ul class="albaranes albaranes--recuadro">
+                <li class="albaran">
+                    <a class="albaran__abrir" href="{% url 'albaran_ver' albaran.pk %}" target="_blank" rel="noopener">
+                        {% if albaran.es_imagen and albaran.se_ve_en_navegador %}
+                            {# Las fotos se ven en miniatura #}
+                            <img class="albaran__icono albaran__icono--foto" src="{% url 'albaran_ver' albaran.pk %}" alt="" loading="lazy">
+                        {% else %}
+                            <span class="albaran__icono{% if albaran.es_imagen %} albaran__icono--imagen{% endif %}" aria-hidden="true">{{ albaran.etiqueta }}</span>
+                        {% endif %}
+                        <span class="albaran__datos">
+                            <span class="albaran__titulo">{{ albaran.descripcion|default:albaran.nombre_archivo }}</span>
+                            <span class="albaran__meta">{% if albaran.descripcion %}{{ albaran.nombre_archivo }} · {% endif %}{% with tamano=albaran.tamano_texto %}{% if tamano %}{{ tamano }} · {% endif %}{% endwith %}{{ albaran.subido_por.get_full_name|default:albaran.subido_por.username }}, {{ albaran.fecha|date:"d/m/Y H:i" }}</span>
+                        </span>
+                        <span class="albaran__ver">{% include "gestion/icono.html" with nombre="abrir" %}<span>Ver</span></span>
+                    </a>
+                    {% if perms.gestion.delete_albaran %}
+                        <form method="post" action="{% url 'albaran_eliminar' albaran.pk %}">
+                            {% csrf_token %}
+                            <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar {{ albaran.get_tipo_display|lower }}" title="Eliminar" data-confirmar="Se borrará «{{ albaran.descripcion|default:albaran.nombre_archivo }}» y su archivo.">{% include "gestion/icono.html" with nombre="borrar" %}</button>
+                        </form>
+                    {% endif %}
+                </li>
+                {% if albaran.lectura %}{% include "gestion/lineas_albaran.html" %}{% endif %}
+            </ul>
+        {% endfor %}
+    </section>
+{% empty %}
+    <div class="vacio vacio--corto"><p>Todavía no hay albaranes, informes ni fotos en este proyecto.</p></div>
+{% endfor %}
 {% include "gestion/paginas.html" with pagina=paginas_albaranes.pagina base_paginas=paginas_albaranes.base_paginas ancla=paginas_albaranes.ancla %}

@@ -19,6 +19,13 @@
             </div>
             <dl class="datos">
                 {% if proyecto.cliente %}<div><dt>Cliente</dt><dd>{{ proyecto.cliente }}</dd></div>{% endif %}
+                {% if contacto_cliente %}
+                    {# Mantenimientos (Oficina): a quién llamar. Sale de Contactos #}
+                    {% with c=contacto_cliente.datos %}
+                        <div><dt>Contacto</dt><dd class="datos__contacto">{% if c.persona %}<span>{{ c.persona }}</span>{% endif %}{% if c.telefono %}<a href="tel:{{ c.telefono }}">{{ c.telefono }}</a>{% endif %}{% if c.correo %}<a href="mailto:{{ c.correo }}">{{ c.correo }}</a>{% endif %}<a href="{{ contacto_cliente.url }}">{% if c.persona or c.telefono or c.correo %}Editar{% elif proyecto.cliente %}Añadir contacto{% else %}Poner el cliente{% endif %}</a></dd></div>
+                        {% if c.direccion %}<div><dt>Dirección</dt><dd>{{ c.direccion }}</dd></div>{% endif %}
+                    {% endwith %}
+                {% endif %}
                 <div><dt>Tipo</dt><dd>{{ proyecto.get_tipo_display }}{% if proyecto.tipo == 'URG' and proyecto.tipo_destino %}, pasará a {{ proyecto.get_tipo_destino_display|lower }}{% endif %}</dd></div>
                 <div><dt>Inicio</dt><dd>{{ proyecto.fecha_inicio|date:"d/m/Y" }}</dd></div>
                 {% with cita=citas_proximas.0 %}{% if cita %}<div><dt>Próxima cita</dt><dd><a href="#citas" data-ir-pestana="citas">{{ cita.fecha|date:"d/m/Y" }}{% if cita.hora %} · {{ cita.hora|time:"H:i" }}{% endif %}</a> <span class="entrega{% if cita.es_cercana %} entrega--cerca{% endif %}">({{ cita.dias }})</span></dd></div>{% endif %}{% endwith %}
@@ -182,9 +189,9 @@
     {% endif %}
 
     {% if perms.gestion.view_albaran and not ingenieria or perms.gestion.view_albaran and albaranes %}
-        {# Albaranes y fotos de la obra: los sube cualquiera; los borra Oficina #}
+        {# Albaranes, informes y fotos de la obra: los sube cualquiera; los borra Oficina #}
         <div class="pestanas-proyecto__panel" id="albaranes" role="tabpanel">
-            <h2 class="panel__titulo pestanas-proyecto__titulo">Albaranes y fotos</h2>
+            <h2 class="panel__titulo pestanas-proyecto__titulo">Albaranes, informes y fotos</h2>
             {% include "gestion/bloque_albaranes.html" %}
         </div>
     {% endif %}

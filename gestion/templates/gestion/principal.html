@@ -30,7 +30,7 @@
     <title>{% block titulo %}Gregal Trace{% endblock %}</title>
     {# Fuente Manrope servida desde static/fonts (sin Google Fonts). Se precarga la parte latina, la que más se usa #}
     <link rel="preload" href="{% static 'fonts/manrope-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="{% static 'css/estilos.css' %}?v=59">
+    <link rel="stylesheet" href="{% static 'css/estilos.css' %}?v=60">
     <link rel="stylesheet" href="{% static 'css/movimiento.css' %}?v=2">
     {% block estilos %}{% endblock %}
 </head>
@@ -80,7 +80,7 @@
 {% endblock %}
     <script src="{% static 'js/horas_cola.js' %}?v=1"></script>
     <script src="{% static 'js/desplegables.js' %}?v=4"></script>
-    <script src="{% static 'js/main.js' %}?v=36"></script>
+    <script src="{% static 'js/main.js' %}?v=37"></script>
     <script src="{% static 'js/acciones.js' %}?v=1"></script>
     {% block scripts %}{% endblock %}
     <script src="{% static 'js/movimiento.js' %}?v=2"></script>

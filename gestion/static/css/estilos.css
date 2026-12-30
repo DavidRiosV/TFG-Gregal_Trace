@@ -3333,3 +3333,21 @@ summary.menu__grupo:hover { color: var(--sobre-color); }
     .tabla-caja__largo { display: none; }
     .tabla-caja__corto { display: inline; }
 }
+
+/* ---------- Ficha: albaranes, informes y fotos por separado, cada archivo en su recuadro ---------- */
+.albaranes-grupo { padding: 18px 24px 4px; }
+.albaranes-grupo + .albaranes-grupo { border-top: 1px solid var(--linea); }
+.albaranes-grupo:last-of-type { padding-bottom: 12px; }
+.albaranes-grupo__titulo { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 15px; font-weight: 700; }
+.albaranes--recuadro { margin-bottom: 12px; border: 1px solid var(--linea); border-radius: var(--radio-panel); background: var(--blanco); overflow: hidden; }
+.albaranes--recuadro .albaran { padding-right: 12px; }
+.albaranes--recuadro .albaran__abrir { padding-left: 14px; }
+.albaranes--recuadro li.lectura-albaran { padding: 10px 14px 12px; border-top: 1px solid var(--linea); }
+/* Subir, en gris hasta que haya un archivo elegido */
+[data-zona-pdf-enviar]:disabled,
+[data-zona-pdf-enviar]:disabled:hover { border-color: var(--linea); background: var(--linea); color: var(--texto-suave); cursor: not-allowed; transform: none; }
+/* Contacto del cliente en los mantenimientos */
+.datos__contacto { display: flex; flex-wrap: wrap; gap: 2px 12px; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+    .albaranes-grupo { padding: 16px 12px 4px; }
+}

@@ -246,8 +246,23 @@ document.querySelectorAll("[data-pestanas]").forEach(function (bloque) {
 document.querySelectorAll("[data-zona-pdf]").forEach(function (zona) {
     var entrada = zona.querySelector("input[type=file]");
     var texto = zona.querySelector("[data-zona-pdf-nombre]");
-    var textoInicial = texto.textContent;
+    var textoSiempre = texto.textContent;
+    var textoInicial = textoSiempre;
     var demasiado = false;
+    var enviar = entrada.form.querySelector("[data-zona-pdf-enviar]");
+    var formatos = zona.querySelector("[data-zona-pdf-formatos]");
+    var formatosInicial = formatos && formatos.innerHTML;
+    var acepta = entrada.accept;
+
+    // Los informes solo pueden ser PDF: el selector de archivos no ofrece fotos
+    function segunTipo() {
+        var tipo = entrada.form.querySelector("input[name=tipo]:checked");
+        var informe = Boolean(tipo) && tipo.value === "INF";
+        entrada.accept = informe ? "application/pdf,.pdf" : acepta;
+        if (formatos) { formatos.innerHTML = informe ? "Solo PDF, hasta 10 MB cada uno" : formatosInicial; }
+        textoInicial = informe ? "Elige uno o varios PDF" : textoSiempre;
+        mostrar();
+    }
 
     function mostrar() {
         var archivos = Array.prototype.slice.call(entrada.files);
@@ -263,11 +278,17 @@ document.querySelectorAll("[data-zona-pdf]").forEach(function (zona) {
         }
         zona.classList.toggle("zona-pdf--elegido", archivos.length > 0);
         zona.classList.toggle("zona-pdf--error", demasiado);
+        // En gris mientras no haya nada que subir
+        if (enviar) { enviar.disabled = !archivos.length || demasiado; }
     }
     entrada.form.addEventListener("submit", function (evento) {
         if (demasiado) { evento.preventDefault(); }
     });
     entrada.addEventListener("change", mostrar);
+    entrada.form.querySelectorAll("input[name=tipo]").forEach(function (opcion) { opcion.addEventListener("change", segunTipo); });
+    segunTipo();
+    // Al volver con «Atrás» el navegador puede haber conservado o quitado el archivo
+    window.addEventListener("pageshow", segunTipo);
 
     ["dragenter", "dragover"].forEach(function (tipo) {
         zona.addEventListener(tipo, function (evento) {

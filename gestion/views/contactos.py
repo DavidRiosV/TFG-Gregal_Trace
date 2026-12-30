@@ -59,6 +59,28 @@ def url_cliente(nombre):
     return reverse('cliente_ver') + '?' + urlencode({'nombre': nombre})
 
 
+def contacto_de_cliente(proyecto):
+    """Contacto del cliente de un trabajo, para su ficha: sus datos y dónde ponerlos o cambiarlos."""
+    if not proyecto.cliente:
+        # Sin cliente no hay de quién guardar el teléfono: primero se escribe en los datos del trabajo
+        return {'datos': None, 'url': reverse('proyecto_editar', args=[proyecto.pk])}
+    clave = clave_nombre(proyecto.cliente)
+    datos = next((c for c in Contacto.objects.filter(tipo=Contacto.CLIENTE) if clave_nombre(c.nombre) == clave), None)
+    if datos:
+        url = reverse('contacto_editar', args=[datos.pk]) + '?' + urlencode({'ficha': proyecto.pk})
+    else:
+        url = reverse('contacto_crear', args=['clientes']) + '?' + urlencode({'nombre': proyecto.cliente, 'ficha': proyecto.pk})
+    return {'datos': datos, 'url': url}
+
+
+def url_de_ficha(request):
+    """?ficha=<id del trabajo>: se ha llegado desde su ficha, y al guardar se vuelve a ella."""
+    pk = request.GET.get('ficha', '')
+    if pk.isdecimal() and Proyecto.objects.filter(pk=pk).exists():
+        return reverse('detalle_proyecto', args=[pk])
+    return ''
+
+
 def filas_de_contactos(tipo):
     _, _, uno, varios = USOS[tipo]
     usos = usos_de(tipo)
@@ -207,15 +229,18 @@ def contacto_crear(request, apartado):
     nombre = request.GET.get('nombre', '')
     # ?ver=1: se ha llegado desde la página del cliente, y se vuelve a ella
     ver = tipo == Contacto.CLIENTE and nombre and request.GET.get('ver') == '1'
+    ficha = url_de_ficha(request)
     formulario = ContactoForm(request.POST or None, instance=Contacto(tipo=tipo), initial={'nombre': nombre})
     if request.method == 'POST' and formulario.is_valid():
         contacto = formulario.save()
         if nombre:
             cambiar_nombre(tipo, nombre, contacto.nombre)
         messages.success(request, f'«{contacto.nombre}» guardado en Contactos.')
+        if ficha:
+            return redirect(ficha)
         return redirect(url_cliente(contacto.nombre)) if ver else redirect('contactos', apartado)
     titulo = f'Datos de «{nombre}»' if nombre else f'Nuevo {Contacto(tipo=tipo).get_tipo_display().lower()}'
-    return pagina_formulario(request, formulario, titulo, apartado, url_cliente(nombre) if ver else '')
+    return pagina_formulario(request, formulario, titulo, apartado, ficha or (url_cliente(nombre) if ver else ''))
 
 
 @permission_required('gestion.change_material')
@@ -223,14 +248,17 @@ def contacto_editar(request, pk):
     contacto = get_object_or_404(Contacto, pk=pk)
     apartado, antes = slug_de(contacto.tipo), contacto.nombre
     ver = contacto.tipo == Contacto.CLIENTE and request.GET.get('ver') == '1'
+    ficha = url_de_ficha(request)
     formulario = ContactoForm(request.POST or None, instance=contacto)
     if request.method == 'POST' and formulario.is_valid():
         formulario.save()
         # Si no, los trabajos o materiales seguirían con el nombre anterior
         cambiar_nombre(contacto.tipo, antes, contacto.nombre)
         messages.success(request, f'«{contacto.nombre}» actualizado.')
+        if ficha:
+            return redirect(ficha)
         return redirect(url_cliente(contacto.nombre)) if ver else volver_a(request, reverse('contactos', args=[apartado]))
-    return pagina_formulario(request, formulario, f'Editar «{antes}»', apartado, url_cliente(antes) if ver else '')
+    return pagina_formulario(request, formulario, f'Editar «{antes}»', apartado, ficha or (url_cliente(antes) if ver else ''))
 
 
 @permission_required('gestion.change_material')

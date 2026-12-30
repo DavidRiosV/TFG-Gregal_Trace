@@ -61,7 +61,7 @@ class VariosALaVez(PruebaBase):
 
     def test_ninguno_vale_o_no_se_elige(self):
         self.assertContains(self.subir(('a.exe', b'MZ'), ('b.exe', b'MZ')), 'No se ha subido «b.exe»')
-        self.assertContains(self.subir(), 'Elige el PDF o la foto del albarán.')
+        self.assertContains(self.subir(), 'Elige el PDF o la foto.')
         self.assertFalse(Albaran.objects.exists())
 
     def test_como_mucho_veinte(self):

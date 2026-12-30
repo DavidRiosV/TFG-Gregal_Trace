@@ -7,11 +7,11 @@
 <header class="pagina">
     {% include "gestion/migas.html" with miga_actual="Albaranes" %}
     <h1 class="pagina__titulo">Albaranes</h1>
-    <p class="pagina__texto">Los PDF y fotos que operarios y Oficina suben en cada trabajo. Entra en uno para verlos, añadir o borrar.</p>
+    <p class="pagina__texto">Los albaranes, informes y fotos que operarios y Oficina suben en cada trabajo. Entra en uno para verlos, añadir o borrar.</p>
 </header>
 
 <div class="cifras">
-    <div class="cifra"><span class="cifra__valor">{{ total_albaranes }}</span><span class="cifra__nombre">Albaranes en total</span></div>
+    <div class="cifra"><span class="cifra__valor">{{ total_albaranes }}</span><span class="cifra__nombre">Archivos en total</span></div>
     <div class="cifra"><span class="cifra__valor">{{ albaranes_mes }}</span><span class="cifra__nombre">Subidos este mes</span></div>
 </div>
 
@@ -86,7 +86,7 @@
                         <span class="fila__titulo">{{ proyecto.nombre }}</span>
                         <span class="fila__meta">{% if proyecto.cliente %}<span class="fila__cliente">{{ proyecto.cliente }}</span> · {% endif %}Último subido el {{ proyecto.ultimo_albaran|date:"d/m/Y" }} a las {{ proyecto.ultimo_albaran|date:"H:i" }}</span>
                     </span>
-                    <span class="contador contador--grande">{{ proyecto.num_albaranes }} albarán{{ proyecto.num_albaranes|pluralize:"es" }}</span>
+                    <span class="contador contador--grande">{{ proyecto.num_albaranes }} archivo{{ proyecto.num_albaranes|pluralize }}</span>
                     {% include "gestion/estado.html" %}
                     <span class="fila__flecha">{% include "gestion/icono.html" with nombre="siguiente" %}</span>
                 </a>

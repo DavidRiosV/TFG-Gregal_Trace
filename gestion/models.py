@@ -688,11 +688,14 @@ class Albaran(models.Model):
     archivo = models.FileField(upload_to=ruta_albaran)
     # Proveedor o número de albarán, para reconocerlo sin abrirlo
     descripcion = models.CharField(max_length=120, blank=True)
-    # Albarán de un proveedor o foto de la obra (antes, durante o después del trabajo)
+    # Albarán de un proveedor, informe en PDF o foto de la obra (antes, durante o después del trabajo).
+    # En la ficha salen separados y en este orden. Solo los albaranes se leen con Claude
     TIPOS = [
         ('ALB', 'Albarán'),
+        ('INF', 'Informe'),
         ('FOT', 'Foto de la obra'),
     ]
+    PLURALES = {'ALB': 'Albaranes', 'INF': 'Informes', 'FOT': 'Fotos de la obra'}
     tipo = models.CharField(max_length=3, choices=TIPOS, default='ALB')
     subido_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='albaranes')
     fecha = models.DateTimeField(auto_now_add=True)

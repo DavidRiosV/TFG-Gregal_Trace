@@ -49,7 +49,7 @@ def albaran_eliminar(request, pk):
         for apunte in apuntes:
             apunte.delete()
         texto = f' y sus {len(apuntes)} apuntes de material' if len(apuntes) > 1 else (' y su apunte de material' if apuntes else '')
-        messages.success(request, f'Albarán «{nombre}»{texto} eliminado.')
+        messages.success(request, f'{albaran.get_tipo_display()} «{nombre}»{texto} {"eliminada" if albaran.tipo == "FOT" else "eliminado"}.')
     return volver_al_albaran(request, albaran)
 
 
@@ -82,7 +82,7 @@ def lista_albaranes(request):
         proyectos = buscar_texto(proyectos, busqueda, 'nombre', 'cliente')
     if pide_previa(request):
         return previa(proyectos, lambda p: (
-            p.nombre, [p.cliente, f'{p.num_albaranes} {"albarán" if p.num_albaranes == 1 else "albaranes"}'],
+            p.nombre, [p.cliente, f'{p.num_albaranes} {"archivo" if p.num_albaranes == 1 else "archivos"}'],
             reverse('detalle_proyecto', args=[p.pk]) + '#albaranes'))
 
     hoy = date.today()
@@ -121,7 +121,7 @@ def albaran_leer(request, pk):
         if not lectura_activada():
             messages.error(request, 'La lectura automática de albaranes no está activada.')
         elif albaran.tipo != 'ALB':
-            messages.error(request, 'Las fotos de la obra no se leen.')
+            messages.error(request, 'Solo se leen los albaranes.')
         else:
             lanzar_lectura(albaran)
             messages.success(request, 'Leyendo el albarán. Recarga la página en unos segundos.')

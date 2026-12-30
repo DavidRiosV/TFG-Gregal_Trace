@@ -1,10 +1,11 @@
 """Ficha del proyecto y apuntes de horas y material: apuntar, editar, borrar y repetir; notas."""
 from datetime import date
+from itertools import groupby
 
 from django.contrib import messages
 from django.contrib.auth.decorators import permission_required
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import Case, Count, IntegerField, Sum, Value, When
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
@@ -13,8 +14,9 @@ from ..deshacer import borrar
 from ..economia import anios_de_proyecto, en_cuotas, estimado_y_real, material_por_clase, reparto_presupuesto, resumen
 from ..forms import AlbaranForm, CertificacionForm, CitaForm, ConsumoForm, EconomiaForm, EstimacionForm, GastoSubcontrataForm, HorasForm, IngresoForm, NotaForm
 from ..lector import lanzar_lecturas
-from ..models import Certificacion, Consumo, horas_texto, Ingreso, Material, Nota, precio_hora, Proyecto, puesto_ingeniero, Usuario
+from ..models import Albaran, Certificacion, Consumo, horas_texto, Ingreso, Material, Nota, precio_hora, Proyecto, puesto_ingeniero, Usuario
 from ..tipos import CUOTAS
+from .contactos import contacto_de_cliente
 from .comun import datos_menu, filtros_material, slug_del_tipo, url_con_filtros, volver_a
 from .listas import por_paginas
 from .previa import pide_previa, previa_material
@@ -100,11 +102,29 @@ def subir_albaranes(request, proyecto):
     lanzar_lecturas(subidos)
     if len(subidos) == 1:
         aviso = ' Se está leyendo para apuntar su material.' if subidos[0].lectura else ''
-        messages.success(request, f'Albarán «{subidos[0].descripcion or subidos[0].nombre_archivo()}» subido.{aviso}')
+        messages.success(request, f'{subidos[0].get_tipo_display()} «{subidos[0].descripcion or subidos[0].nombre_archivo()}» {"subida" if subidos[0].tipo == "FOT" else "subido"}.{aviso}')
     else:
         aviso = ' Se están leyendo para apuntar su material.' if subidos[0].lectura else ''
         messages.success(request, f'{len(subidos)} archivos subidos.{aviso}')
     return None, subidos
+
+
+def albaranes_por_tipo(proyecto):
+    """Los archivos de la ficha: primero los albaranes, luego los informes y al final las fotos; en cada
+    grupo, los últimos primero."""
+    orden = Case(*[When(tipo=codigo, then=Value(n)) for n, (codigo, _) in enumerate(Albaran.TIPOS)],
+                 default=Value(len(Albaran.TIPOS)), output_field=IntegerField())
+    return (proyecto.albaranes.select_related('subido_por').prefetch_related('lineas__material', 'lineas__propuesta')
+            .order_by(orden, '-fecha', '-id'))
+
+
+def grupos_de_albaranes(proyecto, pagina):
+    """Los archivos de esa página separados por tipo, cada grupo con su total (el de todas las páginas)."""
+    if not pagina:
+        return []
+    totales = dict(proyecto.albaranes.order_by().values_list('tipo').annotate(Count('pk')))
+    return [{'tipo': tipo, 'titulo': Albaran.PLURALES.get(tipo, 'Otros'), 'total': totales.get(tipo, 0), 'albaranes': list(suyos)}
+            for tipo, suyos in groupby(pagina, key=lambda a: a.tipo)]
 
 
 @permission_required('gestion.view_proyecto')
@@ -289,8 +309,7 @@ def detalle_proyecto(request, pk):
 
     apuntes = por_paginas(request, consumos, 'apuntes', APUNTES_POR_PAGINA, '#apuntes')
     notas = por_paginas(request, proyecto.notas.select_related('autor'), 'notas', NOTAS_POR_PAGINA, '#notas')
-    albaranes = por_paginas(request, proyecto.albaranes.select_related('subido_por').prefetch_related('lineas__material', 'lineas__propuesta'),
-                            'albaranes', ALBARANES_POR_PAGINA, '#albaranes')
+    albaranes = por_paginas(request, albaranes_por_tipo(proyecto), 'albaranes', ALBARANES_POR_PAGINA, '#albaranes')
     # El catálogo para las líneas por revisar (Oficina), solo si hay alguna: son miles de materiales
     por_revisar = request.user.has_perm('gestion.change_albaran') and any(a.lineas_por_revisar() for a in albaranes['pagina'])
 
@@ -316,6 +335,7 @@ def detalle_proyecto(request, pk):
         'notas': notas['pagina'].object_list,
         'paginas_albaranes': albaranes,
         'albaranes': albaranes['pagina'].object_list,
+        'grupos_albaranes': grupos_de_albaranes(proyecto, albaranes['pagina'].object_list),
         'materiales_albaran': (Material.objects.exclude(unidad='H').order_by('categoria__orden', 'categoria__nombre', 'nombre')
                                .values('pk', 'nombre', 'categoria__nombre') if por_revisar else []),
         # Citas: primero las que quedan; luego las pasadas, de la más reciente a la más antigua
@@ -326,6 +346,9 @@ def detalle_proyecto(request, pk):
         'seccion': slug_volver or 'urgencias',
     }
     contexto.update(filtros)
+    # Mantenimientos: a quién llamar. Solo Oficina, como el apartado Contactos
+    if proyecto.tipo == 'MAN' and request.user.has_perm('gestion.change_material'):
+        contexto['contacto_cliente'] = contacto_de_cliente(proyecto)
     # Pestaña Balance y «Coste total» de arriba: gastado (material, trabajadores y subcontratas), ingreso,
     # presupuesto y beneficio. Solo Oficina (los operarios no ven precios)
     if request.user.has_perm('gestion.change_material'):
