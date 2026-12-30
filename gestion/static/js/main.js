@@ -686,13 +686,16 @@ document.querySelectorAll("[data-unidades]").forEach(function (zona) {
         var casilla = celda.parentNode.querySelector("input[name='stock']");
         return { celda: celda, casilla: casilla, precio: Number(celda.dataset.precio) || 0, tipo: celda.dataset.tipo };
     });
-    function unidades(fila) { return Math.max(0, Number(fila.casilla.value) || 0); }
+    function unidades(valor) { return Math.max(0, Number(valor) || 0); }
+    var suma = resumen.querySelector("[data-valor-total]");
     function pintar() {
-        var total = 0, tipos = {}, cambiadas = false;
+        // En la página solo están 50: a la suma de todo, que viene del servidor, se le añade lo que cambia aquí
+        var cambio = 0, tipos = {}, cambiadas = false;
         filas.forEach(function (fila) {
-            var valor = fila.precio * unidades(fila);
-            total += valor;
-            tipos[fila.tipo] = (tipos[fila.tipo] || 0) + valor;
+            var valor = fila.precio * unidades(fila.casilla.value);
+            var suyo = valor - fila.precio * unidades(fila.casilla.defaultValue);
+            cambio += suyo;
+            tipos[fila.tipo] = (tipos[fila.tipo] || 0) + suyo;
             var cambiada = fila.casilla.value !== fila.casilla.defaultValue;
             cambiadas = cambiadas || cambiada;
             if (cambiada || fila.celda.classList.contains("tabla__valor--sin-guardar")) {
@@ -701,8 +704,10 @@ document.querySelectorAll("[data-unidades]").forEach(function (zona) {
                 fila.celda.title = cambiada ? "Sin guardar: pulsa ✓" : "";
             }
         });
-        resumen.querySelector("[data-valor-total]").textContent = euros(total);
-        resumen.querySelectorAll("[data-valor-tipo]").forEach(function (suma) { suma.textContent = euros(tipos[suma.dataset.valorTipo] || 0); });
+        suma.textContent = euros(Number(suma.dataset.valorTotal) + cambio);
+        resumen.querySelectorAll("[data-valor-tipo]").forEach(function (tipo) {
+            tipo.textContent = euros(Number(tipo.dataset.importe) + (tipos[tipo.dataset.valorTipo] || 0));
+        });
         resumen.querySelector("[data-valor-aviso]").hidden = !cambiadas;
     }
     tabla.addEventListener("input", function (evento) { if (evento.target.name === "stock") { pintar(); } });

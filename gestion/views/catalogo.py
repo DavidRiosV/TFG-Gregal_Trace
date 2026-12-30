@@ -12,7 +12,7 @@ from django.views.decorators.http import require_POST
 from ..forms import CampoHoraForm, CategoriaForm, MaterialForm, PuestoForm, TarifaForm, TipoForm
 from ..models import buscar_materiales, CampoHora, Categoria, Material, puesto_ingeniero, puestos_de_horas, PUESTO_SUBCONTRATA, sin_tildes, TarifaHora, Tipo
 from .comun import datos_menu, proveedores_existentes
-from .listas import desplegables, filtrar_lista, filtros_lista, ordenar_lista, url_cambiando
+from .listas import desplegables, filtrar_lista, filtros_lista, ordenar_lista, paginar, url_cambiando
 from .previa import euros, pide_previa, previa
 
 
@@ -60,7 +60,6 @@ def lista_materiales(request):
                                              reverse('material_editar', args=[m.pk])))
 
     contexto = {
-        'materiales': materiales,
         'busqueda': busqueda,
         'clase_actual': clase,
         'botones_clase': botones_clase,
@@ -71,7 +70,7 @@ def lista_materiales(request):
         'nav_tipos': datos_menu(),
         'seccion': 'materiales',
     }
-    contexto.update(filtros | orden | desplegables(encontrados, filtros))
+    contexto.update(paginar(request, materiales) | filtros | orden | desplegables(encontrados, filtros))
     return render(request, 'gestion/lista_materiales.html', contexto)
 
 

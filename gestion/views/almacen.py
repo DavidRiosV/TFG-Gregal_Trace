@@ -12,7 +12,7 @@ from django.views.decorators.http import require_POST
 
 from ..models import buscar_materiales, Material
 from .comun import datos_menu
-from .listas import desplegables, filtrar_lista, filtros_lista, ordenar_lista, url_cambiando
+from .listas import desplegables, filtrar_lista, filtros_lista, ordenar_lista, paginar, url_cambiando
 from .previa import pide_previa, previa
 from .proveedores import filtro_proveedor, poner_proveedores
 
@@ -88,7 +88,6 @@ def almacen(request):
         materiales = poner_proveedores(materiales, precios, proveedor, orden['orden_actual'])
 
     contexto = {
-        'materiales': materiales,
         'busqueda': busqueda,
         'hay_actual': hay,
         'botones_hay': botones_hay,
@@ -101,7 +100,7 @@ def almacen(request):
     }
     if es_oficina:
         contexto['valor'] = valor_del_almacen(request, materiales)
-    contexto.update(filtros | orden | de_proveedores | desplegables(encontrados, filtros))
+    contexto.update(paginar(request, materiales) | filtros | orden | de_proveedores | desplegables(encontrados, filtros))
     return render(request, 'gestion/almacen.html', contexto)
 
 

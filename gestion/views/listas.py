@@ -1,6 +1,7 @@
 """Lo que comparten las listas: «Ordenar por» y, en Precios y Almacén, los desplegables de familia y tipo."""
 from urllib.parse import urlencode
 
+from django.core.paginator import Paginator
 from django.db.models import Case, Count, F, Value, When
 
 from ..models import Categoria, Tipo
@@ -8,8 +9,9 @@ from .comun import filtros_material
 
 
 def url_cambiando(request, **cambios):
-    # La URL actual (?categoria=...&q=...) cambiando solo algunos parámetros; los vacíos se quitan
-    parametros = request.GET.dict()
+    # La URL actual (?categoria=...&q=...) cambiando solo algunos parámetros; los vacíos se quitan.
+    # Con otro filtro u otro orden se empieza por la primera página
+    parametros = request.GET.dict() | {'pagina': ''}
     parametros.update(cambios)
     parametros = {clave: valor for clave, valor in parametros.items() if valor}
     return '?' + urlencode(parametros)
@@ -84,6 +86,17 @@ def ordenar_lista(request, materiales, con_precio=True, con_total=False):
     if orden not in ORDENES or orden.lstrip('-') not in campos:
         orden = 'familia'
     return materiales.order_by(*ORDENES[orden]), datos_orden(request, opciones, orden, SENTIDOS)
+
+
+# Materiales por página: con la lista entera (900), Almacén pesaba 3,4 MB y el navegador se quedaba congelado
+POR_PAGINA = 50
+
+
+def paginar(request, materiales):
+    """La página ?pagina=... de la lista y lo que necesita paginas.html."""
+    pagina = Paginator(materiales, POR_PAGINA).get_page(request.GET.get('pagina'))
+    base = url_cambiando(request)
+    return {'materiales': pagina.object_list, 'pagina': pagina, 'base_paginas': base + ('&' if len(base) > 1 else '') + 'pagina='}
 
 
 def filtros_lista(request):

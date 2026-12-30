@@ -40,7 +40,7 @@
         </nav>
     </div>
     <p class="barra-herramientas__total barra-herramientas__total--fila">
-        {{ materiales|length }} material{{ materiales|length|pluralize:"es" }}
+        {{ pagina.paginator.count }} material{{ pagina.paginator.count|pluralize:"es" }}
         · {{ texto_orden }}{% if con_filtros %} · <a href="{{ url_sin_filtros }}">Quitar filtros</a>{% endif %}
     </p>
 
@@ -92,6 +92,7 @@
                 </tbody>
             </table>
         </div>
+        {% include "gestion/paginas.html" %}
     {% else %}
         <div class="vacio">
             {% if busqueda %}

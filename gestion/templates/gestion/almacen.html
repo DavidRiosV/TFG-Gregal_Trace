@@ -19,7 +19,7 @@
 <details class="panel valor-almacen" data-valor-almacen open>
     <summary class="valor-almacen__cabecera">
         <span class="valor-almacen__titulo">{% if con_filtros %}Valor de lo filtrado{% else %}Valor del almacén{% endif %}</span>
-        <strong class="valor-almacen__total" data-valor-total>{{ valor.total|floatformat:"2g" }} €</strong>
+        <strong class="valor-almacen__total" data-valor-total="{{ valor.total|stringformat:"s" }}">{{ valor.total|floatformat:"2g" }} €</strong>
         <span class="valor-almacen__plegar">Por tipo</span>
     </summary>
     {% if valor.tipos %}
@@ -28,7 +28,7 @@
                 <li>
                     {% if tipo.url %}<a href="{{ tipo.url }}" class="valor-tipo">{% else %}<span class="valor-tipo">{% endif %}
                         <span class="valor-tipo__nombre">{{ tipo.nombre }}<span class="valor-tipo__n">{{ tipo.n }} material{{ tipo.n|pluralize:"es" }}</span></span>
-                        <span class="valor-tipo__total" data-valor-tipo="{{ tipo.pk }}">{{ tipo.total|floatformat:"2g" }} €</span>
+                        <span class="valor-tipo__total" data-valor-tipo="{{ tipo.pk }}" data-importe="{{ tipo.total|stringformat:"s" }}">{{ tipo.total|floatformat:"2g" }} €</span>
                     {% if tipo.url %}</a>{% else %}</span>{% endif %}
                 </li>
             {% endfor %}
@@ -57,7 +57,7 @@
         </nav>
     </div>
     <p class="barra-herramientas__total barra-herramientas__total--fila">
-        {{ materiales|length }} material{{ materiales|length|pluralize:"es" }}{% if hay_actual == 'si' %} con unidades{% elif hay_actual == 'no' %} sin unidades{% endif %} · {{ texto_orden }}{% if con_filtros %} · <a href="{{ url_sin_filtros }}">Quitar filtros</a>{% endif %}
+        {{ pagina.paginator.count }} material{{ pagina.paginator.count|pluralize:"es" }}{% if hay_actual == 'si' %} con unidades{% elif hay_actual == 'no' %} sin unidades{% endif %} · {{ texto_orden }}{% if con_filtros %} · <a href="{{ url_sin_filtros }}">Quitar filtros</a>{% endif %}
     </p>
 
     {% if materiales %}
@@ -132,6 +132,7 @@
                 </tbody>
             </table>
         </div>
+        {% include "gestion/paginas.html" %}
         {% if perms.gestion.change_material %}<datalist id="proveedores">{% for proveedor in proveedores %}<option value="{{ proveedor }}">{% endfor %}</datalist>{% endif %}
     {% else %}
         <div class="vacio">
