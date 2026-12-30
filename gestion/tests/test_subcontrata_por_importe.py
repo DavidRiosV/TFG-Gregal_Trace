@@ -41,7 +41,7 @@ class SubcontrataPorImporte(PruebaBase):
         TarifaHora.objects.create(puesto=self.puesto, campo=self.electricidad, precio=Decimal('50'))
         precios = self.client.get(reverse('precios_horas')).context
         self.assertNotIn(self.puesto, precios['puestos'])
-        self.assertFalse(precios['tarifas'].filter(puesto=self.puesto).exists())
+        self.assertNotIn(self.puesto, [fila['puesto'] for fila in precios['filas']])
         self.assertFalse(PuestoForm({'nombre': 'Subcontrata', 'precio': '50'}).is_valid())
 
     def test_las_horas_antiguas_siguen_contando_y_se_corrigen(self):

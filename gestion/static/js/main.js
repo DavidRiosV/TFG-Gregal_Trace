@@ -739,3 +739,26 @@ document.querySelectorAll("[data-estimar]").forEach(function (formulario) {
     formulario.addEventListener("input", pintar);
     pintar();
 });
+
+// Precios de las horas: se marca lo que se ha cambiado, el botón dice cuántos son y el gris sigue al precio base
+(function () {
+    var formulario = document.querySelector("[data-tarifas]");
+    if (!formulario) { return; }
+    var boton = formulario.querySelector("button[type=submit]");
+    var casillas = Array.from(formulario.querySelectorAll(".tarifas input"));
+    function pintar() {
+        var cambios = 0;
+        casillas.forEach(function (casilla) {
+            var cambiada = casilla.value.trim() !== casilla.defaultValue;
+            casilla.classList.toggle("tarifas__cambiada", cambiada);
+            cambios += cambiada;
+            if ("base" in casilla.dataset) {
+                casilla.closest("tr").querySelectorAll("input[placeholder]").forEach(function (otra) { otra.placeholder = casilla.value; });
+            }
+        });
+        boton.textContent = cambios ? "Guardar " + cambios + (cambios === 1 ? " cambio" : " cambios") : "Guardar cambios";
+    }
+    formulario.addEventListener("input", pintar);
+    formulario.addEventListener("focusin", function (evento) { if (evento.target.matches(".tarifas input")) { evento.target.select(); } });
+    window.addEventListener("pageshow", pintar);
+})();

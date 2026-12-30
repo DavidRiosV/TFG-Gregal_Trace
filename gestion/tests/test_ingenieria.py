@@ -79,7 +79,7 @@ class IngenieriaTests(PruebaBase):
         self.assertNotContains(self.client.get(self.ficha), 'está a 0 €')
         Material.objects.filter(pk=self.puesto.pk).update(precio=0)
         self.assertContains(self.client.get(self.ficha), 'está a 0 €')
-        self.assertContains(self.client.get(reverse('precios_horas')), 'Hora de ingeniero')
+        self.assertContains(self.client.get(reverse('precios_horas')), 'Un solo precio, en los trabajos de Ingeniería')
         self.assertContains(self.client.get(reverse('material_editar', args=[self.puesto.pk])), 'Hora Ingeniero')
 
     def test_el_puesto_no_sale_en_las_obras(self):

@@ -608,14 +608,6 @@ class CampoHoraForm(forms.ModelForm):
         return nombre
 
 
-class TarifaForm(forms.Form):
-    """Precio de una hora para la combinación puesto + campo elegida."""
-    puesto = forms.ModelChoiceField(queryset=Material.objects.filter(unidad='H'), widget=forms.HiddenInput())
-    campo = forms.ModelChoiceField(queryset=CampoHora.objects.all(), widget=forms.HiddenInput())
-    precio = forms.DecimalField(label='Precio por hora (€)', max_digits=8, decimal_places=2, min_value=0,
-                                widget=forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'inputmode': 'decimal'}))
-
-
 # ---------------------------------------------------------------------------
 # Empleados (Oficina): alta, edición y baja de oficiales y peones
 # ---------------------------------------------------------------------------

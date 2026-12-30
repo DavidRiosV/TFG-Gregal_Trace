@@ -2,15 +2,17 @@
 from decimal import Decimal, InvalidOperation
 from urllib.parse import urlencode
 
+from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import permission_required
+from django.db import transaction
 from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from ..forms import CampoHoraForm, CategoriaForm, MaterialForm, PuestoForm, TarifaForm, TipoForm
-from ..models import buscar_materiales, CampoHora, Categoria, Material, puesto_ingeniero, puestos_de_horas, PUESTO_SUBCONTRATA, sin_tildes, TarifaHora, Tipo
+from ..forms import CampoHoraForm, CategoriaForm, MaterialForm, PuestoForm, TipoForm
+from ..models import buscar_materiales, CampoHora, Categoria, Material, puesto_ingeniero, puestos_de_horas, sin_tildes, TarifaHora, Tipo
 from .comun import datos_menu, proveedores_existentes
 from .listas import desplegables, filtrar_lista, filtros_lista, ordenar_lista, paginar, url_cambiando
 from .previa import euros, pide_previa, previa
@@ -309,43 +311,62 @@ def tipo_eliminar(request, pk):
 
 
 # ---------------------------------------------------------------------------
-# Precios horas (Oficina): el precio de una hora depende del puesto (Oficial, Peón...)
-# y del campo (Electricidad, Fontanería...). Aquí se crean puestos y campos y se fija
-# el precio de cada combinación.
+# Precios de las horas (Oficina): el precio de una hora depende del puesto (Oficial, Peón...) y del campo
+# (Electricidad, Fontanería...). Se ven y se cambian todos en una tabla: puestos en filas, campos en columnas.
 # ---------------------------------------------------------------------------
-def elegido(consulta, datos, nombre):
-    """Objeto elegido en la URL (?puesto=3) o en el formulario enviado; None si no llega o no existe."""
-    valor = datos.get(nombre, '')
-    return consulta.filter(pk=valor).first() if valor.isdigit() else None
+def tabla_de_horas(puestos, campos, enviado=None):
+    """Una fila por puesto con su precio base y una casilla por campo. Con el formulario enviado, cada casilla
+    lleva lo que se ha escrito, el precio leído («nuevo») y si está mal."""
+    tarifas = {(t.puesto_id, t.campo_id): t.precio for t in TarifaHora.objects.all()}
+    lector = forms.DecimalField(max_digits=8, decimal_places=2, min_value=0, required=False)
+
+    def casilla(nombre, precio, obligatoria=False, **mas):
+        datos = {'nombre': nombre, 'antes': precio, 'nuevo': precio, 'mal': False, 'valor': '' if precio is None else f'{precio:.2f}'.replace('.', ',')}
+        if enviado is not None and nombre in enviado:
+            datos['valor'] = enviado[nombre]
+            try:
+                datos['nuevo'] = lector.clean(enviado[nombre].strip().replace(',', '.'))
+                datos['mal'] = obligatoria and datos['nuevo'] is None
+            except forms.ValidationError:
+                datos['mal'] = True
+        return datos | mas
+
+    # El ingeniero no va por campos: un solo precio, el de los trabajos de Ingeniería
+    return [{'puesto': puesto, 'base': casilla(f'base_{puesto.pk}', puesto.precio, obligatoria=True),
+             'casillas': [casilla(f'precio_{puesto.pk}_{campo.pk}', tarifas.get((puesto.pk, campo.pk)), campo=campo)
+                          for campo in campos if not puesto.es_ingeniero()]}
+            for puesto in [*puestos, puesto_ingeniero()]]
 
 
-def url_precios(puesto=None, campo=None):
-    """Dirección de Precios horas con el puesto y el campo elegidos."""
-    parametros = {}
-    if puesto:
-        parametros['puesto'] = puesto.pk
-    if campo:
-        parametros['campo'] = campo.pk
-    url = reverse('precios_horas')
-    return url + ('?' + urlencode(parametros) if parametros else '') + '#fijar'
+def guardar_precios_horas(filas):
+    """Guarda las casillas que han cambiado y devuelve cuántas son. Vacía: ese campo usa el precio base del puesto."""
+    cambiados = 0
+    with transaction.atomic():
+        for fila in filas:
+            puesto, base = fila['puesto'], fila['base']
+            if base['nuevo'] != base['antes']:
+                puesto.precio = base['nuevo']
+                puesto.save(update_fields=['precio'])
+                cambiados += 1
+            for casilla in fila['casillas']:
+                if casilla['nuevo'] == casilla['antes']:
+                    continue
+                cambiados += 1
+                if casilla['nuevo'] is None:
+                    TarifaHora.objects.filter(puesto=puesto, campo=casilla['campo']).delete()
+                else:
+                    TarifaHora.objects.update_or_create(puesto=puesto, campo=casilla['campo'], defaults={'precio': casilla['nuevo']})
+    return cambiados
 
 
 @permission_required('gestion.change_material')
 def precios_horas(request):
     puestos = puestos_de_horas().annotate(num_apuntes=Count('consumos'))
     campos = CampoHora.objects.annotate(num_apuntes=Count('consumos'))
-    puesto = elegido(puestos, request.GET, 'puesto')
-    campo = elegido(campos, request.GET, 'campo')
-    tarifa = TarifaHora.objects.filter(puesto=puesto, campo=campo).first() if puesto and campo else None
-
     formulario_puesto = PuestoForm()
     formulario_campo = CampoHoraForm()
-    formulario_tarifa = TarifaForm(initial={
-        'puesto': puesto,
-        'campo': campo,
-        'precio': tarifa.precio if tarifa else (puesto.precio if puesto else None),
-    })
-    # Qué bloque abrir al volver con errores
+    filas = None
+    # Qué formulario abrir al volver con errores
     abierto = ''
 
     if request.method == 'POST':
@@ -365,45 +386,35 @@ def precios_horas(request):
                     precio=formulario_puesto.cleaned_data['precio'],
                 )
                 messages.success(request, f'Puesto «{nuevo.nombre_puesto()}» creado.')
-                return redirect(url_precios(nuevo, campo))
+                return redirect('precios_horas')
             abierto = 'puesto'
         elif accion == 'campo':
             formulario_campo = CampoHoraForm(request.POST)
             if formulario_campo.is_valid():
                 nuevo = formulario_campo.save()
-                messages.success(request, f'Campo «{nuevo.nombre}» creado.')
-                return redirect(url_precios(puesto, nuevo))
+                messages.success(request, f'Campo «{nuevo.nombre}» creado. Pon sus precios en la tabla.')
+                return redirect('precios_horas')
             abierto = 'campo'
-        elif accion == 'tarifa':
-            formulario_tarifa = TarifaForm(request.POST)
-            if formulario_tarifa.is_valid():
-                datos = formulario_tarifa.cleaned_data
-                # update_or_create: si la combinación ya tenía precio se cambia; si no, se crea
-                tarifa, creada = TarifaHora.objects.update_or_create(
-                    puesto=datos['puesto'], campo=datos['campo'], defaults={'precio': datos['precio']},
-                )
-                accion_texto = 'fijado' if creada else 'actualizado'
-                precio_texto = f'{tarifa.precio:.2f}'.replace('.', ',')
-                messages.success(request, f'Precio {accion_texto}: {tarifa.puesto.nombre_puesto()} · {tarifa.campo.nombre}, {precio_texto} €/h.')
-                return redirect(url_precios(tarifa.puesto, tarifa.campo))
-            # Con errores se sigue mostrando la combinación que se estaba fijando
-            puesto = puesto or elegido(puestos, request.POST, 'puesto')
-            campo = campo or elegido(campos, request.POST, 'campo')
+        elif accion == 'precios':
+            filas = tabla_de_horas(puestos, campos, request.POST)
+            if any(casilla['mal'] for fila in filas for casilla in [fila['base'], *fila['casillas']]):
+                messages.error(request, 'No se ha guardado nada: revisa las casillas en rojo. '
+                                        'Cada precio va en euros, con dos decimales como mucho, y el precio base no puede faltar.')
+            else:
+                n = guardar_precios_horas(filas)
+                if n:
+                    messages.success(request, '1 precio cambiado.' if n == 1 else f'{n} precios cambiados.')
+                else:
+                    messages.info(request, 'No había ningún precio cambiado.')
+                return redirect('precios_horas')
 
-    tarifas = TarifaHora.objects.exclude(puesto__nombre__istartswith=PUESTO_SUBCONTRATA).select_related('puesto', 'campo')
     return render(request, 'gestion/precios_horas.html', {
-        'puesto_ingeniero': puesto_ingeniero(),   # no lleva campo: un solo precio
+        'filas': filas or tabla_de_horas(puestos, campos),
         'puestos': puestos,
         'campos': campos,
-        'puesto_actual': puesto,
-        'campo_actual': campo,
-        'tarifa_actual': tarifa,
         'formulario_puesto': formulario_puesto,
         'formulario_campo': formulario_campo,
-        'formulario_tarifa': formulario_tarifa,
         'abierto': abierto,
-        'tarifas': tarifas,
-        'combinaciones_sin_precio': puestos.count() * campos.count() - tarifas.count(),
         'seccion': 'precios_horas',
         'nav_tipos': datos_menu(),
     })
@@ -421,7 +432,7 @@ def puesto_eliminar(request, pk):
             nombre = puesto.nombre_puesto()
             puesto.delete()   # sus precios por campo se borran con él (CASCADE)
             messages.success(request, f'Puesto «{nombre}» eliminado.')
-    return redirect(reverse('precios_horas') + '#fijar')
+    return redirect('precios_horas')
 
 
 @permission_required('gestion.change_material')
@@ -437,14 +448,4 @@ def campo_hora_eliminar(request, pk):
             nombre = campo.nombre
             campo.delete()
             messages.success(request, f'Campo «{nombre}» eliminado.')
-    return redirect(reverse('precios_horas') + '#fijar')
-
-
-@permission_required('gestion.change_material')
-def tarifa_eliminar(request, pk):
-    tarifa = get_object_or_404(TarifaHora.objects.select_related('puesto', 'campo'), pk=pk)
-    if request.method == 'POST':
-        texto = f'{tarifa.puesto.nombre_puesto()} · {tarifa.campo.nombre}'
-        tarifa.delete()
-        messages.success(request, f'Precio de {texto} quitado. Esas horas usarán el precio base del puesto.')
-    return redirect(reverse('precios_horas') + '#precios')
+    return redirect('precios_horas')
