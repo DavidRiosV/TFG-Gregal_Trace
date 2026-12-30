@@ -13,7 +13,7 @@ from .. import clasificador
 from ..forms import agrupar_por_tipo, MaterialAlbaranForm
 from ..lector import apuntar, asignar_obra, lanzar_lectura, lectura_activada
 from ..models import Albaran, buscar_texto, Categoria, LineaAlbaran, Material, Proyecto
-from .comun import datos_menu, TIPOS
+from .comun import datos_menu, TIPOS, volver_a
 from .listas import por_paginas
 from .previa import pide_previa, previa
 
@@ -50,7 +50,7 @@ def albaran_eliminar(request, pk):
             apunte.delete()
         texto = f' y sus {len(apuntes)} apuntes de material' if len(apuntes) > 1 else (' y su apunte de material' if apuntes else '')
         messages.success(request, f'Albarán «{nombre}»{texto} eliminado.')
-    return volver_al_albaran(albaran)
+    return volver_al_albaran(request, albaran)
 
 
 @permission_required('gestion.change_albaran')
@@ -106,11 +106,11 @@ def lista_albaranes(request):
     } | paginas)
 
 
-def volver_al_albaran(albaran):
+def volver_al_albaran(request, albaran):
     # A la ficha de su trabajo o, si aún no tiene obra, a la lista de albaranes sin obra
     if not albaran.proyecto_id:
-        return redirect(reverse('lista_albaranes') + '#sin-obra')
-    return redirect(reverse('detalle_proyecto', args=[albaran.proyecto_id]) + '#albaranes')
+        return volver_a(request, reverse('lista_albaranes') + '#sin-obra')
+    return volver_a(request, reverse('detalle_proyecto', args=[albaran.proyecto_id]) + '#albaranes')
 
 
 @permission_required('gestion.change_albaran')
@@ -125,7 +125,7 @@ def albaran_leer(request, pk):
         else:
             lanzar_lectura(albaran)
             messages.success(request, 'Leyendo el albarán. Recarga la página en unos segundos.')
-    return volver_al_albaran(albaran)
+    return volver_al_albaran(request, albaran)
 
 
 def responder_linea(request, linea, texto, error=False, otras=(), **datos):
@@ -140,7 +140,7 @@ def responder_linea(request, linea, texto, error=False, otras=(), **datos):
         messages.error(request, texto)
     else:
         messages.success(request, texto)
-    return volver_al_albaran(linea.albaran)
+    return volver_al_albaran(request, linea.albaran)
 
 
 @permission_required('gestion.change_albaran')
@@ -148,7 +148,7 @@ def linea_albaran_apuntar(request, pk):
     # Oficina elige el material de una línea que no se había reconocido y se apunta
     linea = get_object_or_404(LineaAlbaran.objects.select_related('albaran__proyecto'), pk=pk, estado='REV')
     if request.method != 'POST':
-        return volver_al_albaran(linea.albaran)
+        return volver_al_albaran(request, linea.albaran)
     elegido = request.POST.get('material', '')
     material = Material.objects.exclude(unidad='H').filter(pk=elegido).first() if elegido.isdigit() else None
     if not linea.albaran.proyecto_id:
@@ -177,7 +177,7 @@ def linea_albaran_crear_material(request, pk):
     # con el material ya elegido, por si además se quiere apuntar
     linea = get_object_or_404(LineaAlbaran.objects.select_related('albaran__proyecto'), pk=pk, estado='REV')
     if request.method != 'POST':
-        return volver_al_albaran(linea.albaran)
+        return volver_al_albaran(request, linea.albaran)
     # Sin JavaScript solo llega el botón: el nombre y el precio del albarán, en la familia Otros
     datos = request.POST if 'nombre' in request.POST else {
         'nombre': ' '.join(linea.texto.split())[:100], 'precio': linea.precio or 0,
@@ -208,7 +208,7 @@ def linea_albaran_descartar(request, pk):
     # Una línea que no es material de la obra (portes, algo devuelto...): no se apunta
     linea = get_object_or_404(LineaAlbaran.objects.select_related('albaran'), pk=pk, estado='REV')
     if request.method != 'POST':
-        return volver_al_albaran(linea.albaran)
+        return volver_al_albaran(request, linea.albaran)
     linea.estado = 'DES'
     linea.save(update_fields=['estado'])
     return responder_linea(request, linea, f'Línea «{linea.texto}» descartada.')
@@ -222,8 +222,8 @@ def albaran_asignar(request, pk):
         proyecto = Proyecto.objects.filter(pk=request.POST.get('proyecto') or None).first()
         if not proyecto:
             messages.error(request, 'Elige el trabajo.')
-            return volver_al_albaran(albaran)
+            return volver_al_albaran(request, albaran)
         apuntadas = asignar_obra(albaran, proyecto)
         aviso = f' Se han apuntado {apuntadas} líneas de material.' if apuntadas else ''
         messages.success(request, f'Albarán asignado a {proyecto.nombre}.{aviso}')
-    return volver_al_albaran(albaran)
+    return volver_al_albaran(request, albaran)

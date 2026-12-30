@@ -15,7 +15,7 @@ from ..forms import AlbaranForm, CertificacionForm, CitaForm, ConsumoForm, Econo
 from ..lector import lanzar_lecturas
 from ..models import Certificacion, Consumo, horas_texto, Ingreso, Material, Nota, precio_hora, Proyecto, puesto_ingeniero, Usuario
 from ..tipos import CUOTAS
-from .comun import datos_menu, filtros_material, slug_del_tipo, url_con_filtros
+from .comun import datos_menu, filtros_material, slug_del_tipo, url_con_filtros, volver_a
 from .listas import por_paginas
 from .previa import pide_previa, previa_material
 from .subcontratas import guardar_gasto
@@ -437,7 +437,7 @@ def consumo_editar(request, pk):
                 if consumo.del_almacen:
                     texto += ' ' + existencias.lo_que_queda(consumo.material)
                 messages.success(request, texto)
-                return redirect('detalle_proyecto', pk=consumo.proyecto.pk)
+                return volver_a(request, reverse('detalle_proyecto', args=[consumo.proyecto.pk]))
     else:
         if es_horas:
             formulario = HorasForm(instance=consumo, puesto_fijo=puesto_fijo)
@@ -516,7 +516,7 @@ def nota_eliminar(request, pk):
             borrar(request, nota, 'Observación eliminada.')
         else:
             messages.error(request, 'Solo puedes eliminar tus propias observaciones.')
-    return redirect(reverse('detalle_proyecto', args=[nota.proyecto.pk]) + '#notas')
+    return volver_a(request, reverse('detalle_proyecto', args=[nota.proyecto.pk]) + '#notas')
 
 
 @permission_required('gestion.change_material')
@@ -528,7 +528,7 @@ def economia_eliminar(request, modelo, pk):
     dato = get_object_or_404(clase, pk=pk)
     if request.method == 'POST':
         borrar(request, dato, 'Apunte económico borrado.')
-    return redirect(reverse('detalle_proyecto', args=[dato.proyecto_id]) + '#economia')
+    return volver_a(request, reverse('detalle_proyecto', args=[dato.proyecto_id]) + '#economia')
 
 
 @permission_required('gestion.view_proyecto')

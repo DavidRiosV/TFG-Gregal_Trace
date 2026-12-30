@@ -11,7 +11,7 @@ from django.urls import reverse
 from ..deshacer import borrar
 from ..forms import GastoSubcontrataForm, SubcontrataForm
 from ..models import GastoSubcontrata, Proyecto, sin_tildes, Subcontrata
-from .comun import datos_menu
+from .comun import datos_menu, volver_a
 from .listas import por_paginas
 from .previa import euros, pide_previa, previa
 
@@ -160,4 +160,4 @@ def subcontrata_eliminar(request, pk):
             messages.error(request, f'«{subcontrata.nombre}» no se puede eliminar porque tiene gastos apuntados.')
         else:
             borrar(request, subcontrata, f'Subcontrata «{subcontrata.nombre}» eliminada.')
-    return redirect('contactos', 'subcontratas')
+    return volver_a(request, reverse('contactos', args=['subcontratas']))

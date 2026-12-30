@@ -14,7 +14,7 @@ from django.views.decorators.http import require_POST
 from ..deshacer import borrar
 from ..forms import CampoHoraForm, CategoriaForm, MaterialForm, PuestoForm, TipoForm
 from ..models import buscar_materiales, CampoHora, Categoria, Material, puesto_ingeniero, puestos_de_horas, sin_tildes, TarifaHora, Tipo
-from .comun import datos_menu, guardado, proveedores_existentes
+from .comun import datos_menu, guardado, proveedores_existentes, volver_a
 from .listas import desplegables, filtrar_lista, filtros_lista, ordenar_lista, paginar, url_cambiando
 from .previa import euros, pide_previa, previa
 
@@ -109,7 +109,7 @@ def material_editar(request, pk):
         if formulario.is_valid():
             formulario.save()
             messages.success(request, f'Material «{material.nombre}» actualizado.')
-            return redirect(reverse('lista_materiales') + f'?categoria={material.categoria_id}')
+            return volver_a(request, reverse('lista_materiales') + f'?categoria={material.categoria_id}')
     else:
         formulario = MaterialForm(instance=material)
 
@@ -156,7 +156,7 @@ def material_eliminar(request, pk):
             messages.error(request, f'«{material.nombre}» no se puede eliminar porque se ha usado en {num_apuntes} apuntes. Puedes cambiarle el nombre o el precio.')
         else:
             borrar(request, material, f'Material «{material.nombre}» eliminado.')
-    return redirect(reverse('lista_materiales') + f'?categoria={material.categoria_id}')
+    return volver_a(request, reverse('lista_materiales') + f'?categoria={material.categoria_id}')
 
 
 # ---------------------------------------------------------------------------
@@ -275,7 +275,7 @@ def tipo_editar(request, pk):
             # Si el tipo cambia de familia, sus materiales cambian con él (update: una sola consulta)
             tipo.materiales.exclude(categoria=tipo.categoria).update(categoria=tipo.categoria)
             messages.success(request, f'Tipo «{tipo.nombre}» actualizado.')
-            return redirect(reverse('lista_tipos') + f'?categoria={tipo.categoria_id}')
+            return volver_a(request, reverse('lista_tipos') + f'?categoria={tipo.categoria_id}')
     else:
         formulario = TipoForm(instance=tipo)
     return render(request, 'gestion/catalogo_form.html', {
@@ -297,7 +297,7 @@ def tipo_eliminar(request, pk):
         num = tipo.materiales.count()
         aviso = f' {num} materiales se han quedado sin tipo.' if num else ''
         borrar(request, tipo, f'Tipo «{tipo.nombre}» eliminado.{aviso}')
-    return redirect('lista_tipos')
+    return volver_a(request, reverse('lista_tipos'))
 
 
 # ---------------------------------------------------------------------------

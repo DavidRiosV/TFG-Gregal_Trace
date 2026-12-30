@@ -11,7 +11,7 @@ from django.urls import reverse
 
 from ..forms import ProyectoForm, UrgenciaForm
 from ..models import buscar_texto, Cita, Proyecto
-from .comun import clientes_existentes, datos_menu, slug_del_tipo, TIPOS
+from .comun import clientes_existentes, datos_menu, slug_del_tipo, TIPOS, volver_a
 from .listas import url_cambiando
 from .orden_trabajos import ordenar_trabajos, poner_importes
 from .previa import fila_trabajo, pide_previa, previa
@@ -182,7 +182,7 @@ def proyecto_eliminar(request, pk):
     messages.success(request, f'«{nombre}» eliminado.')
 
     if slug:
-        return redirect('lista_proyectos', tipo=slug)
+        return volver_a(request, reverse('lista_proyectos', args=[slug]))
     # Si no tiene apartado es que era una urgencia
     return redirect('urgencias')
 

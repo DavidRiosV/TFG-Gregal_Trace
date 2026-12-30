@@ -13,7 +13,7 @@ from django.urls import reverse
 from ..deshacer import borrar
 from ..forms import ContactoForm, SubcontrataForm
 from ..models import clave_nombre, Contacto, Material, PrecioProveedor, Proyecto, sin_tildes, Subcontrata
-from .comun import datos_menu
+from .comun import datos_menu, volver_a
 from .listas import por_paginas
 from .previa import pide_previa, previa
 from .proveedores import precios_por_material
@@ -229,7 +229,7 @@ def contacto_editar(request, pk):
         # Si no, los trabajos o materiales seguirían con el nombre anterior
         cambiar_nombre(contacto.tipo, antes, contacto.nombre)
         messages.success(request, f'«{contacto.nombre}» actualizado.')
-        return redirect(url_cliente(contacto.nombre)) if ver else redirect('contactos', apartado)
+        return redirect(url_cliente(contacto.nombre)) if ver else volver_a(request, reverse('contactos', args=[apartado]))
     return pagina_formulario(request, formulario, f'Editar «{antes}»', apartado, url_cliente(antes) if ver else '')
 
 
@@ -241,4 +241,4 @@ def contacto_eliminar(request, pk):
             messages.error(request, f'«{contacto.nombre}» no se puede eliminar porque está en uso.')
         else:
             borrar(request, contacto, f'«{contacto.nombre}» eliminado de Contactos.')
-    return redirect('contactos', slug_de(contacto.tipo))
+    return volver_a(request, reverse('contactos', args=[slug_de(contacto.tipo)]))

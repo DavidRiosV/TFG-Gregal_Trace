@@ -1,5 +1,5 @@
 """Lo que comparten varias vistas: los tipos de trabajo, el menú y funciones de ayuda."""
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 from django.contrib import messages
 from django.db.models import Count, Q
@@ -48,6 +48,17 @@ def guardado(request, lista, mensaje, ok=True, **datos):
     (messages.success if ok else messages.error)(request, mensaje)
     volver = request.POST.get('volver', '')
     return redirect(volver if volver.startswith(reverse(lista)) else lista)
+
+
+def volver_a(request, destino):
+    """Redirige a destino, pero con la búsqueda, los filtros y la página que tenía cuando se salió de él.
+    posicion.js manda las últimas direcciones (volver_a); solo vale una de la misma página que destino."""
+    partes = urlsplit(destino)
+    for url in request.POST.getlist('volver_a'):
+        antes = urlsplit(url)
+        if not antes.scheme and not antes.netloc and antes.path == partes.path:
+            return redirect(partes.path + (f'?{antes.query}' if antes.query else '') + (f'#{partes.fragment}' if partes.fragment else ''))
+    return redirect(destino)
 
 
 def con_contactos(tipo, usados):

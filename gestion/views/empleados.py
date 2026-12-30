@@ -15,7 +15,7 @@ from ..avisos import avisar_asignacion
 from ..deshacer import borrar
 from ..forms import AsignacionForm, EmpleadoForm
 from ..models import Asignacion, buscar_texto, Oficina, Operario, Usuario
-from .comun import datos_menu
+from .comun import datos_menu, volver_a
 from .previa import pide_previa, previa
 
 
@@ -182,7 +182,7 @@ def empleado_editar(request, pk):
                     # Al cambiar la contraseña Django cierra la sesión; así sigue dentro con la nueva
                     update_session_auth_hash(request, empleado)
                 messages.success(request, f'Datos de {empleado.get_full_name() or empleado.username} guardados.')
-                return redirect(url_lista_de(empleado))
+                return volver_a(request, reverse(url_lista_de(empleado)))
     else:
         formulario = EmpleadoForm(instance=empleado)
     return render(request, 'gestion/empleado_form.html', {
@@ -205,7 +205,7 @@ def empleado_eliminar(request, pk):
         nombre = empleado.get_full_name() or empleado.username
         if empleado == request.user:
             messages.error(request, 'No puedes eliminar tu propia cuenta.')
-            return redirect(lista)
+            return volver_a(request, reverse(lista))
         try:
             empleado.delete()
             messages.success(request, f'{nombre} eliminado.')
@@ -213,7 +213,7 @@ def empleado_eliminar(request, pk):
             # Tiene apuntes o albaranes (on_delete=PROTECT): borrarlo haría perderlos
             messages.error(request, f'{nombre} no se puede eliminar porque tiene apuntes o albaranes. Desmarca «Puede entrar en la aplicación» para darle de baja.')
             return redirect('empleado_editar', pk=empleado.pk)
-    return redirect(lista)
+    return volver_a(request, reverse(lista))
 
 
 # ---------------------------------------------------------------------------
