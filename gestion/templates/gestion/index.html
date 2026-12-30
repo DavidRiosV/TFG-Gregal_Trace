@@ -63,6 +63,39 @@
 
 <div class="tablero">
     <div class="tablero__principal">
+        {% if atencion.algo %}
+            {# ---------- Dinero que pide hacer algo: cobrar, pagar o mirar un trabajo que se come su presupuesto ---------- #}
+            <section class="panel panel--lista avisos-aceite">
+                <div class="panel__cabecera"><h2 class="panel__titulo">Pide atención hoy</h2><a class="panel__enlace" href="{% url 'tesoreria' %}">Tesorería</a></div>
+                <ul class="filas">
+                    {% if atencion.vencidas.n %}
+                        <li>
+                            <a class="fila" href="{% url 'tesoreria_ventas' %}?estado=pendiente">
+                                <span class="fila__principal"><span class="fila__titulo">{{ atencion.vencidas.n }} factura{{ atencion.vencidas.n|pluralize }} vencida{{ atencion.vencidas.n|pluralize }} sin cobrar</span><span class="fila__meta">{{ atencion.vencidas.quienes }}</span></span>
+                                <span class="etiqueta etiqueta--alerta">{{ atencion.vencidas.total|floatformat:"2g" }} €</span>
+                            </a>
+                        </li>
+                    {% endif %}
+                    {% if atencion.pagos.n %}
+                        <li>
+                            <a class="fila" href="{% url 'tesoreria_compras' %}?estado=pendiente">
+                                <span class="fila__principal"><span class="fila__titulo">{{ atencion.pagos.n }} pago{{ atencion.pagos.n|pluralize }} en los próximos 7 días</span><span class="fila__meta">{% if atencion.pagos.atrasados %}{{ atencion.pagos.atrasados }} ya atrasado{{ atencion.pagos.atrasados|pluralize }} · {% endif %}{{ atencion.pagos.quienes }}</span></span>
+                                <span class="etiqueta {% if atencion.pagos.atrasados %}etiqueta--alerta{% else %}etiqueta--aviso{% endif %}">{{ atencion.pagos.total|floatformat:"2g" }} €</span>
+                            </a>
+                        </li>
+                    {% endif %}
+                    {% for t in atencion.trabajos %}
+                        <li>
+                            <a class="fila" href="{% url 'detalle_proyecto' t.proyecto.pk %}#economia">
+                                <span class="fila__principal"><span class="fila__titulo">{{ t.proyecto.nombre }}</span><span class="fila__meta">Gastados {{ t.gastado|floatformat:"0g" }} € de {{ t.proyecto.presupuesto|floatformat:"0g" }} € de presupuesto</span></span>
+                                {% if t.pasado %}<span class="etiqueta etiqueta--alerta">Pasado {{ t.pasado|floatformat:"0g" }} €</span>{% else %}<span class="etiqueta etiqueta--aviso">{{ t.usado }} %</span>{% endif %}
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+                {% if atencion.trabajos_mas > 0 %}<p class="filas__mas">Y {{ atencion.trabajos_mas }} trabajo{{ atencion.trabajos_mas|pluralize }} más cerca de su presupuesto.</p>{% endif %}
+            </section>
+        {% endif %}
         {% if es_oficina and avisos_revisar %}
             {# ---------- Materiales de los albaranes que esperan una decisión ---------- #}
             <section class="panel panel--lista avisos-aceite">
@@ -154,7 +187,7 @@
                         </div>
                     {% endfor %}
                 {% else %}
-                    <div class="vacio"><p>No hay citas en las próximas dos semanas.</p></div>
+                    <div class="vacio"><p>No hay citas en las próximas dos semanas.</p>{% if perms.gestion.change_cita %}<a class="boton boton--secundario boton--pequeno" href="{% url 'lista_citas' %}#nueva">Agendar cita</a>{% endif %}</div>
                 {% endif %}
             </section>
         {% else %}
@@ -202,7 +235,7 @@
                         {% endfor %}
                     </ul>
                 {% else %}
-                    <div class="vacio"><p>Aún no has apuntado horas. Busca tu trabajo en Obras, Intervenciones o Mantenimientos.</p></div>
+                    <div class="vacio"><p>Aún no has apuntado horas. Abre tu trabajo y apúntalas desde allí.</p><a class="boton boton--pequeno" href="{% url 'lista_proyectos' 'obras' %}">Ver las obras</a></div>
                 {% endif %}
             </section>
         {% endif %}
