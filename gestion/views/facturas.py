@@ -19,6 +19,8 @@ __all__ = ['facturas', 'factura_crear', 'factura_editar', 'factura_pagada', 'fac
 
 COBROS = {'certificacion': Certificacion, 'ingreso': Ingreso}
 SIN_FACTURA = 'sin'
+# Lo que usa la lista de cada cobro: no se leen las descripciones ni el resto del trabajo
+CAMPOS_LISTA = ['factura', 'fecha', 'concepto', 'importe', 'iva', 'vence', 'pagada_el', 'proyecto__nombre', 'proyecto__cliente']
 POR_PAGINA = 50
 
 
@@ -41,7 +43,7 @@ def volver_de_factura(request, dato):
 
 @permission_required('gestion.change_material')
 def facturas(request):
-    cobros = [dato for clase in COBROS.values() for dato in clase.objects.select_related('proyecto')]
+    cobros = [dato for clase in COBROS.values() for dato in clase.objects.select_related('proyecto').only(*CAMPOS_LISTA)]
     busqueda = request.GET.get('q', '').strip()
     palabras = sin_tildes(busqueda).split()
     cobros = [c for c in cobros if all(

@@ -5,6 +5,7 @@ from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import permission_required
+from django.db.models import Count, DecimalField, ExpressionWrapper, F, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.defaultfilters import floatformat
 from django.urls import reverse
@@ -16,27 +17,33 @@ from .listas import desplegables, filtrar_lista, filtros_lista, ordenar_lista, p
 from .previa import pide_previa, previa
 from .proveedores import filtro_proveedor, poner_proveedores
 
+# Lo que valen las unidades de un material
+VALOR = ExpressionWrapper(F('precio') * F('stock'), output_field=DecimalField(max_digits=20, decimal_places=4))
 # Botones «Todo / Hay / No hay»
 BOTONES_HAY = [('', 'Todo'), ('si', 'Hay'), ('no', 'No hay')]
 
 
 def valor_del_almacen(request, materiales):
-    """Lo que vale lo que hay en la lista: la suma de cada tipo, de más a menos, y el total."""
-    tipos = {}
-    for material in materiales:
-        if material.stock <= 0:
-            continue
-        if material.tipo_id not in tipos:
-            tipos[material.tipo_id] = {
-                'pk': material.tipo_id or 0, 'nombre': material.tipo.nombre if material.tipo else 'Sin tipo', 'n': 0, 'total': 0,
-                'url': material.tipo and url_cambiando(request, categoria=material.tipo.categoria_id, tipo=material.tipo_id)}
-        tipos[material.tipo_id]['n'] += 1
-        tipos[material.tipo_id]['total'] += material.valor
+    """Lo que vale lo que hay en la lista: la suma de cada tipo, de más a menos, y el total. Suma la base de datos,
+    salvo con un proveedor elegido (una lista): entonces cuenta su precio, que ya viene puesto en cada material."""
+    if isinstance(materiales, list):
+        filas = [(m.tipo_id, m.tipo and m.tipo.nombre, m.tipo and m.tipo.categoria_id, 1, m.valor, not m.precio_lista)
+                 for m in materiales if m.stock > 0]
+    else:
+        filas = (materiales.filter(stock__gt=0).order_by().values_list('tipo', 'tipo__nombre', 'tipo__categoria')
+                 .annotate(n=Count('pk'), total=Sum(VALOR), sin=Count('pk', filter=Q(precio=0))))
+    tipos, sin_precio = {}, 0
+    for pk, nombre, categoria, n, total, sin in filas:
+        tipo = tipos.setdefault(pk, {'pk': pk or 0, 'nombre': nombre or 'Sin tipo', 'n': 0, 'total': 0,
+                                     'url': pk and url_cambiando(request, categoria=categoria, tipo=pk)})
+        tipo['n'] += n
+        tipo['total'] += total
+        sin_precio += sin
     return {
         'tipos': sorted(tipos.values(), key=lambda tipo: (-tipo['total'], tipo['nombre'])),
         'total': sum(tipo['total'] for tipo in tipos.values()),
         # Los que tienen unidades pero no precio: no suman, así que se avisa
-        'sin_precio': sum(1 for m in materiales if m.stock > 0 and not m.precio_lista),
+        'sin_precio': sin_precio,
     }
 
 
@@ -84,7 +91,8 @@ def almacen(request):
         return previa(materiales, lambda m: (
             m.nombre, [m.categoria.nombre, f"{floatformat(m.stock, '-2g')} {m.abreviatura} en almacén" if m.stock > 0 else 'No hay'],
             reverse('almacen') + '?' + urlencode({'q': m.nombre})))
-    if es_oficina:
+    if proveedor:
+        # Con su precio puesto cambian el orden y el valor: hace falta la lista entera
         materiales = poner_proveedores(materiales, precios, proveedor, orden['orden_actual'])
 
     contexto = {
@@ -100,7 +108,11 @@ def almacen(request):
     }
     if es_oficina:
         contexto['valor'] = valor_del_almacen(request, materiales)
-    contexto.update(paginar(request, materiales) | filtros | orden | de_proveedores | desplegables(encontrados, filtros))
+    paginas = paginar(request, materiales)
+    if es_oficina and not proveedor:
+        # Sin proveedor elegido basta con los de los 50 materiales de la página
+        paginas['materiales'] = poner_proveedores(paginas['materiales'], precios, '', orden['orden_actual'])
+    contexto.update(paginas | filtros | orden | de_proveedores | desplegables(encontrados, filtros))
     return render(request, 'gestion/almacen.html', contexto)
 
 

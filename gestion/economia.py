@@ -16,8 +16,8 @@ sale de lo gastado y de lo avanzado (lo certificado sobre el presupuesto).
 from datetime import date
 from decimal import Decimal
 
-from django.db.models import DecimalField, ExpressionWrapper, F, OuterRef, Q, Subquery, Sum, Value
-from django.db.models.functions import Coalesce, ExtractMonth
+from django.db.models import DecimalField, ExpressionWrapper, F, Q, Sum
+from django.db.models.functions import ExtractMonth
 
 from .models import Certificacion, Consumo, Estimacion, GastoSubcontrata, Ingreso, Proyecto, PUESTO_SUBCONTRATA
 
@@ -26,11 +26,10 @@ MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', '
 DINERO = DecimalField(max_digits=14, decimal_places=2)
 
 # Importe de cada apunte: cantidad × precio. ExpressionWrapper dice a Django qué tipo de dato sale
-IMPORTE = ExpressionWrapper(F('consumos__cantidad') * F('consumos__precio_unitario'), output_field=DINERO)
 IMPORTE_APUNTE = ExpressionWrapper(F('cantidad') * F('precio_unitario'), output_field=DINERO)
-ES_HORA = Q(consumos__material__unidad='H')
+ES_HORA = Q(material__unidad='H')
 # Las horas del puesto «Subcontrata» son de otra empresa: van a Subcontratas, no a Trabajadores
-ES_SUBCONTRATA = Q(consumos__material__unidad='H', consumos__material__nombre__istartswith=PUESTO_SUBCONTRATA)
+ES_SUBCONTRATA = Q(material__unidad='H', material__nombre__istartswith=PUESTO_SUBCONTRATA)
 
 
 def clase_de_gasto(unidad, nombre):
@@ -40,36 +39,34 @@ def clase_de_gasto(unidad, nombre):
     return 'subcontratas' if nombre.lower().startswith(PUESTO_SUBCONTRATA.lower()) else 'personal'
 
 
-def suma(expresion, filtro):
-    """SUM con filtro; si no hay apuntes, 0 en vez de None (Coalesce)."""
-    return Coalesce(Sum(expresion, filter=filtro), Value(CERO), output_field=DINERO)
-
-
-def total_de(modelo):
-    """Suma de los importes de otra tabla (certificaciones o subcontratas) de cada proyecto.
-    Va en una subconsulta para que no se multiplique con los apuntes al juntar tablas."""
-    return Coalesce(total_o_nada(modelo), Value(CERO), output_field=DINERO)
-
-
-def total_o_nada(modelo):
-    """Como total_de, pero None si el proyecto no tiene ninguno."""
-    importes = (modelo.objects.filter(proyecto=OuterRef('pk')).order_by()
-                .values('proyecto').annotate(total=Sum('importe')).values('total'))
-    return Subquery(importes, output_field=DINERO)
-
-
 def con_importes(proyectos):
-    """Añade a cada proyecto los importes de material, horas, subcontratas y certificado en una consulta."""
-    return proyectos.annotate(
-        material=suma(IMPORTE, ~ES_HORA),
-        importe_horas=suma(IMPORTE, ES_HORA),
-        horas=suma('consumos__cantidad', ES_HORA),
-        importe_horas_subcontrata=suma(IMPORTE, ES_SUBCONTRATA),
-        horas_subcontrata=suma('consumos__cantidad', ES_SUBCONTRATA),
-        gastos_empresas=total_de(GastoSubcontrata),
-        certificado=total_de(Certificacion),
-        ingresado=total_o_nada(Ingreso),
-    )
+    """Lista de los proyectos con sus importes de material, horas, subcontratas y certificado. Son cinco consultas,
+    haya los proyectos que haya: los apuntes se suman aparte y no junto a los datos de cada proyecto, que con
+    cientos de miles de apuntes tardaba más de un segundo."""
+    proyectos = list(proyectos)
+    pks = [p.pk for p in proyectos]
+
+    def totales(modelo):
+        return dict(modelo.objects.filter(proyecto__in=pks).order_by().values_list('proyecto').annotate(Sum('importe')))
+
+    # (los nombres de las sumas no pueden coincidir con el campo «material» del apunte)
+    apuntes = {fila['proyecto']: fila for fila in
+               Consumo.objects.filter(proyecto__in=pks).order_by().values('proyecto').annotate(
+                   en_material=Sum(IMPORTE_APUNTE, filter=~ES_HORA),
+                   en_horas=Sum(IMPORTE_APUNTE, filter=ES_HORA), n_horas=Sum('cantidad', filter=ES_HORA),
+                   en_horas_sub=Sum(IMPORTE_APUNTE, filter=ES_SUBCONTRATA), n_horas_sub=Sum('cantidad', filter=ES_SUBCONTRATA))}
+    empresas, certificado, ingresado = totales(GastoSubcontrata), totales(Certificacion), totales(Ingreso)
+    for p in proyectos:
+        suyos = apuntes.get(p.pk, {})
+        p.material = suyos.get('en_material') or CERO
+        p.importe_horas = suyos.get('en_horas') or CERO
+        p.horas = suyos.get('n_horas') or CERO
+        p.importe_horas_subcontrata = suyos.get('en_horas_sub') or CERO
+        p.horas_subcontrata = suyos.get('n_horas_sub') or CERO
+        p.gastos_empresas = empresas.get(p.pk, CERO)
+        p.certificado = certificado.get(p.pk, CERO)
+        p.ingresado = ingresado.get(p.pk)   # None si no tiene ninguno
+    return proyectos
 
 
 def porcentaje(parte, total):
@@ -119,7 +116,7 @@ def completar(proyecto):
 
 def resumen(proyecto):
     """Economía de un solo proyecto (para su pestaña en la ficha)."""
-    return completar(con_importes(Proyecto.objects.filter(pk=proyecto.pk)).get())
+    return completar(con_importes(Proyecto.objects.filter(pk=proyecto.pk))[0])
 
 
 def margen_general(proyectos):

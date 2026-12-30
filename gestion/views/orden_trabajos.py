@@ -32,7 +32,7 @@ SENTIDOS = {
 
 
 def poner_importes(proyectos):
-    """Ingresos, gastos y margen de cada trabajo en proyecto.economia, en una sola consulta."""
+    """Ingresos, gastos y margen de cada trabajo en proyecto.economia, para todos a la vez."""
     importes = {p.pk: completar(p) for p in con_importes(Proyecto.objects.filter(pk__in=[p.pk for p in proyectos]))}
     for proyecto in proyectos:
         proyecto.economia = importes[proyecto.pk]
