@@ -11,9 +11,10 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from ..deshacer import borrar
 from ..forms import CampoHoraForm, CategoriaForm, MaterialForm, PuestoForm, TipoForm
 from ..models import buscar_materiales, CampoHora, Categoria, Material, puesto_ingeniero, puestos_de_horas, sin_tildes, TarifaHora, Tipo
-from .comun import datos_menu, proveedores_existentes
+from .comun import datos_menu, guardado, proveedores_existentes
 from .listas import desplegables, filtrar_lista, filtros_lista, ordenar_lista, paginar, url_cambiando
 from .previa import euros, pide_previa, previa
 
@@ -127,25 +128,19 @@ def material_editar(request, pk):
 def material_precio(request, pk):
     """Oficina pone el precio desde la misma lista de Precios. Los apuntes ya hechos conservan el suyo."""
     material = get_object_or_404(Material, pk=pk)
-    volver = request.POST.get('volver', '')
-    if not volver.startswith(reverse('lista_materiales')):
-        volver = reverse('lista_materiales')
     try:
         precio = Decimal(request.POST.get('precio', '').strip().replace(',', '.'))
     except InvalidOperation:
         precio = None
     if precio is None or not precio.is_finite() or precio < 0 or precio >= Decimal('1e8'):
-        messages.error(request, f'Escribe el precio de «{material.nombre}» en euros (0 o más).')
-        return redirect(volver)
+        return guardado(request, 'lista_materiales', f'Escribe el precio de «{material.nombre}» en euros (0 o más).', ok=False)
     redondeado = precio.quantize(Decimal('0.01'))
     if precio and not redondeado:
-        messages.error(request, f'El precio de «{material.nombre}» tiene que ser de al menos 0,01 €.')
-        return redirect(volver)
+        return guardado(request, 'lista_materiales', f'El precio de «{material.nombre}» tiene que ser de al menos 0,01 €.', ok=False)
     material.precio = redondeado
     material.save(update_fields=['precio'])
     texto = f'{redondeado:.2f} €/{material.abreviatura()}'.replace('.', ',') if redondeado else 'sin precio'
-    messages.success(request, f'«{material.nombre}»: {texto}.')
-    return redirect(volver)
+    return guardado(request, 'lista_materiales', f'«{material.nombre}»: {texto}.', valor=f'{redondeado:.2f}' if redondeado else '')
 
 
 @permission_required('gestion.delete_material')
@@ -160,8 +155,7 @@ def material_eliminar(request, pk):
         elif num_apuntes:
             messages.error(request, f'«{material.nombre}» no se puede eliminar porque se ha usado en {num_apuntes} apuntes. Puedes cambiarle el nombre o el precio.')
         else:
-            material.delete()
-            messages.success(request, f'Material «{material.nombre}» eliminado.')
+            borrar(request, material, f'Material «{material.nombre}» eliminado.')
     return redirect(reverse('lista_materiales') + f'?categoria={material.categoria_id}')
 
 
@@ -241,8 +235,7 @@ def categoria_eliminar(request, pk):
         elif categoria.estimaciones.exists():
             messages.error(request, f'«{categoria.nombre}» no se puede eliminar porque está en la pestaña «Presupuestar» de algún trabajo.')
         else:
-            categoria.delete()
-            messages.success(request, f'Familia «{categoria.nombre}» eliminada.')
+            borrar(request, categoria, f'Familia «{categoria.nombre}» eliminada.')
     return redirect('lista_categorias')
 
 
@@ -302,11 +295,8 @@ def tipo_eliminar(request, pk):
     if request.method == 'POST':
         # SET_NULL: sus materiales no se borran, se quedan sin tipo
         num = tipo.materiales.count()
-        tipo.delete()
-        if num:
-            messages.success(request, f'Tipo «{tipo.nombre}» eliminado. {num} materiales se han quedado sin tipo.')
-        else:
-            messages.success(request, f'Tipo «{tipo.nombre}» eliminado.')
+        aviso = f' {num} materiales se han quedado sin tipo.' if num else ''
+        borrar(request, tipo, f'Tipo «{tipo.nombre}» eliminado.{aviso}')
     return redirect('lista_tipos')
 
 
@@ -429,9 +419,8 @@ def puesto_eliminar(request, pk):
         if num_apuntes:
             messages.error(request, f'«{puesto.nombre_puesto()}» no se puede eliminar porque tiene {num_apuntes} apuntes de horas.')
         else:
-            nombre = puesto.nombre_puesto()
-            puesto.delete()   # sus precios por campo se borran con él (CASCADE)
-            messages.success(request, f'Puesto «{nombre}» eliminado.')
+            # Sus precios por campo se borran con él (CASCADE), y con «Deshacer» vuelven
+            borrar(request, puesto, f'Puesto «{puesto.nombre_puesto()}» eliminado.')
     return redirect('precios_horas')
 
 
@@ -445,7 +434,5 @@ def campo_hora_eliminar(request, pk):
         elif num_apuntes:
             messages.error(request, f'«{campo.nombre}» no se puede eliminar porque tiene {num_apuntes} apuntes de horas.')
         else:
-            nombre = campo.nombre
-            campo.delete()
-            messages.success(request, f'Campo «{nombre}» eliminado.')
+            borrar(request, campo, f'Campo «{campo.nombre}» eliminado.')
     return redirect('precios_horas')

@@ -9,6 +9,7 @@ urlpatterns = [
     path('accounts/microsoft/', views.microsoft_entrar, name='microsoft_entrar'),
     path('accounts/microsoft/vuelta/', views.microsoft_vuelta, name='microsoft_vuelta'),
     path('buscar/', views.buscar, name='buscar'),
+    path('deshacer/', views.deshacer, name='deshacer'),
     # Entrada para n8n (clave API_TOKEN del .env): trabajos desde Notion y albaranes desde OneDrive
     path('api/trabajo/', views.api_trabajo, name='api_trabajo'),
     path('api/albaran/', views.api_albaran, name='api_albaran'),

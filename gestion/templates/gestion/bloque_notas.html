@@ -26,7 +26,7 @@
             {% if nota.autor == user or perms.gestion.change_proyecto %}
                 <form method="post" action="{% url 'nota_eliminar' nota.pk %}">
                     {% csrf_token %}
-                    <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar observación" title="Eliminar" onclick="return confirm('¿Eliminar esta observación?');">{% include "gestion/icono.html" with nombre="borrar" %}</button>
+                    <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar observación" title="Eliminar">{% include "gestion/icono.html" with nombre="borrar" %}</button>
                 </form>
             {% endif %}
         </li>

@@ -74,7 +74,7 @@
                                 {% if perms.gestion.delete_asignacion %}
                                     <form method="post" action="{% url 'asignacion_eliminar' asignacion.pk %}">
                                         {% csrf_token %}
-                                        <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Quitar este trabajo" title="Quitar" onclick="return confirm('¿Quitar {{ asignacion.proyecto.nombre|escapejs }} del {{ asignacion.fecha|date:'d/m' }}?');">{% include "gestion/icono.html" with nombre="borrar" %}</button>
+                                        <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Quitar este trabajo" title="Quitar">{% include "gestion/icono.html" with nombre="borrar" %}</button>
                                     </form>
                                 {% endif %}
                             </li>

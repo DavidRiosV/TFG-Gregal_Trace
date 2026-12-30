@@ -12,6 +12,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
 from ..avisos import avisar_asignacion
+from ..deshacer import borrar
 from ..forms import AsignacionForm, EmpleadoForm
 from ..models import Asignacion, buscar_texto, Oficina, Operario, Usuario
 from .comun import datos_menu
@@ -277,6 +278,5 @@ def asignacion_eliminar(request, pk):
     asignacion = get_object_or_404(Asignacion.objects.select_related('empleado', 'proyecto'), pk=pk)
     volver = f"{reverse('empleado_agenda', args=[asignacion.empleado_id])}?semana={lunes_de(asignacion.fecha):%Y-%m-%d}"
     if request.method == 'POST':
-        asignacion.delete()
-        messages.success(request, f'Quitado: {asignacion.proyecto.nombre} el {asignacion.fecha:%d/%m}.')
+        borrar(request, asignacion, f'Quitado: {asignacion.proyecto.nombre} el {asignacion.fecha:%d/%m}.')
     return redirect(volver)

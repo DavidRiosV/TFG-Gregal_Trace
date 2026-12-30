@@ -9,6 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
 from .. import existencias
+from ..deshacer import borrar
 from ..economia import anios_de_proyecto, en_cuotas, estimado_y_real, material_por_clase, reparto_presupuesto, resumen
 from ..forms import AlbaranForm, CertificacionForm, CitaForm, ConsumoForm, EconomiaForm, EstimacionForm, GastoSubcontrataForm, HorasForm, IngresoForm, NotaForm
 from ..lector import lanzar_lecturas
@@ -463,10 +464,8 @@ def consumo_eliminar(request, pk):
     consumo = get_object_or_404(Consumo.objects.select_for_update(), pk=pk)
     if request.method == 'POST':
         if puede_tocar_apunte(request.user, consumo):
-            nombre = consumo.descripcion()
-            consumo.delete()
             vuelve = f' Vuelve al almacén: {consumo.cantidad_texto()}.' if consumo.del_almacen else ''
-            messages.success(request, f'Apunte de {nombre} eliminado.{vuelve}')
+            borrar(request, consumo, f'Apunte de {consumo.descripcion()} eliminado.{vuelve}')
         else:
             messages.error(request, 'Solo puedes eliminar tus apuntes de horas, y en proyectos que sigan en proceso.')
     # Vuelve a la misma página de la lista
@@ -514,8 +513,7 @@ def nota_eliminar(request, pk):
     if request.method == 'POST':
         # Cada uno borra sus notas; Oficina, todas
         if nota.autor == request.user or request.user.has_perm('gestion.change_proyecto'):
-            nota.delete()
-            messages.success(request, 'Observación eliminada.')
+            borrar(request, nota, 'Observación eliminada.')
         else:
             messages.error(request, 'Solo puedes eliminar tus propias observaciones.')
     return redirect(reverse('detalle_proyecto', args=[nota.proyecto.pk]) + '#notas')
@@ -529,8 +527,7 @@ def economia_eliminar(request, modelo, pk):
         return redirect('index')
     dato = get_object_or_404(clase, pk=pk)
     if request.method == 'POST':
-        dato.delete()
-        messages.success(request, 'Apunte económico borrado.')
+        borrar(request, dato, 'Apunte económico borrado.')
     return redirect(reverse('detalle_proyecto', args=[dato.proyecto_id]) + '#economia')
 
 

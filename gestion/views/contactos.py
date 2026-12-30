@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.template.defaultfilters import floatformat
 from django.urls import reverse
 
+from ..deshacer import borrar
 from ..forms import ContactoForm, SubcontrataForm
 from ..models import clave_nombre, Contacto, Material, PrecioProveedor, Proyecto, sin_tildes, Subcontrata
 from .comun import datos_menu
@@ -239,6 +240,5 @@ def contacto_eliminar(request, pk):
         if clave_nombre(contacto.nombre) in usos_de(contacto.tipo):
             messages.error(request, f'«{contacto.nombre}» no se puede eliminar porque está en uso.')
         else:
-            contacto.delete()
-            messages.success(request, f'«{contacto.nombre}» eliminado de Contactos.')
+            borrar(request, contacto, f'«{contacto.nombre}» eliminado de Contactos.')
     return redirect('contactos', slug_de(contacto.tipo))

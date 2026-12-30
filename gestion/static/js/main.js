@@ -11,9 +11,9 @@ document.querySelectorAll("[data-mostrar-contrasena]").forEach(function (boton) 
     });
 });
 
-// Avisos («Apuntado…», «Proyecto creado»...): se cierran solos a los 4 segundos.
+// Avisos («Apuntado…», «Proyecto creado»...): se cierran solos a los 4 segundos; los de «Deshacer», a los 10.
 // Si el ratón está encima, esperan; la X los cierra al momento.
-document.querySelectorAll(".avisos .aviso").forEach(function (aviso) {
+function prepararAviso(aviso) {
     var cerrar = document.createElement("button");
     cerrar.type = "button";
     cerrar.className = "aviso__cerrar";
@@ -27,13 +27,32 @@ document.querySelectorAll(".avisos .aviso").forEach(function (aviso) {
         setTimeout(function () { aviso.remove(); }, 300);
     }
     function programar() {
-        temporizador = setTimeout(ocultar, 4000);
+        temporizador = setTimeout(ocultar, aviso.querySelector("[data-deshacer]") ? 10000 : 4000);
     }
     cerrar.addEventListener("click", ocultar);
     aviso.addEventListener("mouseenter", function () { clearTimeout(temporizador); });
     aviso.addEventListener("mouseleave", programar);
     programar();
-});
+}
+document.querySelectorAll(".avisos .aviso").forEach(prepararAviso);
+
+// Aviso nuevo sin recargar la página (acciones.js). Solo queda a la vista el último
+function avisar(texto, tipo) {
+    var lista = document.querySelector(".avisos");
+    if (!lista) {
+        lista = document.createElement("ul");
+        lista.className = "avisos";
+        document.getElementById("contenido").prepend(lista);
+    }
+    lista.querySelectorAll("[data-avisado]").forEach(function (otro) { otro.remove(); });
+    var aviso = document.createElement("li");
+    aviso.className = "aviso aviso--" + tipo;
+    aviso.setAttribute("role", tipo === "error" ? "alert" : "status");
+    aviso.dataset.avisado = "1";
+    aviso.textContent = texto;
+    lista.appendChild(aviso);
+    prepararAviso(aviso);
+}
 
 // ---------------------------------------------------------------------------
 // Selector deslizable de horas y minutos.
@@ -670,11 +689,11 @@ document.querySelectorAll("[data-unidades]").forEach(function (zona) {
 (function () {
     var resumen = document.querySelector("[data-valor-almacen]");
     if (!resumen) { return; }
-    // Plegado o abierto, como se dejó la última vez; en el móvil empieza plegado
-    var CLAVE = "almacen-valor";
+    // Empieza plegado, para que se vean materiales nada más entrar; luego, como se dejó la última vez
+    var CLAVE = "almacen-valor-2";
     var guardado = null;
     try { guardado = localStorage.getItem(CLAVE); } catch (error) { /* sin memoria */ }
-    resumen.open = guardado ? guardado === "abierto" : window.innerWidth > 760;
+    resumen.open = guardado === "abierto";
     resumen.querySelector("summary").addEventListener("click", function () {
         try { localStorage.setItem(CLAVE, resumen.open ? "plegado" : "abierto"); } catch (error) { /* sin memoria */ }
     });
@@ -711,6 +730,15 @@ document.querySelectorAll("[data-unidades]").forEach(function (zona) {
         resumen.querySelector("[data-valor-aviso]").hidden = !cambiadas;
     }
     tabla.addEventListener("input", function (evento) { if (evento.target.name === "stock") { pintar(); } });
+    // Guardada sin recargar (acciones.js): lo que era un cambio pasa a contar en las sumas del servidor
+    tabla.addEventListener("casilla-guardada", function (evento) {
+        var fila = filas.find(function (f) { return f.casilla === evento.detail.casilla; });
+        if (!fila) { return; }
+        var cambio = fila.precio * (unidades(evento.detail.datos.valor) - unidades(fila.casilla.defaultValue));
+        suma.dataset.valorTotal = Number(suma.dataset.valorTotal) + cambio;
+        var tipo = resumen.querySelector('[data-valor-tipo="' + fila.tipo + '"]');
+        if (tipo) { tipo.dataset.importe = Number(tipo.dataset.importe) + cambio; }
+    });
     // Al volver atrás, el navegador puede devolver lo que se había escrito
     window.addEventListener("pageshow", function () {
         if (filas.some(function (fila) { return fila.casilla.value !== fila.casilla.defaultValue; })) { pintar(); }

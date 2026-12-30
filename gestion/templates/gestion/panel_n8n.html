@@ -22,7 +22,7 @@
                 {% for fallo in n8n.fallos %}
                     <li class="panel-claude__tarea">
                         <span class="fila__principal"><span class="fila__titulo">{{ fallo.flujo }}</span><span class="fila__meta">{{ fallo.fecha|date:"d/m/Y H:i" }} · <a href="{{ fallo.enlace }}" target="_blank" rel="noopener">Ver el error en n8n</a></span></span>
-                        <form method="post" action="{% url 'panel_n8n_reintentar' %}" onsubmit="return confirm('Se repetirá desde donde falló. Si es un envío o una subida, puede hacerse de verdad otra vez.');">{% csrf_token %}<input type="hidden" name="ejecucion" value="{{ fallo.id }}"><button type="submit" class="boton boton--secundario boton--pequeno">Reintentar</button></form>
+                        <form method="post" action="{% url 'panel_n8n_reintentar' %}">{% csrf_token %}<input type="hidden" name="ejecucion" value="{{ fallo.id }}"><button type="submit" class="boton boton--secundario boton--pequeno" data-confirmar="Se repetirá desde donde falló. Si es un envío o una subida, puede hacerse de verdad otra vez." data-titulo="¿Reintentar?" data-si="Reintentar">Reintentar</button></form>
                     </li>
                 {% endfor %}
             </ul>
@@ -36,7 +36,7 @@
                 <li class="panel-claude__tarea">
                     <span class="fila__principal"><span class="fila__titulo"><a href="{{ flujo.enlace }}" target="_blank" rel="noopener">{{ flujo.nombre }}</a></span><span class="fila__meta">{{ flujo.bien }} bien · {{ flujo.fallos }} con error{% if flujo.ultima %} · última {{ flujo.ultima|date:"d/m H:i" }}{% endif %}</span></span>
                     {% if flujo.ultima_mal %}<span class="etiqueta etiqueta--alerta">La última falló</span>{% endif %}
-                    <form method="post" action="{% url 'panel_n8n_encender' %}"{% if flujo.encendido %} onsubmit="return confirm('Se apagará «{{ flujo.nombre|escapejs }}»: dejará de funcionar solo hasta que lo enciendas.');"{% endif %}>{% csrf_token %}<input type="hidden" name="flujo" value="{{ flujo.id }}"><button type="submit" name="encendido" value="{% if flujo.encendido %}0{% else %}1{% endif %}" class="boton {% if flujo.encendido %}boton--secundario {% endif %}boton--pequeno">{% if flujo.encendido %}Apagar{% else %}Encender{% endif %}</button></form>
+                    <form method="post" action="{% url 'panel_n8n_encender' %}">{% csrf_token %}<input type="hidden" name="flujo" value="{{ flujo.id }}"><button type="submit" name="encendido" value="{% if flujo.encendido %}0{% else %}1{% endif %}" class="boton {% if flujo.encendido %}boton--secundario {% endif %}boton--pequeno"{% if flujo.encendido %} data-confirmar="«{{ flujo.nombre }}» dejará de funcionar solo hasta que lo enciendas." data-titulo="¿Apagar el flujo?" data-si="Apagar"{% endif %}>{% if flujo.encendido %}Apagar{% else %}Encender{% endif %}</button></form>
                 </li>
             {% empty %}<li class="vacio"><p>No hay flujos.</p></li>
             {% endfor %}

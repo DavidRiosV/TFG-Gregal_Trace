@@ -50,7 +50,7 @@
                                 <a class="boton-tabla" href="{% url 'tipo_editar' tipo.pk %}" aria-label="Editar" title="Editar">{% include "gestion/icono.html" with nombre="editar" %}</a>
                                 <form method="post" action="{% url 'tipo_eliminar' tipo.pk %}">
                                     {% csrf_token %}
-                                    <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar" title="Eliminar" onclick="return confirm('¿Eliminar el tipo «{{ tipo.nombre|escapejs }}»? Sus materiales se quedarán sin tipo.');">{% include "gestion/icono.html" with nombre="borrar" %}</button>
+                                    <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar" title="Eliminar">{% include "gestion/icono.html" with nombre="borrar" %}</button>
                                 </form>
                             </td>
                         </tr>

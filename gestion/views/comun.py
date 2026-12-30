@@ -1,7 +1,10 @@
 """Lo que comparten varias vistas: los tipos de trabajo, el menú y funciones de ayuda."""
 from urllib.parse import urlencode
 
+from django.contrib import messages
 from django.db.models import Count, Q
+from django.http import JsonResponse
+from django.shortcuts import redirect
 from django.urls import reverse
 
 from ..models import clave_nombre, Categoria, Contacto, Material, PrecioProveedor, Proyecto, Tipo
@@ -35,6 +38,16 @@ def datos_menu():
             'terminados': conteo.get((datos['codigo'], 'TER'), 0),
         }
     return nav_tipos
+
+
+def guardado(request, lista, mensaje, ok=True, **datos):
+    """Respuesta al guardar una casilla de una lista (unidades en Almacén, precio en Material/Precios).
+    acciones.js la pide en JSON para no recargar la página; sin él, aviso y de vuelta a la misma lista."""
+    if request.headers.get('X-Requested-With') == 'fetch':
+        return JsonResponse({'ok': ok, 'mensaje': mensaje, **datos})
+    (messages.success if ok else messages.error)(request, mensaje)
+    volver = request.POST.get('volver', '')
+    return redirect(volver if volver.startswith(reverse(lista)) else lista)
 
 
 def con_contactos(tipo, usados):

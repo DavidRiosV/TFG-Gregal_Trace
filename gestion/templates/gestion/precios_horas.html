@@ -64,7 +64,7 @@
                     {% else %}
                         <form method="post" action="{% url 'puesto_eliminar' puesto.pk %}">
                             {% csrf_token %}
-                            <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar el puesto {{ puesto.nombre_puesto }}" title="Eliminar" onclick="return confirm('Se borrará el puesto «{{ puesto.nombre_puesto|escapejs }}» y sus precios.');">{% include "gestion/icono.html" with nombre="borrar" %}</button>
+                            <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar el puesto {{ puesto.nombre_puesto }}" title="Eliminar">{% include "gestion/icono.html" with nombre="borrar" %}</button>
                         </form>
                     {% endif %}
                 </li>
@@ -95,7 +95,7 @@
                     {% else %}
                         <form method="post" action="{% url 'campo_hora_eliminar' campo.pk %}">
                             {% csrf_token %}
-                            <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar el campo {{ campo.nombre }}" title="Eliminar" onclick="return confirm('Se borrará el campo «{{ campo.nombre|escapejs }}» y sus precios.');">{% include "gestion/icono.html" with nombre="borrar" %}</button>
+                            <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar el campo {{ campo.nombre }}" title="Eliminar">{% include "gestion/icono.html" with nombre="borrar" %}</button>
                         </form>
                     {% endif %}
                 </li>

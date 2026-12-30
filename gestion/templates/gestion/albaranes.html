@@ -34,7 +34,7 @@
                 {% if perms.gestion.delete_albaran %}
                     <form method="post" action="{% url 'albaran_eliminar' albaran.pk %}">
                         {% csrf_token %}
-                        <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar albarán" title="Eliminar" onclick="return confirm('Se borrará «{{ albaran.descripcion|default:albaran.nombre_archivo|escapejs }}» de la web (en OneDrive se queda).');">{% include "gestion/icono.html" with nombre="borrar" %}</button>
+                        <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar albarán" title="Eliminar" data-confirmar="Se borrará «{{ albaran.descripcion|default:albaran.nombre_archivo }}» de la web (en OneDrive se queda).">{% include "gestion/icono.html" with nombre="borrar" %}</button>
                     </form>
                 {% endif %}
             </li>

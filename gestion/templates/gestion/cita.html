@@ -11,7 +11,7 @@
     {% if perms.gestion.delete_cita %}
         <form method="post" action="{% url 'cita_eliminar' cita.pk %}">
             {% csrf_token %}
-            <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar cita" title="Eliminar" onclick="return confirm('¿Eliminar la cita del {{ cita.fecha|date:'d/m/Y' }}?');">{% include "gestion/icono.html" with nombre="borrar" %}</button>
+            <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar cita" title="Eliminar">{% include "gestion/icono.html" with nombre="borrar" %}</button>
         </form>
     {% endif %}
 </li>

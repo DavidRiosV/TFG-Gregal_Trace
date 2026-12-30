@@ -10,6 +10,7 @@ from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 
 from ..calendario import descargar_ics, dias_del_evento, leer_eventos, url_outlook_web
+from ..deshacer import borrar
 from ..forms import CitaGestionForm
 from ..models import Asignacion, buscar_texto, Cita, RevisionVehiculo, Usuario
 from .comun import datos_menu
@@ -20,9 +21,7 @@ from .previa import pide_previa, previa
 def cita_eliminar(request, pk):
     cita = get_object_or_404(Cita.objects.select_related('proyecto'), pk=pk)
     if request.method == 'POST':
-        fecha = cita.fecha
-        cita.delete()
-        messages.success(request, f'Cita del {fecha:%d/%m/%Y} eliminada.')
+        borrar(request, cita, f'Cita del {cita.fecha:%d/%m/%Y} eliminada.')
         # Desde el apartado Citas se vuelve a la lista; desde un proyecto, a sus citas
         volver = request.POST.get('volver', '')
         if volver and url_has_allowed_host_and_scheme(volver, allowed_hosts={request.get_host()}):

@@ -9,6 +9,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
+from ..deshacer import borrar
 from ..forms import CambioAceiteForm, KilometrajeForm, NotaVehiculoForm, RevisionVehiculoForm, VehiculoForm
 from ..models import Kilometraje, NotaVehiculo, RevisionVehiculo, Vehiculo
 from .comun import datos_menu
@@ -239,8 +240,7 @@ def detalle_vehiculo(request, pk):
 def kilometraje_eliminar(request, pk):
     lectura = get_object_or_404(Kilometraje, pk=pk)
     if request.method == 'POST':
-        lectura.delete()
-        messages.success(request, f'Lectura de {lectura.km} km eliminada.')
+        borrar(request, lectura, f'Lectura de {lectura.km} km eliminada.')
     return redirect(reverse('detalle_vehiculo', args=[lectura.vehiculo_id]) + '#kilometraje')
 
 
@@ -248,8 +248,7 @@ def kilometraje_eliminar(request, pk):
 def revision_vehiculo_eliminar(request, pk):
     revision = get_object_or_404(RevisionVehiculo, pk=pk)
     if request.method == 'POST':
-        revision.delete()
-        messages.success(request, f'{revision.get_tipo_display()} del {revision.fecha:%d/%m/%Y} eliminada.')
+        borrar(request, revision, f'{revision.get_tipo_display()} del {revision.fecha:%d/%m/%Y} eliminada.')
     return redirect(reverse('detalle_vehiculo', args=[revision.vehiculo_id]) + '#revisiones')
 
 
@@ -259,8 +258,7 @@ def nota_vehiculo_eliminar(request, pk):
     # Las anotaciones pasadas no se tocan: cada uno solo puede borrar las suyas (Oficina tampoco las de
     # otros) y las automáticas del historial no se borran
     if request.method == 'POST' and nota.autor_id == request.user.pk and not nota.automatica:
-        nota.delete()
-        messages.success(request, 'Anotación eliminada.')
+        borrar(request, nota, 'Anotación eliminada.')
     return redirect(reverse('detalle_vehiculo', args=[nota.vehiculo_id]) + '#anotaciones')
 
 

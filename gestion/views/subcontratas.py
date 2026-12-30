@@ -8,6 +8,7 @@ from django.contrib.auth.decorators import permission_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
+from ..deshacer import borrar
 from ..forms import GastoSubcontrataForm, SubcontrataForm
 from ..models import GastoSubcontrata, Proyecto, sin_tildes, Subcontrata
 from .comun import datos_menu
@@ -124,8 +125,7 @@ def gasto_subcontrata_eliminar(request, pk):
     gasto = get_object_or_404(GastoSubcontrata, pk=pk)
     url_volver = volver_de(request, gasto)
     if request.method == 'POST':
-        gasto.delete()
-        messages.success(request, f'Gasto de {gasto.empresa} borrado.')
+        borrar(request, gasto, f'Gasto de {gasto.empresa} borrado.')
     return redirect(url_volver)
 
 
@@ -159,6 +159,5 @@ def subcontrata_eliminar(request, pk):
         if subcontrata.gastos.exists():
             messages.error(request, f'«{subcontrata.nombre}» no se puede eliminar porque tiene gastos apuntados.')
         else:
-            subcontrata.delete()
-            messages.success(request, f'Subcontrata «{subcontrata.nombre}» eliminada.')
+            borrar(request, subcontrata, f'Subcontrata «{subcontrata.nombre}» eliminada.')
     return redirect('contactos', 'subcontratas')

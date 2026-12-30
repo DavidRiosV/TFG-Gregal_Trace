@@ -51,7 +51,7 @@
                             <a class="boton-tabla" href="{% url 'gasto_subcontrata_editar' g.pk %}?factura=1{% if proyecto %}&proyecto={{ proyecto.pk }}{% endif %}" aria-label="Marcar la factura de {{ g.empresa }} como recibida" title="Factura recibida">{% include "gestion/icono.html" with nombre="hecho" %}</a>
                         {% endif %}
                         <a class="boton-tabla" href="{% url 'gasto_subcontrata_editar' g.pk %}{% if proyecto %}?proyecto={{ proyecto.pk }}{% endif %}" aria-label="Editar {{ g.empresa }}" title="Editar">{% include "gestion/icono.html" with nombre="editar" %}</a>
-                        <form method="post" action="{% url 'gasto_subcontrata_eliminar' g.pk %}{% if proyecto %}?proyecto={{ proyecto.pk }}{% endif %}">{% csrf_token %}<button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Borrar {{ g.empresa }}" title="Borrar" onclick="return confirm('¿Borrar el gasto de {{ g.empresa|escapejs }}?')">{% include "gestion/icono.html" with nombre="borrar" %}</button></form>
+                        <form method="post" action="{% url 'gasto_subcontrata_eliminar' g.pk %}{% if proyecto %}?proyecto={{ proyecto.pk }}{% endif %}">{% csrf_token %}<button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Borrar {{ g.empresa }}" title="Borrar">{% include "gestion/icono.html" with nombre="borrar" %}</button></form>
                     </li>
                 {% endfor %}
             </ul>

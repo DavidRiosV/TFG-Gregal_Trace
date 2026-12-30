@@ -177,10 +177,10 @@
         {% for par in repetidos %}
             <li class="revisar__ficha">
                 <div class="revisar__datos"><p class="revisar__motivo">{{ par.motivo }}</p></div>
-                <form method="post" action="{% url 'repetido_resolver' par.pk %}" class="revisar__decidir" onsubmit="return event.submitter.value === 'no' || confirm('Se unirán en uno: los apuntes y las unidades del almacén se juntan y el otro se borra. No se puede deshacer.');">
+                <form method="post" action="{% url 'repetido_resolver' par.pk %}" class="revisar__decidir">
                     {% csrf_token %}
-                    <button type="submit" class="revisar__candidato" name="queda" value="{{ par.uno_id|stringformat:'d' }}"><span>Unir en <strong>{{ par.uno.nombre }}</strong></span><span class="linea-albaran__ref">{{ par.uno.precio|floatformat:"2g" }} €/{{ par.uno.abreviatura }} · {{ par.uno.stock|floatformat:"-2g" }} en almacén</span></button>
-                    <button type="submit" class="revisar__candidato" name="queda" value="{{ par.otro_id|stringformat:'d' }}"><span>Unir en <strong>{{ par.otro.nombre }}</strong></span><span class="linea-albaran__ref">{{ par.otro.precio|floatformat:"2g" }} €/{{ par.otro.abreviatura }} · {{ par.otro.stock|floatformat:"-2g" }} en almacén</span></button>
+                    <button type="submit" class="revisar__candidato" data-confirmar="Los apuntes y las unidades del almacén se juntan y el otro se borra. No se puede deshacer." data-titulo="¿Unir los dos materiales?" data-si="Unir" name="queda" value="{{ par.uno_id|stringformat:'d' }}"><span>Unir en <strong>{{ par.uno.nombre }}</strong></span><span class="linea-albaran__ref">{{ par.uno.precio|floatformat:"2g" }} €/{{ par.uno.abreviatura }} · {{ par.uno.stock|floatformat:"-2g" }} en almacén</span></button>
+                    <button type="submit" class="revisar__candidato" data-confirmar="Los apuntes y las unidades del almacén se juntan y el otro se borra. No se puede deshacer." data-titulo="¿Unir los dos materiales?" data-si="Unir" name="queda" value="{{ par.otro_id|stringformat:'d' }}"><span>Unir en <strong>{{ par.otro.nombre }}</strong></span><span class="linea-albaran__ref">{{ par.otro.precio|floatformat:"2g" }} €/{{ par.otro.abreviatura }} · {{ par.otro.stock|floatformat:"-2g" }} en almacén</span></button>
                     <div class="revisar__botones"><button type="submit" class="boton boton--secundario boton--pequeno" name="queda" value="no">Son distintos</button></div>
                 </form>
             </li>

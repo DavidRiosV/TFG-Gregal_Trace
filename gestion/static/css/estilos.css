@@ -2065,7 +2065,7 @@ a.indicador:hover { border-color: var(--verde-marca); }
     right: 0;
     top: calc(100% + 6px);
     z-index: 30;
-    min-width: 200px;
+    min-width: 232px;
     padding: 6px;
     border: 1px solid var(--linea);
     border-radius: var(--radio-panel);
@@ -2752,13 +2752,15 @@ html { scrollbar-gutter: stable; }
 
     .tabla--almacen .col-tipo { width: 26%; }
     .tabla--almacen .col-stock { width: 140px; }
-    .tabla--almacen:has(.col-proveedores) { min-width: 1060px; }
-    .tabla--almacen:has(.col-proveedores) .col-tipo { width: 16%; }
-    .tabla--almacen .col-proveedores { width: 236px; }
-    .tabla--almacen .col-precio { width: 122px; }
-    .tabla--almacen:has(.col-proveedores) .col-stock { width: 112px; }
-    .tabla--almacen .col-total { width: 128px; }
-    .tabla--almacen .col-cambiar { width: 164px; }
+    /* Todas las columnas tienen que caber en un portátil: el nombre se queda con lo que sobra */
+    .tabla--almacen:has(.col-proveedores) { min-width: 860px; }
+    .tabla--almacen:has(.col-proveedores) :is(th, td) { padding-right: 10px; padding-left: 10px; }
+    .tabla--almacen:has(.col-proveedores) :is(th, td):first-child { padding-left: 24px; }
+    .tabla--almacen .col-proveedores { width: 214px; }
+    .tabla--almacen .col-precio { width: 112px; }
+    .tabla--almacen:has(.col-proveedores) .col-stock { width: 108px; }
+    .tabla--almacen .col-total { width: 118px; }
+    .tabla--almacen .col-cambiar { width: 152px; }
 
     .tabla--materiales { min-width: 940px; }
     .tabla--materiales .col-stock { width: 116px; }
@@ -3022,18 +3024,6 @@ html { scrollbar-gutter: stable; }
 }
 
 /* --- Tesorería --- */
-.flujo { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin: 0 0 14px; padding: 0; list-style: none; }
-.flujo__mes { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--linea); border-radius: 10px; font-size: 14px; }
-.flujo__mes--actual { border-color: var(--verde-marca); box-shadow: 0 0 0 1px var(--verde-marca); }
-.flujo__mes--vacio:not(.flujo__mes--actual) { background: var(--fondo); }
-.flujo__nombre { margin-bottom: 2px; font-weight: 700; }
-.flujo__linea { display: flex; justify-content: space-between; gap: 8px; color: var(--texto); font-variant-numeric: tabular-nums; text-decoration: none; }
-.flujo__linea > span:first-child { color: var(--texto-suave); }
-a.flujo__linea:hover { text-decoration: underline; }
-.flujo__neto { padding-top: 6px; border-top: 1px solid var(--linea); font-weight: 700; }
-.flujo__neto--positivo > span:last-child { color: var(--verde-accion); }
-.flujo__linea.importe--negativo > span:last-child { color: var(--rojo); }
-.flujo__saldo { font-weight: 700; }
 .flujo__pie { margin: 0; padding-bottom: 6px; }
 .saldo-banco summary { color: var(--verde-accion); font-size: 12.5px; font-weight: 600; cursor: pointer; }
 .saldo-banco .formulario { margin-top: 10px; padding: 0; }
@@ -3048,9 +3038,6 @@ a.flujo__linea:hover { text-decoration: underline; }
 @media (max-width: 1100px) { .meses-caja { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @media (max-width: 760px) {
     .meses-caja { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .flujo { grid-template-columns: 1fr; }
-    .flujo__mes--vacio:not(.flujo__mes--actual) { padding: 8px 14px; }
-    .flujo__mes--vacio:not(.flujo__mes--actual) .flujo__linea:not(.flujo__saldo) { display: none; }
 }
 
 /* --- Presupuestar y «Estimado y real» --- */
@@ -3158,7 +3145,6 @@ a.valor-tipo:hover .valor-tipo__nombre { color: var(--verde-accion); text-decora
 .valor-tipo__n { display: block; color: var(--texto-suave); font-size: 13px; }
 .valor-tipo__total { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .valor-almacen__nota { margin: 0; padding: 12px 24px 16px; border-top: 1px solid var(--linea); color: var(--texto-suave); font-size: 13.5px; }
-.valor-almacen__nota [data-valor-aviso] { color: var(--rojo); font-weight: 700; }
 .tabla__valor { font-weight: 700; white-space: nowrap; }
 .tabla__valor--sin-guardar { color: var(--rojo); }
 @media (max-width: 760px) {
@@ -3234,4 +3220,116 @@ a.valor-tipo:hover .valor-tipo__nombre { color: var(--verde-accion); text-decora
     .tarifas input { flex: none; width: 120px; }
     .tarifas__nota { padding: 14px 16px; }
     .tarifas-listas { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* --- Almacén y Material/Precios: buscador y desplegables en una fila --- */
+.barra-lista .filtros-lista { flex: 3 1 560px; flex-wrap: nowrap; width: auto; }
+.barra-lista .filtro-lista { flex: 1 1 0; max-width: none; }
+.barra-lista .filtro-lista:last-child { flex-grow: 1.25; }
+.barra-lista__pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 8px 24px; border-bottom: 1px solid var(--linea); }
+.barra-lista__pie .barra-herramientas__total { margin: 0; font-size: 13px; white-space: normal; }
+.barra-lista__pie .segmento { padding: 5px 12px; font-size: 13.5px; }
+@media (min-width: 761px) {
+    .barra-lista { flex-wrap: nowrap; align-items: flex-end; padding: 12px 24px; }
+    .barra-lista .buscador { flex: 1.1 1 200px; min-width: 0; height: 42px; }
+    /* Se busca con Intro (y la lista sale al escribir): el botón le quitaría el sitio a los desplegables */
+    .barra-lista .buscador__boton { display: none; }
+}
+@media (max-width: 760px) {
+    .barra-lista .filtros-lista { flex: 1 1 100%; flex-wrap: wrap; }
+    .barra-lista .filtro-lista { flex: 1 1 calc(50% - 8px); }
+    .barra-lista__pie { padding: 10px 16px; }
+    .barra-lista__pie .segmentos { order: -1; }
+}
+.valor-almacen__aviso { color: var(--texto-suave); font-size: 13.5px; }
+.valor-almacen__aviso strong { margin-left: 10px; color: var(--rojo); }
+
+/* Casilla guardada: el botón se queda verde un momento */
+.boton-tabla--hecho, .boton-tabla--hecho:hover { border-color: var(--verde-accion); background: var(--verde-accion); color: var(--sobre-color); }
+
+/* Aviso con «Deshacer» */
+.aviso__deshacer { display: inline; margin: 0 0 0 10px; }
+.aviso__deshacer button { padding: 4px 0; border: 0; background: none; color: var(--verde-accion); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+:where(:root[data-tema="oscuro"]) .aviso__deshacer button { color: #A6D485; }
+@media (max-width: 760px) { .aviso__deshacer button { padding: 11px 0; } }
+
+/* --- Botón de una pantalla vacía --- */
+.vacio .boton { display: inline-flex; margin: 12px 4px 0; }
+
+/* --- Menú lateral por grupos que se pliegan --- */
+.menu__grupo { margin-top: 10px; }
+.menu__enlace { min-height: 34px; }
+.menu__plegable { display: flex; flex-direction: column; gap: 2px; }
+.menu__plegable > .menu__enlace + .menu__enlace { margin-top: 2px; }
+summary.menu__grupo { display: flex; align-items: center; justify-content: space-between; padding: 3px 0; list-style: none; cursor: pointer; }
+summary.menu__grupo::-webkit-details-marker { display: none; }
+summary.menu__grupo::after { content: ""; width: 6px; height: 6px; margin-right: 4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.menu__plegable:not([open]) > summary::after { transform: rotate(-45deg); }
+summary.menu__grupo:hover { color: var(--sobre-color); }
+
+/* --- Ficha del trabajo en el móvil: el botón principal y «···» en la misma fila --- */
+.solo-movil { display: none; }
+.filas__mas { margin: 0; padding: 10px 24px 14px; border-top: 1px solid var(--linea); color: var(--texto-suave); font-size: 13.5px; }
+@media (max-width: 760px) {
+    .ficha .pagina__acciones--ficha { flex-wrap: nowrap; }
+    .ficha .pagina__acciones--ficha > form:not(.solo-ordenador) { flex: 1 1 0; width: auto; min-width: 0; padding: 0; }
+    .pagina__acciones--ficha .solo-ordenador { display: none; }
+    .ficha .pagina__acciones--ficha > .mas-acciones { flex: none; width: auto; margin-left: auto; padding: 0; }
+    .pagina__acciones--ficha .mas-acciones > summary { width: 48px; }
+    .solo-movil { display: block; }
+    .mas-acciones__opcion.solo-movil { display: flex; }
+    .filas__mas { padding: 10px 16px 14px; }
+}
+
+/* --- Tesorería: gráfica de lo que entra y sale, y su tabla --- */
+:root { --caja-entra: #2E5E1E; --caja-sale: #D98A1F; }
+:root[data-tema="oscuro"] { --caja-entra: #4B8A2C; --caja-sale: #D08A30; }
+.caja__leyenda { display: flex; gap: 18px; margin: 0 0 14px; padding: 0; list-style: none; font-size: 13.5px; }
+.caja__clave::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 3px; background: var(--caja-entra); }
+.caja__clave--sale::before { background: var(--caja-sale); }
+.caja { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; margin-bottom: 22px; }
+.caja__escala { position: relative; width: 58px; height: 220px; color: var(--texto-suave); font-size: 12px; font-variant-numeric: tabular-nums; }
+.caja__escala span { position: absolute; right: 0; transform: translateY(50%); white-space: nowrap; }
+.caja__barras { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.caja__rayas { position: absolute; inset: 0 0 auto; height: 220px; }
+.caja__rayas span { position: absolute; right: 0; left: 0; border-top: 1px solid var(--linea); }
+.caja__mes { position: relative; border-radius: 6px; outline: none; }
+.caja__par { display: flex; align-items: flex-end; justify-content: center; gap: 2px; height: 220px; border-bottom: 1px solid var(--texto-suave); }
+.caja__barra { width: min(20px, 38%); border-radius: 4px 4px 0 0; background: var(--caja-entra); }
+.caja__barra--sale { background: var(--caja-sale); }
+.caja__nombre { display: block; padding: 6px 0 4px; color: var(--texto-suave); font-size: 12.5px; text-align: center; }
+.caja__mes--actual .caja__nombre { color: var(--texto); font-weight: 800; }
+.caja__mes:hover, .caja__mes:focus-visible { background: var(--verde-suave); }
+.caja__mes:focus-visible { box-shadow: var(--foco); }
+.caja__detalle {
+    position: absolute; z-index: 5; top: 6px; left: calc(100% + 4px); display: grid; gap: 5px; width: max-content; padding: 10px 12px;
+    border: 1px solid var(--linea); border-radius: 8px; background: var(--blanco); box-shadow: var(--sombra-flotante);
+    color: var(--texto-suave); font-size: 13px; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .12s;
+}
+.caja__detalle > span { display: flex; align-items: center; }
+.caja__detalle strong, .caja__detalle b { color: var(--texto); }
+.caja__detalle b { margin-left: auto; padding-left: 16px; font-variant-numeric: tabular-nums; }
+.caja__mes--derecha .caja__detalle { right: calc(100% + 4px); left: auto; }
+.caja__mes:hover .caja__detalle, .caja__mes:focus-visible .caja__detalle { opacity: 1; visibility: visible; }
+.tabla-caja { width: 100%; margin-bottom: 14px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.tabla-caja :is(th, td) { padding: 8px 10px; border-top: 1px solid var(--linea); text-align: right; font-weight: 500; white-space: nowrap; }
+.tabla-caja :is(th, td):first-child { padding-left: 0; text-align: left; }
+.tabla-caja thead th { border-top: 0; color: var(--texto-suave); font-size: 13px; font-weight: 600; }
+.tabla-caja td a { color: inherit; text-decoration: none; }
+.tabla-caja td a:hover { color: var(--verde-accion); text-decoration: underline; }
+.tabla-caja td:last-child { font-weight: 700; }
+.tabla-caja__actual { background: var(--verde-suave); }
+.tabla-caja__actual th { font-weight: 800; }
+.tabla-caja tfoot :is(th, td) { border-top: 2px solid var(--linea); font-weight: 800; }
+.tabla-caja__corto { display: none; }
+@media (max-width: 760px) {
+    .caja { grid-template-columns: minmax(0, 1fr); }
+    /* Sin sitio para la escala: las cifras están en la tabla */
+    .caja__escala { display: none; }
+    .caja__par, .caja__rayas { height: 170px; }
+    .caja__nombre { font-size: 10.5px; }
+    .tabla-caja { font-size: 12.5px; }
+    .tabla-caja :is(th, td) { padding: 9px 0 9px 6px; }
+    .tabla-caja__largo { display: none; }
+    .tabla-caja__corto { display: inline; }
 }

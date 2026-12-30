@@ -35,7 +35,7 @@
                                 <a class="boton-tabla" href="{% url 'categoria_editar' categoria.codigo %}" aria-label="Editar" title="Editar">{% include "gestion/icono.html" with nombre="editar" %}</a>
                                 <form method="post" action="{% url 'categoria_eliminar' categoria.codigo %}">
                                     {% csrf_token %}
-                                    <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar" title="Eliminar" onclick="return confirm('¿Eliminar la familia «{{ categoria.nombre|escapejs }}»?');">{% include "gestion/icono.html" with nombre="borrar" %}</button>
+                                    <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar" title="Eliminar">{% include "gestion/icono.html" with nombre="borrar" %}</button>
                                 </form>
                             </td>
                         </tr>

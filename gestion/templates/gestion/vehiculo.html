@@ -24,7 +24,7 @@
                 {% if perms.gestion.delete_vehiculo %}
                     <form method="post" action="{% url 'vehiculo_eliminar' vehiculo.pk %}">
                         {% csrf_token %}
-                        <button type="submit" class="boton boton--secundario boton--peligro" onclick="return confirm('Se eliminará {{ vehiculo.matricula|escapejs }} con todo su kilometraje, revisiones y anotaciones. No se puede deshacer.');">{% include "gestion/icono.html" with nombre="borrar" %}Eliminar</button>
+                        <button type="submit" class="boton boton--secundario boton--peligro" data-confirmar="Se eliminará {{ vehiculo.matricula }} con todo su kilometraje, revisiones y anotaciones. No se puede deshacer.">{% include "gestion/icono.html" with nombre="borrar" %}Eliminar</button>
                     </form>
                 {% endif %}
             </div>
@@ -109,7 +109,7 @@
                                         {% if perms.gestion.change_kilometraje %}<a class="boton-tabla" href="{% url 'kilometraje_editar' lectura.pk %}" aria-label="Corregir lectura" title="Corregir">{% include "gestion/icono.html" with nombre="editar" %}</a>{% endif %}
                                         {% if perms.gestion.delete_kilometraje %}<form method="post" action="{% url 'kilometraje_eliminar' lectura.pk %}">
                                             {% csrf_token %}
-                                            <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar lectura" title="Eliminar" onclick="return confirm('¿Eliminar la lectura de {{ lectura.km|floatformat:"0g" }} km?');">{% include "gestion/icono.html" with nombre="borrar" %}</button>
+                                            <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar lectura" title="Eliminar">{% include "gestion/icono.html" with nombre="borrar" %}</button>
                                         </form>{% endif %}
                                     </td>
                                 {% endif %}
@@ -185,7 +185,7 @@
                     {% if nota.autor == user and not nota.automatica %}
                         <form method="post" action="{% url 'nota_vehiculo_eliminar' nota.pk %}">
                             {% csrf_token %}
-                            <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar anotación" title="Eliminar" onclick="return confirm('¿Eliminar esta anotación?');">{% include "gestion/icono.html" with nombre="borrar" %}</button>
+                            <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar anotación" title="Eliminar">{% include "gestion/icono.html" with nombre="borrar" %}</button>
                         </form>
                     {% endif %}
                 </li>

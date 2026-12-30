@@ -72,7 +72,7 @@
                                     <form method="post" action="{% url 'cita_eliminar' cita.pk %}">
                                         {% csrf_token %}
                                         <input type="hidden" name="volver" value="{{ request.get_full_path }}">
-                                        <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar la cita" title="Eliminar" onclick="return confirm('Se borrará la cita del {{ cita.fecha|date:'d/m/Y' }}{% if cita.motivo %} ({{ cita.motivo|escapejs }}){% endif %} de {{ cita.proyecto.nombre|escapejs }}.');">{% include "gestion/icono.html" with nombre="borrar" %}</button>
+                                        <button type="submit" class="boton-tabla boton-tabla--peligro" aria-label="Eliminar la cita" title="Eliminar">{% include "gestion/icono.html" with nombre="borrar" %}</button>
                                     </form>
                                 {% endif %}
                             </td>
