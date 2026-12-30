@@ -12,7 +12,7 @@ class BarraMovil(PruebaBase):
 
     def test_oficina_tiene_grupos(self):
         barra = self.barra(self.oficina)
-        for grupo in ('Trabajos', 'Gestión', 'Herramientas'):
+        for grupo in ('Trabajos', 'Materiales', 'Dinero', 'Empresa'):
             self.assertIn(f'<span>{grupo}</span>', barra)
         self.assertIn(reverse('lista_empleados'), barra)
         self.assertIn('<span>Vehículos</span>', barra)
@@ -23,7 +23,7 @@ class BarraMovil(PruebaBase):
             barra = self.barra(usuario)
             for texto in ('Inicio', 'Trabajos', 'Urgencias', 'Vehículo', 'Calendario', 'Obras', 'Intervenciones', 'Mantenimientos'):
                 self.assertIn(f'<span>{texto}</span>', barra)
-            self.assertNotIn('<span>Gestión</span>', barra)
+            self.assertNotIn('<span>Dinero</span>', barra)
             self.assertNotIn(reverse('lista_empleados'), barra)
 
     def test_vehiculo_sin_ninguno_a_su_cargo(self):

@@ -1,9 +1,9 @@
 {% comment %} Barra inferior del móvil.
-   Oficina: las mismas secciones que el menú de la web (Inicio, Trabajos, Gestión y Herramientas) y Vehículos;
-   cada grupo abre hacia arriba un panel con sus apartados.
+   Oficina: los mismos grupos que el menú de la web (Inicio, Trabajos, Materiales, Dinero y Empresa);
+   cada uno abre hacia arriba un panel con sus apartados.
    Oficiales y peones: acceso directo a lo que usan (Inicio, Trabajos, Almacén, Vehículo y Calendario). {% endcomment %}
 {% if perms.gestion.change_proyecto %}
-<nav class="pestanas {% if perms.gestion.view_vehiculo %}pestanas--cinco{% else %}pestanas--cuatro{% endif %}" aria-label="Menú">
+<nav class="pestanas {% if grupos_menu|length == 3 %}pestanas--cinco{% else %}pestanas--cuatro{% endif %}" aria-label="Menú">
     <a class="pestana{% if seccion == 'inicio' %} pestana--activa{% endif %}" href="{% url 'index' %}">
         {% include "gestion/icono.html" with nombre="inicio" %}<span>Inicio</span>
     </a>
@@ -26,54 +26,22 @@
         </div>
     </details>
 
-    {% if perms.gestion.view_vehiculo %}
-        <a class="pestana{% if seccion == 'vehiculos' %} pestana--activa{% endif %}" href="{% url 'lista_vehiculos' %}">
-            {% include "gestion/icono.html" with nombre="vehiculo" %}<span>Vehículos</span>
-        </a>
-    {% endif %}
-
-    <details class="pestana-grupo">
-        <summary class="pestana{% if seccion == 'materiales' or seccion == 'almacen' or seccion == 'contactos' or seccion == 'facturas' or seccion == 'por_revisar' or seccion == 'precios_horas' or seccion == 'citas' or seccion == 'empleados' or seccion == 'albaranes' %} pestana--activa{% endif %}">
-            {% include "gestion/icono.html" with nombre="materiales" %}<span>Gestión</span>
-        </summary>
-        <div class="pestana-grupo__panel">
-            <p class="pestana-grupo__titulo">Gestión</p>
-            {% if perms.gestion.change_material %}
-                <a class="pestana-grupo__enlace{% if seccion == 'materiales' or seccion == 'precios_horas' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'lista_materiales' %}">{% include "gestion/icono.html" with nombre="euro" %}<span>Material/Precios</span></a>
-                <a class="pestana-grupo__enlace{% if seccion == 'almacen' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'almacen' %}">{% include "gestion/icono.html" with nombre="almacen" %}<span>Almacén</span></a>
-                <a class="pestana-grupo__enlace{% if seccion == 'facturas' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'facturas' %}">{% include "gestion/icono.html" with nombre="factura" %}<span>Facturas</span></a>
-                <a class="pestana-grupo__enlace{% if seccion == 'contactos' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'contactos' %}">{% include "gestion/icono.html" with nombre="agenda" %}<span>Contactos</span></a>
-            {% endif %}
-            {% if perms.gestion.change_albaran and perms.gestion.add_material %}
-                <a class="pestana-grupo__enlace{% if seccion == 'por_revisar' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'materiales_por_revisar' %}">{% include "gestion/icono.html" with nombre="hecho" %}<span>Por revisar</span>{% if num_por_revisar %}<span class="pestana-grupo__numero">{{ num_por_revisar }}</span>{% endif %}</a>
-            {% endif %}
-            {% if perms.gestion.change_cita %}
-                <a class="pestana-grupo__enlace{% if seccion == 'citas' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'lista_citas' %}">{% include "gestion/icono.html" with nombre="agenda" %}<span>Citas</span></a>
-            {% endif %}
-            {% if perms.gestion.view_usuario %}
-                <a class="pestana-grupo__enlace{% if seccion == 'empleados' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'lista_empleados' %}">{% include "gestion/icono.html" with nombre="personas" %}<span>Empleados</span></a>
-            {% endif %}
-            {% if perms.gestion.change_albaran %}
-                <a class="pestana-grupo__enlace{% if seccion == 'albaranes' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'lista_albaranes' %}">{% include "gestion/icono.html" with nombre="albaran" %}<span>Albaranes</span></a>
-            {% endif %}
-        </div>
-    </details>
-
-    <details class="pestana-grupo">
-        <summary class="pestana{% if seccion == 'calendario' or seccion == 'estadisticas' or seccion == 'tesoreria' or seccion == 'presupuestos' or seccion == 'panel' %} pestana--activa{% endif %}">
-            {% include "gestion/icono.html" with nombre="cita" %}<span>Herramientas</span>
-        </summary>
-        <div class="pestana-grupo__panel">
-            <p class="pestana-grupo__titulo">Herramientas</p>
-            <a class="pestana-grupo__enlace{% if seccion == 'calendario' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'calendario' %}">{% include "gestion/icono.html" with nombre="cita" %}<span>Calendario</span></a>
-            {% if perms.gestion.change_material %}
-                <a class="pestana-grupo__enlace{% if seccion == 'estadisticas' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'estadisticas' %}">{% include "gestion/icono.html" with nombre="grafica" %}<span>Balance</span></a>
-                <a class="pestana-grupo__enlace{% if seccion == 'tesoreria' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'tesoreria' %}">{% include "gestion/icono.html" with nombre="euro" %}<span>Tesorería</span></a>
-            {% endif %}
-            <a class="pestana-grupo__enlace{% if seccion == 'presupuestos' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'presupuestos' %}">{% include "gestion/icono.html" with nombre="presupuesto" %}<span>Presupuestos</span></a>
-            <a class="pestana-grupo__enlace{% if seccion == 'panel' %} pestana-grupo__enlace--activo{% endif %}" href="{% url 'panel' %}">{% include "gestion/icono.html" with nombre="chispa" %}<span>Herramientas web</span></a>
-        </div>
-    </details>
+    {% for grupo in grupos_menu %}
+        <details class="pestana-grupo">
+            <summary class="pestana{% if seccion in grupo.secciones %} pestana--activa{% endif %}">
+                {% include "gestion/icono.html" with nombre=grupo.icono %}<span>{{ grupo.titulo }}</span>
+            </summary>
+            <div class="pestana-grupo__panel">
+                <p class="pestana-grupo__titulo">{{ grupo.titulo }}</p>
+                {% for apartado in grupo.apartados %}
+                    <a class="pestana-grupo__enlace{% if seccion in apartado.secciones %} pestana-grupo__enlace--activo{% endif %}" href="{% url apartado.ruta %}">
+                        {% include "gestion/icono.html" with nombre=apartado.icono %}<span>{{ apartado.texto }}</span>
+                        {% if apartado.ruta == 'materiales_por_revisar' and num_por_revisar %}<span class="pestana-grupo__numero">{{ num_por_revisar }}</span>{% endif %}
+                    </a>
+                {% endfor %}
+            </div>
+        </details>
+    {% endfor %}
 </nav>
 {% else %}
 <nav class="pestanas pestanas--cinco" aria-label="Menú">

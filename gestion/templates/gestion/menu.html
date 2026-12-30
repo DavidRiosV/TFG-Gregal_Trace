@@ -30,7 +30,7 @@
             {% include "gestion/icono.html" with nombre="urgencias" %}
             <span>Urgencias</span>
         </a>
-        {# Almacén: en Gestión para Oficina; aquí para quien no tiene ese grupo #}
+        {# Almacén: en Materiales para Oficina; aquí para quien no tiene ese grupo #}
         {% if perms.gestion.view_material and not perms.gestion.change_material %}
             <a class="menu__enlace{% if seccion == 'almacen' %} menu__enlace--activo{% endif %}" href="{% url 'almacen' %}"{% if seccion == 'almacen' %} aria-current="page"{% endif %}>
                 {% include "gestion/icono.html" with nombre="almacen" %}
@@ -50,86 +50,39 @@
             </a>
         {% endif %}
 
-        {% if perms.gestion.change_material or perms.gestion.view_usuario or perms.gestion.change_albaran or perms.gestion.change_cita or perms.gestion.view_vehiculo %}
-            <p class="menu__grupo">Gestión</p>
-            {% if perms.gestion.change_material %}
-                {# Material/Precios: los de los materiales y, en sus otras pestañas, comparar proveedores y los de las horas #}
-                <a class="menu__enlace{% if seccion == 'materiales' or seccion == 'precios_horas' %} menu__enlace--activo{% endif %}" href="{% url 'lista_materiales' %}"{% if seccion == 'materiales' %} aria-current="page"{% endif %}>
-                    {% include "gestion/icono.html" with nombre="euro" %}
-                    <span>Material/Precios</span>
+        {# Materiales, Dinero y Empresa: los apartados están en contexto.py, los mismos que en la barra del móvil #}
+        {% for grupo in grupos_menu %}
+            {# Se pliega pulsando el título; se queda como se dejó, y el del apartado abierto siempre se ve #}
+            <details class="menu__plegable" open data-menu-grupo="{{ grupo.titulo }}"{% if seccion in grupo.secciones %} data-actual{% endif %}>
+            <summary class="menu__grupo">{{ grupo.titulo }}</summary>
+            {% for apartado in grupo.apartados %}
+                <a class="menu__enlace{% if seccion in apartado.secciones %} menu__enlace--activo{% endif %}" href="{% url apartado.ruta %}"{% if seccion in apartado.secciones %} aria-current="page"{% endif %}>
+                    {% include "gestion/icono.html" with nombre=apartado.icono %}
+                    <span>{{ apartado.texto }}</span>
+                    {% if apartado.ruta == 'materiales_por_revisar' and num_por_revisar %}<span class="menu__contador menu__contador--aviso" title="Materiales por revisar">{{ num_por_revisar }}</span>{% endif %}
                 </a>
-                <a class="menu__enlace{% if seccion == 'almacen' %} menu__enlace--activo{% endif %}" href="{% url 'almacen' %}"{% if seccion == 'almacen' %} aria-current="page"{% endif %}>
-                    {% include "gestion/icono.html" with nombre="almacen" %}
-                    <span>Almacén</span>
-                </a>
-                <a class="menu__enlace{% if seccion == 'facturas' %} menu__enlace--activo{% endif %}" href="{% url 'facturas' %}"{% if seccion == 'facturas' %} aria-current="page"{% endif %}>
-                    {% include "gestion/icono.html" with nombre="factura" %}
-                    <span>Facturas</span>
-                </a>
-                <a class="menu__enlace{% if seccion == 'contactos' %} menu__enlace--activo{% endif %}" href="{% url 'contactos' %}"{% if seccion == 'contactos' %} aria-current="page"{% endif %}>
-                    {% include "gestion/icono.html" with nombre="agenda" %}
-                    <span>Contactos</span>
-                </a>
-            {% endif %}
-            {% if perms.gestion.change_albaran and perms.gestion.add_material %}
-                <a class="menu__enlace{% if seccion == 'por_revisar' %} menu__enlace--activo{% endif %}" href="{% url 'materiales_por_revisar' %}"{% if seccion == 'por_revisar' %} aria-current="page"{% endif %}>
-                    {% include "gestion/icono.html" with nombre="hecho" %}
-                    <span>Por revisar</span>
-                    {% if num_por_revisar %}<span class="menu__contador menu__contador--aviso" title="Materiales por revisar">{{ num_por_revisar }}</span>{% endif %}
-                </a>
-            {% endif %}
-            {% if perms.gestion.change_cita %}
-                <a class="menu__enlace{% if seccion == 'citas' %} menu__enlace--activo{% endif %}" href="{% url 'lista_citas' %}"{% if seccion == 'citas' %} aria-current="page"{% endif %}>
-                    {% include "gestion/icono.html" with nombre="agenda" %}
-                    <span>Citas</span>
-                </a>
-            {% endif %}
-            {% if perms.gestion.view_usuario %}
-                <a class="menu__enlace{% if seccion == 'empleados' %} menu__enlace--activo{% endif %}" href="{% url 'lista_empleados' %}"{% if seccion == 'empleados' %} aria-current="page"{% endif %}>
-                    {% include "gestion/icono.html" with nombre="personas" %}
-                    <span>Empleados</span>
-                </a>
-            {% endif %}
-            {% if perms.gestion.view_vehiculo %}
-                <a class="menu__enlace{% if seccion == 'vehiculos' %} menu__enlace--activo{% endif %}" href="{% url 'lista_vehiculos' %}"{% if seccion == 'vehiculos' %} aria-current="page"{% endif %}>
-                    {% include "gestion/icono.html" with nombre="vehiculo" %}
-                    <span>Vehículos</span>
-                </a>
-            {% endif %}
-            {% if perms.gestion.change_albaran %}
-                <a class="menu__enlace{% if seccion == 'albaranes' %} menu__enlace--activo{% endif %}" href="{% url 'lista_albaranes' %}"{% if seccion == 'albaranes' %} aria-current="page"{% endif %}>
-                    {% include "gestion/icono.html" with nombre="albaran" %}
-                    <span>Albaranes</span>
-                </a>
-            {% endif %}
-        {% endif %}
-
-        {% if perms.gestion.change_proyecto %}
-            <p class="menu__grupo">Herramientas</p>
-            <a class="menu__enlace{% if seccion == 'calendario' %} menu__enlace--activo{% endif %}" href="{% url 'calendario' %}"{% if seccion == 'calendario' %} aria-current="page"{% endif %}>
-                {% include "gestion/icono.html" with nombre="cita" %}
-                <span>Calendario</span>
-            </a>
-            {% if perms.gestion.change_material %}
-                <a class="menu__enlace{% if seccion == 'estadisticas' %} menu__enlace--activo{% endif %}" href="{% url 'estadisticas' %}"{% if seccion == 'estadisticas' %} aria-current="page"{% endif %}>
-                    {% include "gestion/icono.html" with nombre="grafica" %}
-                    <span>Balance</span>
-                </a>
-                <a class="menu__enlace{% if seccion == 'tesoreria' %} menu__enlace--activo{% endif %}" href="{% url 'tesoreria' %}"{% if seccion == 'tesoreria' %} aria-current="page"{% endif %}>
-                    {% include "gestion/icono.html" with nombre="euro" %}
-                    <span>Tesorería</span>
-                </a>
-            {% endif %}
-            <a class="menu__enlace{% if seccion == 'presupuestos' %} menu__enlace--activo{% endif %}" href="{% url 'presupuestos' %}"{% if seccion == 'presupuestos' %} aria-current="page"{% endif %}>
-                {% include "gestion/icono.html" with nombre="presupuesto" %}
-                <span>Presupuestos</span>
-            </a>
-            <a class="menu__enlace{% if seccion == 'panel' %} menu__enlace--activo{% endif %}" href="{% url 'panel' %}"{% if seccion == 'panel' %} aria-current="page"{% endif %}>
-                {% include "gestion/icono.html" with nombre="chispa" %}
-                <span>Herramientas web</span>
-            </a>
-        {% endif %}
+            {% endfor %}
+            </details>
+        {% endfor %}
     </nav>
+    {# Aquí mismo y no en main.js: así el menú ya sale plegado, sin saltos al cargar #}
+    <script>
+        (function () {
+            var CLAVE = "menu-plegados", plegados = [];
+            try { plegados = JSON.parse(localStorage.getItem(CLAVE)) || []; } catch (e) {}
+            document.querySelectorAll("[data-menu-grupo]").forEach(function (grupo) {
+                var nombre = grupo.dataset.menuGrupo;
+                grupo.open = grupo.hasAttribute("data-actual") || plegados.indexOf(nombre) === -1;
+                grupo.querySelector("summary").addEventListener("click", function () {
+                    plegados = plegados.filter(function (n) { return n !== nombre; });
+                    if (grupo.open) { plegados.push(nombre); }
+                    try { localStorage.setItem(CLAVE, JSON.stringify(plegados)); } catch (e) {}
+                });
+            });
+            var actual = document.querySelector(".menu__enlace--activo");
+            if (actual) { actual.scrollIntoView({ block: "nearest" }); }
+        })();
+    </script>
 
     {# Menú del usuario: se abre hacia arriba con el modo oscuro y cerrar sesión #}
     <details class="usuario-menu">
