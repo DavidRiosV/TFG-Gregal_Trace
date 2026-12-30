@@ -31,6 +31,7 @@
     {# Fuente Manrope servida desde static/fonts (sin Google Fonts). Se precarga la parte latina, la que más se usa #}
     <link rel="preload" href="{% static 'fonts/manrope-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{% static 'css/estilos.css' %}?v=58">
+    <link rel="stylesheet" href="{% static 'css/movimiento.css' %}?v=1">
     {% block estilos %}{% endblock %}
 </head>
 <body class="{% block clase_body %}{% endblock %}"{% if perms.gestion.add_consumo %} data-horas-usuario="{{ user.pk|stringformat:'d' }}" data-horas-nombre="{{ user.first_name|default:user.username }}"{% endif %}>
@@ -76,5 +77,6 @@
     <script src="{% static 'js/desplegables.js' %}?v=3"></script>
     <script src="{% static 'js/main.js' %}?v=34"></script>
     {% block scripts %}{% endblock %}
+    <script src="{% static 'js/movimiento.js' %}?v=1"></script>
 </body>
 </html>

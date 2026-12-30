@@ -1,0 +1,124 @@
+/* ==========================================================
+   Movimiento y respuesta visual
+   Reglas: cada animación responde a algo que hace la persona o enseña un dato, dura menos de medio segundo
+   y solo mueve «transform» y «opacity» (o un color), que no obligan al navegador a recolocar la página.
+   Con «reducir movimiento» en el sistema no se mueve nada (estilos.css lo apaga y aquí va dentro de no-preference).
+   ========================================================== */
+:root {
+    --suave: cubic-bezier(.2, .7, .2, 1);   /* arranca rápido y frena */
+    --rapido: .14s;
+}
+
+/* ---------- De una página a otra ----------
+   La página nueva aparece con un fundido corto; el menú se queda quieto y la marca verde se desliza al apartado nuevo.
+   Lo hace el navegador; los que no lo conocen cambian de página como siempre. */
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition { navigation: auto; }
+    ::view-transition-group(*) { animation-duration: .2s; animation-timing-function: var(--suave); }
+    ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .16s; }
+    ::view-transition-old(menu), ::view-transition-old(barra-movil), ::view-transition-old(pestanas-movil) { display: none; }
+    ::view-transition-new(menu), ::view-transition-new(barra-movil), ::view-transition-new(pestanas-movil) { animation: none; }
+    .menu { view-transition-name: menu; }
+    .menu__enlace--activo::before { view-transition-name: menu-marca; }
+    .barra-superior { view-transition-name: barra-movil; }
+    .pestanas { view-transition-name: pestanas-movil; }
+}
+.menu__enlace { position: relative; }
+.menu__enlace--activo, .menu__enlace--activo:hover { box-shadow: none; }
+.menu__enlace--activo::before {
+    content: ""; position: absolute; top: 7px; bottom: 7px; left: 0; width: 3px; border-radius: 0 3px 3px 0; background: #8CC566;
+}
+
+/* ---------- Cargando: línea fina arriba (movimiento.js), solo si la página tarda ---------- */
+.cargando {
+    position: fixed; top: 0; right: 0; left: 0; z-index: 100; height: 3px; pointer-events: none;
+    background: #8CC566; transform: scaleX(0); transform-origin: left; animation: cargando 12s var(--suave) forwards;
+}
+@keyframes cargando { 0% { transform: scaleX(0); } 12% { transform: scaleX(.45); } 45% { transform: scaleX(.75); } 100% { transform: scaleX(.94); } }
+
+/* ---------- Botones: responden al pasar, al pulsar y mientras guardan ---------- */
+.boton, .boton-tabla, .boton-icono, .buscador__boton, .segmento, .menu__enlace, .menu__buscar, .menu__urgencia, .tiempo-rapido,
+.pestana-proyecto, .usuario-menu__opcion, .mas-acciones__opcion, .atajo, .cita-fila, .agenda-corta__fila, .fila, .panel__enlace {
+    transition: background-color var(--rapido), border-color var(--rapido), color var(--rapido), transform var(--rapido) var(--suave);
+}
+.entrada, .buscador { transition: border-color var(--rapido), box-shadow var(--rapido); }
+.boton:active, .boton-tabla:active, .boton-icono:active, .buscador__boton:active, .segmento:active, .tiempo-rapido:active { transform: scale(.97); }
+
+.ocupado, [data-lineas-enviar]:disabled { position: relative; pointer-events: none; color: transparent !important; }
+.ocupado > *, [data-lineas-enviar]:disabled > * { visibility: hidden; }
+.ocupado::after, [data-lineas-enviar]:disabled::after {
+    content: ""; position: absolute; top: 50%; left: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px;
+    border: 2px solid var(--giro, var(--sobre-color)); border-right-color: transparent; border-radius: 50%; animation: girar .7s linear infinite;
+}
+.boton--secundario, .boton-tabla, .buscador__boton, .mas-acciones__opcion, .usuario-menu__opcion { --giro: var(--verde-accion); }
+.boton--peligro, .boton-tabla--peligro { --giro: var(--rojo); }
+.boton--urgencia { --giro: var(--verde-noche); }
+@keyframes girar { to { transform: rotate(1turn); } }
+/* Línea de albarán que se está guardando sin recargar la página */
+[data-linea-albaran] { transition: opacity var(--rapido); }
+[data-linea-albaran][data-enviando] { opacity: .5; }
+
+/* ---------- Filas: la flecha avanza un poco hacia donde lleva ---------- */
+.fila__flecha, .cita-fila > .icono { transition: transform var(--rapido) var(--suave), color var(--rapido); }
+.fila:hover .fila__flecha, .cita-fila:hover > .icono { transform: translateX(3px); color: var(--verde-accion); }
+.tabla tbody td { transition: background-color var(--rapido); }
+/* La fila que se acaba de guardar en Almacén y Material/Precios se ilumina un momento */
+.fila-guardada > td { animation: guardada 2s ease-out; }
+@keyframes guardada { 0%, 35% { background-color: var(--verde-suave); } }
+
+/* ---------- Menús, listas y ventanas: se abren desde donde se han pulsado ---------- */
+@keyframes abrir-abajo { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes abrir-arriba { from { opacity: 0; transform: translateY(6px); } }
+@keyframes aparecer { from { opacity: 0; } }
+.mas-acciones[open] > .mas-acciones__panel { animation: abrir-abajo .16s var(--suave); }
+.usuario-menu[open] > .usuario-menu__panel, .pestana-grupo[open] > .pestana-grupo__panel { animation: abrir-arriba .16s var(--suave); }
+.desplegable-lista { animation: aparecer .12s ease-out; }
+.buscador-global[open], .confirmar[open] { animation: abrir-abajo .18s var(--suave); }
+.buscador-global[open]::backdrop, .confirmar[open]::backdrop { animation: aparecer .18s ease-out; }
+
+/* ---------- Pestañas del trabajo: la raya se desliza hasta la elegida (movimiento.js) ---------- */
+.pestanas-proyecto__barra { position: relative; }
+.pestanas-proyecto__raya {
+    position: absolute; bottom: 0; left: 0; width: 100px; height: 3px; background: var(--verde-accion);
+    transform-origin: left; transition: transform .24s var(--suave); pointer-events: none;
+}
+:root[data-tema="oscuro"] .pestanas-proyecto__raya { background: #7DB352; }
+.pestanas-proyecto--con-raya .pestana-proyecto--activa, .pestanas-proyecto--con-raya .pestana-proyecto--activa:hover { border-bottom-color: transparent; }
+.pestanas-proyecto--usadas .pestanas-proyecto__panel:not([hidden]) { animation: aparecer .18s ease-out; }
+
+/* ---------- Barras de datos: crecen una vez hasta su valor ---------- */
+.presupuesto-consumido__barra span, .avance-obra__barra span, .estimado__barra span, .barra-proveedor__barra {
+    transform-origin: left; animation: crecer .5s var(--suave);
+}
+@keyframes crecer { from { transform: scaleX(0); } }
+
+/* ---------- Aviso de guardado: la marca de hecho se dibuja ---------- */
+.avisos .aviso--success { padding-left: 46px; }
+.avisos .aviso--success::before {
+    content: ""; position: absolute; top: 50%; left: 14px; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; background: var(--verde-accion);
+}
+.avisos .aviso--success::after {
+    content: ""; position: absolute; top: 50%; left: 20px; width: 11px; height: 9px; margin-top: -4px;
+    background: var(--blanco); clip-path: polygon(0 45%, 14% 30%, 37% 60%, 86% 0, 100% 14%, 38% 92%);
+    animation: marcar .3s .12s ease-out backwards;
+}
+@keyframes marcar { from { clip-path: polygon(0 45%, 14% 30%, 14% 30%, 14% 30%, 14% 30%, 0 45%); } }
+
+/* ---------- Inicio: cifras con su icono ---------- */
+.indicador { position: relative; transition: border-color var(--rapido), box-shadow .18s, transform .18s var(--suave); }
+.indicador:has(.indicador__icono) { padding-right: 58px; }
+.indicador__icono {
+    position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 34px; height: 34px;
+    border-radius: 8px; background: var(--verde-suave); color: var(--verde-accion);
+}
+.indicador__icono .icono { width: 18px; height: 18px; }
+.indicador--aviso .indicador__icono { background: var(--ambar-suave); color: #8A6100; }
+:root[data-tema="oscuro"] .indicador--aviso .indicador__icono { color: #E8C062; }
+@media (hover: hover) {
+    a.indicador:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(16, 24, 12, .1); }
+}
+@media (max-width: 760px) {
+    /* En el móvil, abajo, junto a la cifra: así el nombre cabe en una línea */
+    .indicador:has(.indicador__icono) { padding-right: 14px; }
+    .indicador__icono { top: auto; right: 10px; bottom: 10px; width: 30px; height: 30px; }
+}
