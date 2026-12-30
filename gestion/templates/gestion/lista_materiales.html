@@ -1,14 +1,14 @@
 {% extends "gestion/principal.html" %}
 
-{% block titulo %}Precios · Gregal Trace{% endblock %}
+{% block titulo %}Material/Precios · Gregal Trace{% endblock %}
 
 {% block contenido %}
 {% url 'index' as url_inicio %}
 <header class="pagina">
-    {% include "gestion/migas.html" with miga_actual="Precios" %}
+    {% include "gestion/migas.html" with miga_actual="Material/Precios" %}
     <div class="pagina__fila">
         <div>
-            <h1 class="pagina__titulo">Precios</h1>
+            <h1 class="pagina__titulo">Material/Precios</h1>
         </div>
         <div class="pagina__acciones">
             <a class="boton boton--secundario" href="{% url 'lista_categorias' %}">Familias</a>
@@ -18,10 +18,7 @@
             {% endif %}
         </div>
     </div>
-    <nav class="apartados" aria-label="Apartados de precios">
-        <a class="apartado apartado--activo" href="{% url 'lista_materiales' %}" aria-current="page">Materiales</a>
-        <a class="apartado" href="{% url 'precios_horas' %}">Horas</a>
-    </nav>
+    {% include "gestion/apartados_precios.html" with apartado="materiales" %}
 </header>
 
 <section class="panel panel--lista">

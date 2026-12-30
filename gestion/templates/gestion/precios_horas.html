@@ -5,12 +5,9 @@
 {% block contenido %}
 {% url 'index' as url_inicio %}
 <header class="pagina">
-    {% include "gestion/migas.html" with miga_actual="Precios" %}
-    <h1 class="pagina__titulo">Precios</h1>
-    <nav class="apartados" aria-label="Apartados de precios">
-        <a class="apartado" href="{% url 'lista_materiales' %}">Materiales</a>
-        <a class="apartado apartado--activo" href="{% url 'precios_horas' %}" aria-current="page">Horas</a>
-    </nav>
+    {% include "gestion/migas.html" with miga_actual="Material/Precios" %}
+    <h1 class="pagina__titulo">Material/Precios</h1>
+    {% include "gestion/apartados_precios.html" with apartado="horas" %}
 </header>
 
 <section class="panel">

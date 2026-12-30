@@ -167,6 +167,9 @@ document.querySelectorAll("select[data-filtro]").forEach(function (lista) {
     lista.addEventListener("change", function () {
         var tipo = lista.form.elements.tipo;
         if (lista.name === "categoria" && tipo) { tipo.value = ""; }
+        // Comparar proveedores: el material elegido era de la otra familia o tipo
+        var material = lista.form.elements.material;
+        if (lista.name !== "material" && material) { material.value = ""; }
         lista.form.submit();
     });
 });

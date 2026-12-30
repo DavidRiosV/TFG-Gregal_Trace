@@ -111,6 +111,7 @@ urlpatterns = [
     path('almacen/<int:pk>/proveedores/', views.material_proveedores, name='material_proveedores'),
     # Catálogo (Oficina): materiales, familias y tipos
     path('materiales/', views.lista_materiales, name='lista_materiales'),
+    path('materiales/proveedores/', views.comparar_proveedores, name='comparar_proveedores'),
     # Materiales que salen en los albaranes y no están en el catálogo, y repetidos del catálogo
     path('panel/', views.panel, name='panel'),
     path('panel/leer-albaranes/', views.panel_leer_albaranes, name='panel_leer_albaranes'),

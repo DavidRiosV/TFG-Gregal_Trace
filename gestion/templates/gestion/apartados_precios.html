@@ -1,0 +1,6 @@
+{# Apartados de Material/Precios. Se incluye con apartado="materiales", "proveedores" u "horas" #}
+<nav class="apartados" aria-label="Apartados de Material/Precios">
+    <a class="apartado{% if apartado == 'materiales' %} apartado--activo{% endif %}" href="{% url 'lista_materiales' %}"{% if apartado == 'materiales' %} aria-current="page"{% endif %}>Materiales</a>
+    <a class="apartado{% if apartado == 'proveedores' %} apartado--activo{% endif %}" href="{% url 'comparar_proveedores' %}"{% if apartado == 'proveedores' %} aria-current="page"{% endif %}>Proveedores</a>
+    <a class="apartado{% if apartado == 'horas' %} apartado--activo{% endif %}" href="{% url 'precios_horas' %}"{% if apartado == 'horas' %} aria-current="page"{% endif %}>Horas</a>
+</nav>

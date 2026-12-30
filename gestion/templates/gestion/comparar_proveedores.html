@@ -1,0 +1,100 @@
+{% extends "gestion/principal.html" %}
+
+{% block titulo %}Comparar proveedores · Gregal Trace{% endblock %}
+
+{% block contenido %}
+<header class="pagina">
+    {% include "gestion/migas.html" with miga_actual="Material/Precios" %}
+    <h1 class="pagina__titulo">Material/Precios</h1>
+    {% include "gestion/apartados_precios.html" with apartado="proveedores" %}
+</header>
+
+<section class="panel panel--lista">
+    <div class="barra-herramientas barra-herramientas--familias">
+        <form id="comparar" method="get" class="filtros-lista">
+            <label class="filtro-lista">
+                <span class="filtro-lista__nombre">Familia</span>
+                <span class="entrada{% if categoria_actual %} entrada--elegida{% endif %}">
+                    <select name="categoria" data-filtro autocomplete="off">
+                        <option value="">Todas</option>
+                        {% for familia in opciones_familia %}{% if familia.n or familia.codigo == categoria_actual %}
+                            <option value="{{ familia.codigo }}"{% if familia.codigo == categoria_actual %} selected{% endif %}>{{ familia.nombre }} ({{ familia.n }})</option>
+                        {% endif %}{% endfor %}
+                    </select>
+                </span>
+            </label>
+            <label class="filtro-lista">
+                <span class="filtro-lista__nombre">Tipo</span>
+                <span class="entrada{% if tipo_actual %} entrada--elegida{% endif %}">
+                    <select name="tipo" data-filtro autocomplete="off">
+                        <option value="">Todos</option>
+                        {% regroup opciones_tipo by familia as grupos %}
+                        {% for grupo in grupos %}
+                            {% if not categoria_actual %}<optgroup label="{{ grupo.grouper }}">{% endif %}
+                            {% for tipo in grupo.list %}
+                                <option value="{{ tipo.pk }}"{% if tipo.pk == tipo_actual %} selected{% endif %}>{{ tipo.nombre }} ({{ tipo.n }})</option>
+                            {% endfor %}
+                            {% if not categoria_actual %}</optgroup>{% endif %}
+                        {% endfor %}
+                    </select>
+                </span>
+            </label>
+            <label class="filtro-lista">
+                <span class="filtro-lista__nombre">Material</span>
+                <span class="entrada{% if material %} entrada--elegida{% endif %}">
+                    <select name="material" data-filtro autocomplete="off">
+                        <option value="">Todos</option>
+                        {% for m in materiales %}
+                            <option value="{{ m.pk }}"{% if m == material %} selected{% endif %}>{{ m.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </span>
+            </label>
+        </form>
+    </div>
+
+    <div class="comparar">
+        {% if material %}
+            <h2 class="comparar__titulo">{{ material.nombre }}: a cuánto lo vende cada proveedor</h2>
+            <p class="comparar__texto">{% if filas|length == 1 %}Solo hay precio de {{ filas.0.nombre }}, así que no hay con quién comparar.{% else %}Lo más barato: <strong>{{ mejores }}</strong>.{% endif %} <a href="{{ url_todos }}">Ver todos los materiales</a></p>
+        {% elif num_comparados %}
+            <h2 class="comparar__titulo">Cuánto más caro es cada proveedor que el más barato</h2>
+            <p class="comparar__texto">{% if mejores %}Entre los que comparten bastantes materiales, el más barato de media es <strong>{{ mejores }}</strong>. {% endif %}Cuanto más corta la barra, más barato: 0 % es que siempre tiene el mejor precio. Se {{ num_comparados|pluralize:"compara,comparan" }} {{ num_comparados }} material{{ num_comparados|pluralize:"es" }}, los que venden dos o más proveedores.{% if con_filtros %} <a href="?">Quitar filtros</a>{% endif %}</p>
+        {% else %}
+            <p class="comparar__texto">No hay materiales con precio de dos proveedores{% if con_filtros %} con estos filtros. <a href="?">Quitar filtros</a>{% else %} todavía. Se apuntan en <a href="{% url 'almacen' %}">Almacén</a>.{% endif %}</p>
+        {% endif %}
+
+        {% if filas %}
+            <ul class="barras-proveedor">
+                {% for fila in filas %}
+                    <li class="barra-proveedor{% if fila.mejor %} barra-proveedor--mejor{% endif %}">
+                        <span class="barra-proveedor__nombre">{{ fila.nombre }}
+                            <span class="barra-proveedor__detalle">{% if material %}{% if fila.fecha %}Precio del {{ fila.fecha|date:"d/m/Y" }}{% endif %}{% elif fila.comparados %}El más barato en {{ fila.gana }} de {{ fila.comparados }}{% if fila.pocos %} · pocos datos{% endif %}{% else %}{{ fila.total }} material{{ fila.total|pluralize:"es" }} que solo vende él{% endif %}</span>
+                        </span>
+                        <span class="barra-proveedor__pista" aria-hidden="true">{% if material or fila.comparados %}<span class="barra-proveedor__barra" style="width: {{ fila.ancho }}%"></span>{% endif %}</span>
+                        <span class="barra-proveedor__valor">{% if material %}{{ fila.precio|floatformat:"2g" }} €{% if fila.demas %}<span class="barra-proveedor__detalle">+{{ fila.demas|floatformat:"0g" }} %</span>{% endif %}{% elif fila.media is None %}<span class="barra-proveedor__detalle">Sin comparar</span>{% else %}{% if fila.media %}+{% endif %}{{ fila.media|floatformat:"0g" }} %{% endif %}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+</section>
+
+{% if comparados %}
+    <section class="panel panel--lista">
+        <h2 class="panel__titulo panel__titulo--con-margen">Material a material <span class="panel__contador">{{ num_comparados }}</span></h2>
+        <ul class="comparar-materiales">
+            {% for m in comparados %}
+                <li>
+                    <a class="comparar-materiales__nombre" href="{{ m.url }}">{{ m.nombre }}</a>
+                    <span class="comparar-materiales__precios">
+                        {% for oferta in m.ofertas %}
+                            <span class="proveedor-precio{% if not oferta.demas %} proveedor-precio--elegido{% endif %}"><span>{{ oferta.proveedor }}</span><span class="proveedor-precio__importe">{{ oferta.precio|floatformat:"2g" }} €{% if oferta.demas %} (+{{ oferta.demas|floatformat:"0g" }} %){% endif %}</span></span>
+                        {% endfor %}
+                    </span>
+                </li>
+            {% endfor %}
+        </ul>
+    </section>
+{% endif %}
+{% endblock %}
