@@ -65,24 +65,6 @@
             </details>
         {% endfor %}
     </nav>
-    {# Aquí mismo y no en main.js: así el menú ya sale plegado, sin saltos al cargar #}
-    <script>
-        (function () {
-            var CLAVE = "menu-plegados", plegados = [];
-            try { plegados = JSON.parse(localStorage.getItem(CLAVE)) || []; } catch (e) {}
-            document.querySelectorAll("[data-menu-grupo]").forEach(function (grupo) {
-                var nombre = grupo.dataset.menuGrupo;
-                grupo.open = grupo.hasAttribute("data-actual") || plegados.indexOf(nombre) === -1;
-                grupo.querySelector("summary").addEventListener("click", function () {
-                    plegados = plegados.filter(function (n) { return n !== nombre; });
-                    if (grupo.open) { plegados.push(nombre); }
-                    try { localStorage.setItem(CLAVE, JSON.stringify(plegados)); } catch (e) {}
-                });
-            });
-            var actual = document.querySelector(".menu__enlace--activo");
-            if (actual) { actual.scrollIntoView({ block: "nearest" }); }
-        })();
-    </script>
 
     {# Menú del usuario: se abre hacia arriba con el modo oscuro y cerrar sesión #}
     <details class="usuario-menu">
@@ -114,4 +96,34 @@
             </form>
         </div>
     </details>
+
+    {# Aquí y no en main.js: así el menú ya sale plegado y a su altura, sin saltos al cargar. #}
+    {# Va detrás del menú del usuario, porque lo que ocupa cambia el alto de la lista #}
+    <script>
+        (function () {
+            var CLAVE = "menu-plegados", plegados = [];
+            try { plegados = JSON.parse(localStorage.getItem(CLAVE)) || []; } catch (e) {}
+            document.querySelectorAll("[data-menu-grupo]").forEach(function (grupo) {
+                var nombre = grupo.dataset.menuGrupo;
+                grupo.open = grupo.hasAttribute("data-actual") || plegados.indexOf(nombre) === -1;
+                grupo.querySelector("summary").addEventListener("click", function () {
+                    plegados = plegados.filter(function (n) { return n !== nombre; });
+                    if (grupo.open) { plegados.push(nombre); }
+                    try { localStorage.setItem(CLAVE, JSON.stringify(plegados)); } catch (e) {}
+                });
+            });
+            // La lista se queda a la altura en la que se dejó al pasar de una página a otra. Solo se mueve
+            // si se ha entrado en otro apartado y su enlace no se ve (por ejemplo, desde el Inicio)
+            var POSICION = "menu-posicion", lista = document.querySelector(".menu__lista"), antes = {};
+            var actual = lista.querySelector(".menu__enlace--activo"), apartado = actual ? actual.getAttribute("href") : "";
+            function guardar() {
+                try { localStorage.setItem(POSICION, JSON.stringify({ y: lista.scrollTop, apartado: apartado })); } catch (e) {}
+            }
+            try { antes = JSON.parse(localStorage.getItem(POSICION)) || {}; } catch (e) {}
+            lista.scrollTop = antes.y || 0;
+            if (actual && antes.apartado !== apartado) { actual.scrollIntoView({ block: "nearest" }); }
+            guardar();
+            window.addEventListener("pagehide", guardar);
+        })();
+    </script>
 </aside>
